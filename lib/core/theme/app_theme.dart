@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'acentos.dart';
 import 'app_palette.dart';
 import 'cristal_theme.dart';
+import '../widgets/prisma.dart';
 
 /// Tema de la app: Material 3, esquema generado desde el azul cristal y
 /// acento turquesa, tipografía Poppins y extensión CristalTheme.
@@ -235,7 +236,15 @@ class AppTheme {
         indicatorColor: c.primaryContainer,
         labelType: NavigationRailLabelType.all,
       ),
-      snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: forma),
+      // Avisos flotantes con margen, sombra y texto seminegrita.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: forma,
+        elevation: 6,
+        insetPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        contentTextStyle: TextStyle(fontFamily: _familia, fontWeight: FontWeight.w600, color: c.onInverseSurface),
+        actionTextColor: c.inversePrimary,
+      ),
       listTileTheme: ListTileThemeData(
         iconColor: c.primary,
         shape: forma,
@@ -260,6 +269,13 @@ class AppTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
+        titleTextStyle: TextStyle(
+          fontFamily: _familia,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.2,
+          color: c.onSurface,
+        ),
         backgroundColor: oscuro ? c.surfaceContainerHigh : c.surfaceContainerLowest,
         surfaceTintColor: c.surface.withValues(alpha: 0),
         shape: RoundedRectangleBorder(
@@ -302,8 +318,12 @@ class AppTheme {
       tabBarTheme: TabBarThemeData(
         dividerColor: c.outlineVariant.withValues(alpha: 0),
         indicatorSize: TabBarIndicatorSize.tab,
-        indicator: BoxDecoration(color: c.primaryContainer, borderRadius: BorderRadius.circular(radioChico)),
-        labelColor: c.onPrimaryContainer,
+        // Pestaña elegida con la luz del prisma.
+        indicator: BoxDecoration(
+          gradient: degradadoPrisma(opacidad: oscuro ? 0.32 : 0.22),
+          borderRadius: BorderRadius.circular(radioChico),
+        ),
+        labelColor: c.onSurface,
         unselectedLabelColor: c.onSurfaceVariant,
         labelStyle: TextStyle(fontFamily: _familia, fontWeight: FontWeight.w600),
       ),

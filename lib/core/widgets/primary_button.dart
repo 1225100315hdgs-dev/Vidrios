@@ -66,20 +66,42 @@ class PrimaryButton extends StatelessWidget {
               gradient: LinearGradient(colors: k.accion),
               boxShadow: activo ? k.sombra : null,
             ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                borderRadius: borde,
-                onTap: activo ? onPressed : null,
-                child: ConstrainedBox(
-                  constraints:
-                      const BoxConstraints(minHeight: AppTheme.alturaMinimaTactil),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: contenido,
+            child: Stack(
+              // passthrough: el botón se mide igual que antes del brillo.
+              fit: StackFit.passthrough,
+              children: [
+                // Brillo de vidrio: luz arriba que se desvanece a la mitad y
+                // un canto claro, para que el botón se vea con volumen.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: borde,
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.center,
+                          colors: [Colors.white.withValues(alpha: 0.30), Colors.white.withValues(alpha: 0)],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: borde,
+                    onTap: activo ? onPressed : null,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: AppTheme.alturaMinimaTactil),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: contenido,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

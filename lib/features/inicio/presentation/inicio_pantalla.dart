@@ -303,31 +303,52 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                 // 4. Tu mes: meta, números y ventas, todo junto.
                 entra(const _TituloBloque('Tu mes', Icons.insights_rounded)),
                 if (sesion.esAdmin) ...[entra(const MetaTarjeta()), const SizedBox(height: 12)],
+                // Bento: un mosaico alto a la izquierda y dos chicos a la derecha.
                 entra(
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _Mosaico(
-                          key: const Key('inicio_cotizaciones_mes'),
-                          numero: r.total,
-                          titulo: 'Cotizaciones del mes',
-                          detalle: r.pendientes == 1 ? '1 por responder' : '${r.pendientes} por responder',
-                          colores: const [Color(0xFF0E7490), Color(0xFF0F766E)],
-                          onTap: () => context.go(Rutas.presupuestos),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: _Mosaico(
+                            key: const Key('inicio_cotizaciones_mes'),
+                            alto: true,
+                            numero: r.total,
+                            titulo: 'Cotizaciones del mes',
+                            detalle: r.pendientes == 1 ? '1 por responder' : '${r.pendientes} por responder',
+                            colores: const [Color(0xFF0E7490), Color(0xFF0F766E)],
+                            onTap: () => context.go(Rutas.presupuestos),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _Mosaico(
-                          key: const Key('inicio_vendido'),
-                          numero: r.aceptados,
-                          titulo: r.aceptados == 1 ? 'Aprobada' : 'Aprobadas',
-                          detalle: 'Vendido ${Dinero.formatear(r.ventasCentavos)}',
-                          colores: const [Color(0xFF6D28D9), Color(0xFF4338CA)],
-                          onTap: () => context.go(Rutas.presupuestos),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 4,
+                          child: Column(
+                            children: [
+                              _Mosaico(
+                                key: const Key('inicio_vendido'),
+                                numero: r.aceptados,
+                                titulo: r.aceptados == 1 ? 'Aprobada' : 'Aprobadas',
+                                detalle: 'Vendido ${Dinero.formatear(r.ventasCentavos)}',
+                                colores: const [Color(0xFF6D28D9), Color(0xFF4338CA)],
+                                onTap: () => context.go(Rutas.presupuestos),
+                              ),
+                              const SizedBox(height: 12),
+                              _Mosaico(
+                                key: const Key('inicio_ticket'),
+                                numero: r.ticketPromedioCentavos,
+                                formato: (v) => Dinero.formatear(v.round()),
+                                titulo: 'Ticket promedio',
+                                detalle: 'Cierre ${r.conversionPct.round()} %',
+                                colores: const [Color(0xFFB45309), Color(0xFF9A3412)],
+                                onTap: () => context.go(Rutas.reportes),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -497,7 +518,15 @@ class _Mosaico extends StatelessWidget {
     required this.detalle,
     required this.colores,
     this.onTap,
+    this.formato,
+    this.alto = false,
   });
+
+  /// Cómo se escribe el número (por defecto, entero).
+  final String Function(num v)? formato;
+
+  /// Mosaico alto del bento: el número va más grande y abajo.
+  final bool alto;
 
   final int numero;
   final String titulo;
@@ -532,10 +561,11 @@ class _Mosaico extends StatelessWidget {
           // stretch: el Stack de GlassCard afloja el ancho; así llena el mosaico.
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (alto) const Spacer(),
             NumeroAnimado(
               valor: numero,
-              formato: (v) => '${v.round()}',
-              style: t.headlineMedium?.copyWith(
+              formato: formato ?? (v) => '${v.round()}',
+              style: (alto ? t.displaySmall : t.headlineMedium)?.copyWith(
                 color: blanco,
                 fontWeight: FontWeight.w800,
                 fontFeatures: const [FontFeature.tabularFigures()],

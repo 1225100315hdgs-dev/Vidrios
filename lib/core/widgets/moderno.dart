@@ -75,6 +75,18 @@ class EncabezadoHero extends StatelessWidget {
       child: Stack(
         children: [
           // Haces del prisma y círculos de luz detrás, como reflejos en el vidrio.
+          // Aurora: dos resplandores de color (cielo arriba, lavanda abajo)
+          // que le dan profundidad al degradado.
+          Positioned(
+            left: -60,
+            top: -70,
+            child: IgnorePointer(child: _Resplandor(color: prismaColores[0], tam: 200)),
+          ),
+          Positioned(
+            right: -50,
+            bottom: -80,
+            child: IgnorePointer(child: _Resplandor(color: prismaColores[2], tam: 190)),
+          ),
           const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: PintorPrisma()))),
           Positioned(right: -30, top: -40, child: _Luz(tam: 140, color: sobre.withValues(alpha: 0.10))),
           Positioned(left: -20, bottom: -50, child: _Luz(tam: 110, color: sobre.withValues(alpha: 0.06))),
@@ -349,6 +361,27 @@ class HeroSuave extends StatelessWidget {
         return Material(type: MaterialType.transparency, child: FittedBox(child: destino.child));
       },
       child: child,
+    );
+  }
+}
+
+
+/// Resplandor de color difuminado (degradado radial, sin desenfoque caro).
+class _Resplandor extends StatelessWidget {
+  const _Resplandor({required this.color, required this.tam});
+
+  final Color color;
+  final double tam;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: tam,
+      height: tam,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(colors: [color.withValues(alpha: 0.38), color.withValues(alpha: 0)]),
+      ),
     );
   }
 }
