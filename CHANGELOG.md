@@ -3,6 +3,35 @@
 Cada entrega sube el número de `version:` en `pubspec.yaml`
 (antes del `+` la versión visible; después, la compilación).
 
+## Próxima versión (se numera 1.0.3 cuando las tiendas aprueben la 1.0.2)
+
+**Diseño nuevo en toda la app: «Fachadas»**
+- Cada cotización es una casa: la pared es del color del cliente, las ventanas
+  son sus piezas a escala y la luz dice en qué va (se enciende al aprobarse).
+- Inicio con el cerro que se ilumina conforme se cumple la meta del mes. El sol
+  es el botón para cambiar entre claro y oscuro.
+- Navegación nueva: barra de tinta con una ventana encendida en medio para
+  cotizar.
+- Letras nuevas (Big Shoulders y Onest) incluidas en la app: se ven igual sin
+  internet.
+- Catálogo con el vidrio visto a través de una ventana, agenda como fachada,
+  reportes con edificios, metas y premios con ventanas que se llenan de luz.
+- 13 pinturas para la fachada en Ajustes › Apariencia (varias son premios).
+- El PDF abre con la pared del cliente y sus piezas a escala; el total sale
+  grande y alineado con la tabla.
+- La página web del cliente, el aviso de privacidad, los términos, el ícono y
+  la pantalla de arranque llevan el mismo diseño.
+- Se adapta a letra grande, teléfonos angostos y tabletas.
+
+**Cambios que se notan**
+- La app abre en modo claro la primera vez; se cambia tocando el sol.
+- En Catálogo y Clientes el botón para agregar está junto al buscador.
+- En la revisión de la cotización, «Solo guardar» está arriba a la derecha.
+
+**Por dentro**
+- Se quitó el paquete de gráficas (`fl_chart`): se dibujan con código propio.
+- El prompt con el que se hizo está en `docs/PROMPT_REDISENO_FACHADAS.md`.
+
 ## v1.0.0 (1.0.0+1) — diciembre 2026
 Primera versión, enviada a Huawei AppGallery.
 

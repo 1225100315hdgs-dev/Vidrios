@@ -6,7 +6,6 @@ import 'package:vidrio_presupuestos/core/calculos/calculadora_presupuesto.dart';
 import 'package:vidrio_presupuestos/core/preferencias/preferencias.dart';
 import 'package:vidrio_presupuestos/core/sesion/sesion.dart';
 import 'package:vidrio_presupuestos/core/theme/app_theme.dart';
-import 'package:vidrio_presupuestos/features/metas/data/metas_provider.dart';
 import 'package:vidrio_presupuestos/core/theme/acentos.dart';
 import 'package:vidrio_presupuestos/features/metas/domain/metas.dart';
 import 'package:vidrio_presupuestos/features/metas/domain/premios.dart';
@@ -211,7 +210,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('cofre_abrir')));
     await tester.pumpAndSettle();
-    expect(find.text('Color Esmeralda'), findsOneWidget);
+    expect(find.text('Pintura Nopal'), findsOneWidget);
     expect(prefs.getStringList('premios_abiertos_n1'), contains('color_esmeralda'));
     await tester.tap(find.byKey(const Key('premio_usar')));
     await tester.pumpAndSettle();

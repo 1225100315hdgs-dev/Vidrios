@@ -165,19 +165,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ana@vidrio.mx'), findsOneWidget);
 
-    // De fábrica abre en oscuro ("Cristal nocturno").
+    // De fábrica abre en claro: de día las casas se ven con todo su color.
     Brightness brillo() => Theme.of(tester.element(find.byKey(const Key('selector_tema')))).brightness;
-    expect(brillo(), Brightness.dark);
-
-    await tester.tap(find.text('Claro'));
-    await tester.pumpAndSettle();
     expect(brillo(), Brightness.light);
-    expect(prefs.getString(ThemeModeNotifier.clave), 'light');
 
-    await tester.tap(find.text('Oscuro'));
+    // Se sube la sección para que el saludo de Vidrín no la tape.
+    await tester.ensureVisible(find.byKey(const Key('selector_tema')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('modo_dark')));
     await tester.pumpAndSettle();
     expect(brillo(), Brightness.dark);
     expect(prefs.getString(ThemeModeNotifier.clave), 'dark');
+
+    await tester.tap(find.byKey(const Key('modo_light')));
+    await tester.pumpAndSettle();
+    expect(brillo(), Brightness.light);
+    expect(prefs.getString(ThemeModeNotifier.clave), 'light');
   });
 
   testWidgets('Nueva cotización abre todo en una sola pantalla', (tester) async {
@@ -243,7 +246,7 @@ void main() {
     await tester.tap(find.byKey(const Key('rapida_agregar')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('flujo_lo_agregado')), findsOneWidget);
-    expect(find.text('92.0 × 57.0 cm · 1 pza'), findsOneWidget);
+    expect(find.text('92.0 × 57.0 cm, 1 pza'), findsOneWidget);
 
     // Editar: cambia medidas y piezas desde la hoja rápida.
     await tester.ensureVisible(find.byKey(const Key('pieza_editar_1')));
@@ -255,18 +258,18 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('rapida_editar_guardar')));
     await tester.pumpAndSettle();
-    expect(find.text('100.0 × 57.0 cm · 2 pza'), findsOneWidget);
+    expect(find.text('100.0 × 57.0 cm, 2 pza'), findsOneWidget);
 
     // Quitar y deshacer.
     await tester.ensureVisible(find.byKey(const Key('pieza_quitar_1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pieza_quitar_1')));
     await tester.pumpAndSettle();
-    expect(find.text('100.0 × 57.0 cm · 2 pza'), findsNothing);
+    expect(find.text('100.0 × 57.0 cm, 2 pza'), findsNothing);
     expect(find.byKey(const Key('flujo_lo_agregado')), findsNothing);
     await tester.tap(find.text('Deshacer'));
     await tester.pumpAndSettle();
-    expect(find.text('100.0 × 57.0 cm · 2 pza'), findsOneWidget);
+    expect(find.text('100.0 × 57.0 cm, 2 pza'), findsOneWidget);
   });
 
   testWidgets('el cliente entra a SU app: ve sus cotizaciones y no el menú de la vidriería', (tester) async {
@@ -351,6 +354,8 @@ void main() {
     await tester.pumpWidget(app(sesion: cliente, db: db));
     await tester.pumpAndSettle();
     // VP-3 ya está aceptada (es la segunda en la lista).
+    await tester.ensureVisible(find.byKey(const Key('cliente_cotizacion_1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('cliente_cotizacion_1')));
     await tester.pumpAndSettle();
     // El folio va en el título y también como concepto de la transferencia.

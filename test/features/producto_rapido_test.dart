@@ -4,38 +4,35 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vidrio_presupuestos/core/firebase/rutas_firestore.dart';
 import 'package:vidrio_presupuestos/core/sesion/sesion.dart';
+import 'package:vidrio_presupuestos/core/theme/app_theme.dart';
 import 'package:vidrio_presupuestos/features/catalogo/presentation/producto_rapido.dart';
 
 /// Alta rápida de un producto nuevo desde el presupuesto.
 void main() {
-  Sesion sesion(Rol rol) => Sesion(
-        estado: EstadoSesion.activa,
-        uid: 'u1',
-        correo: 'a@vidrio.mx',
-        nombre: 'Hugo',
-        negocioId: 'n1',
-        rol: rol,
-      );
+  Sesion sesion(Rol rol) =>
+      Sesion(estado: EstadoSesion.activa, uid: 'u1', correo: 'a@vidrio.mx', nombre: 'Hugo', negocioId: 'n1', rol: rol);
 
-  Future<ProductoNuevo?> abrir(
-      WidgetTester tester, FakeFirebaseFirestore db, Rol rol) async {
+  Future<ProductoNuevo?> abrir(WidgetTester tester, FakeFirebaseFirestore db, Rol rol) async {
     ProductoNuevo? resultado;
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sesionProvider.overrideWith((ref) => Stream.value(sesion(rol))),
-        firestoreProvider.overrideWithValue(db),
-      ],
-      child: MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async => resultado = await altaRapidaVidrio(context),
-              child: const Text('abrir'),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sesionProvider.overrideWith((ref) => Stream.value(sesion(rol))),
+          firestoreProvider.overrideWithValue(db),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => resultado = await altaRapidaVidrio(context),
+                child: const Text('abrir'),
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
@@ -68,22 +65,22 @@ void main() {
   });
 
   testWidgets('pide nombre, grosor y precio', (tester) async {
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sesionProvider.overrideWith((ref) => Stream.value(sesion(Rol.administrador))),
-        firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
-      ],
-      child: MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => altaRapidaVidrio(context),
-              child: const Text('abrir'),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sesionProvider.overrideWith((ref) => Stream.value(sesion(Rol.administrador))),
+          firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(onPressed: () => altaRapidaVidrio(context), child: const Text('abrir')),
             ),
           ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
