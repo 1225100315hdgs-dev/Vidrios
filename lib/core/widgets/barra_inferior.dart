@@ -40,6 +40,10 @@ class BarraInferior extends StatelessWidget {
   static const double alto = 60;
   static const double radio = 30;
 
+  /// Con botón central o 4 pestañas o más, todas muestran ícono y nombre
+  /// abajo (en la pastilla ancha el nombre largo se cortaba).
+  bool get _compacta => accionCentral != null || destinos.length >= 4;
+
   /// Cuánto sobresale el botón central por arriba de la cápsula.
   static const double sobresale = 18;
 
@@ -77,11 +81,11 @@ class BarraInferior extends StatelessWidget {
                           // Hueco para el botón central a la mitad de las pestañas.
                           if (accionCentral != null && i == (destinos.length + 1) ~/ 2) const SizedBox(width: 64),
                           Expanded(
-                            flex: accionCentral != null ? 1 : (i == indice ? 5 : 3),
+                            flex: _compacta ? 1 : (i == indice ? 5 : 3),
                             child: _Pestana(
                               destino: d,
                               activa: i == indice,
-                              compacta: accionCentral != null,
+                              compacta: _compacta,
                               alTocar: () {
                                 if (i != indice) HapticFeedback.selectionClick();
                                 alElegir(i);

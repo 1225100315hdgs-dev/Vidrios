@@ -444,36 +444,40 @@ class _Mosaico extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     // Texto blanco sobre tonos oscuros de cada color: contraste ≥ 4.5:1.
     const blanco = Colors.white;
-    return GlassCard(
-      degradado: colores,
-      onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          NumeroAnimado(
-            valor: numero,
-            formato: (v) => '${v.round()}',
-            style: t.headlineMedium?.copyWith(
-              color: blanco,
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
+    return SizedBox(
+      // Ancho completo: los dos mosaicos quedan del mismo tamaño.
+      width: double.infinity,
+      child: GlassCard(
+        degradado: colores,
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            NumeroAnimado(
+              valor: numero,
+              formato: (v) => '${v.round()}',
+              style: t.headlineMedium?.copyWith(
+                color: blanco,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            titulo,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.labelLarge?.copyWith(color: blanco),
-          ),
-          Text(
-            detalle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.labelSmall?.copyWith(color: blanco.withValues(alpha: 0.85)),
-          ),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              titulo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.labelLarge?.copyWith(color: blanco),
+            ),
+            Text(
+              detalle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.labelSmall?.copyWith(color: blanco.withValues(alpha: 0.85)),
+            ),
+          ],
+        ),
       ),
     );
   }
