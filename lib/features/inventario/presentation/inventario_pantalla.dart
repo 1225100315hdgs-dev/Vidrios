@@ -2,12 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/acciones.dart';
+import '../../../core/widgets/avance.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/fachada.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
@@ -74,9 +77,8 @@ class _InventarioState extends ConsumerState<InventarioPantalla> {
         ],
       ),
     );
+    // Sin dispose aquí: el cuadro aún usa los controladores mientras se cierra.
     final m = motivo.text;
-    ctrl.dispose();
-    motivo.dispose();
     if (delta != null) {
       await _hacer(() => ref.read(inventarioRepositorioProvider).ajustar(a, delta, motivo: m));
     }
@@ -100,9 +102,7 @@ class _InventarioState extends ConsumerState<InventarioPantalla> {
     final negocio = ref.watch(configuracionActualProvider).nombre;
     final lista = todos.where((a) => _categoria == null || a.categoria == _categoria).toList();
     final alertas = todos.where((a) => a.porAgotarse || a.agotado).length;
-    final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
 
     void pedir() =>
         SharePlus.instance.share(ShareParams(text: ArticuloInventario.pedidoProveedor(todos, negocio: negocio)));
@@ -113,20 +113,11 @@ class _InventarioState extends ConsumerState<InventarioPantalla> {
         title: const Text('Inventario'),
         actions: [
           if (alertas > 0)
-            IconButton(
-              tooltip: 'Pedido al proveedor',
-              onPressed: pedir,
-              icon: const Icon(Icons.local_shipping_rounded),
-            ),
+            IconButton(tooltip: 'Pedido al proveedor', onPressed: pedir, icon: const Icon(Iconos.camion)),
         ],
       ),
       floatingActionButton: esAdmin
-          ? BotonFlotante(
-              heroTag: 'fab_inventario',
-              icono: Icons.add_rounded,
-              texto: 'Agregar',
-              onPressed: () => _editar(),
-            )
+          ? BotonFlotante(heroTag: 'fab_inventario', icono: Iconos.mas, texto: 'Agregar', onPressed: () => _editar())
           : null,
       body: FondoApp(
         child: Center(
@@ -139,13 +130,13 @@ class _InventarioState extends ConsumerState<InventarioPantalla> {
                   Nota(
                     alertas == 1 ? 'Un material está por agotarse.' : '$alertas materiales están por agotarse.',
                     tono: k.advertencia,
-                    icono: Icons.warning_rounded,
-                    margen: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    icono: Iconos.aviso,
+                    margen: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                     accion: FilledButton(onPressed: pedir, child: const Text('Mandar pedido al proveedor')),
                   ),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
                   child: Row(
                     children: [
                       Padding(
@@ -168,106 +159,114 @@ class _InventarioState extends ConsumerState<InventarioPantalla> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 14),
                 if (asincrono.isLoading && todos.isEmpty) const SizedBox(height: 420, child: ListaEsqueleto(filas: 4)),
                 if (!asincrono.isLoading && lista.isEmpty)
                   EstadoVacio(
-                    icono: Icons.inventory_2_rounded,
+                    icono: Iconos.paquete,
                     titulo: 'Sin materiales',
                     mensaje: esAdmin
                         ? 'Agrega tus hojas de vidrio, perfiles y herrajes para saber qué tienes.'
                         : 'El administrador todavía no registra materiales.',
                   ),
-                for (final a in lista)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 6, 12, 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            key: Key('inv_${a.id}'),
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: esAdmin ? () => _editar(a) : null,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 2),
-                                    // Con luz: hay. A media luz: por agotarse.
-                                    // Cerrada: ya no hay.
-                                    child: PuntoLuz(
-                                      estado: a.agotado
-                                          ? LuzVentana.cerrada
-                                          : a.porAgotarse
-                                          ? LuzVentana.media
-                                          : LuzVentana.encendida,
-                                      marco: c.onSurface,
-                                      tam: 22,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(a.nombre, style: t.titleMedium),
-                                        Text(
-                                          a.agotado
-                                              ? 'Agotado'
-                                              : a.porAgotarse
-                                              ? 'Por agotarse (mínimo ${ArticuloInventario.numero(a.minimo)})'
-                                              : a.categoria.etiqueta,
-                                          style: t.bodySmall?.copyWith(
-                                            fontWeight: a.agotado || a.porAgotarse ? FontWeight.w700 : null,
-                                            color: a.agotado
-                                                ? k.peligro.contenido
-                                                : a.porAgotarse
-                                                ? k.advertencia.contenido
-                                                : c.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                for (final cat in CategoriaInventario.values)
+                  if (lista.where((a) => a.categoria == cat).toList() case final grupo when grupo.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      child: Seccion(
+                        titulo: cat.etiqueta,
+                        child: HojaFilas(
+                          sangria: 16,
+                          hijos: [
+                            for (final a in grupo)
+                              _FilaArticulo(
+                                a,
+                                alEditar: esAdmin ? () => _editar(a) : null,
+                                alAjustar: () => _ajustar(a),
+                                alSumar: (n) => _hacer(() => repo.ajustar(a, n)),
                               ),
-                            ),
-                          ),
+                          ],
                         ),
-                        IconButton(
-                          tooltip: 'Restar 1',
-                          onPressed: () => _hacer(() => repo.ajustar(a, -1)),
-                          icon: const Icon(Icons.remove_rounded),
-                        ),
-                        InkWell(
-                          onTap: () => _ajustar(a),
-                          borderRadius: BorderRadius.circular(12),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(ArticuloInventario.numero(a.cantidad), style: t.headlineMedium),
-                                Text(a.unidad, style: t.labelSmall),
-                              ],
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Sumar 1',
-                          onPressed: () => _hacer(() => repo.ajustar(a, 1)),
-                          icon: const Icon(Icons.add_rounded),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Un material: su nombre, si se está acabando y cuánto hay, con botones para
+/// sumar o restar uno.
+class _FilaArticulo extends StatelessWidget {
+  const _FilaArticulo(this.a, {required this.alEditar, required this.alAjustar, required this.alSumar});
+
+  final ArticuloInventario a;
+  final VoidCallback? alEditar;
+  final VoidCallback alAjustar;
+  final ValueChanged<double> alSumar;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final k = Showroom.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            key: Key('inv_${a.id}'),
+            onTap: alEditar,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 13, 8, 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(a.nombre, style: t.titleSmall),
+                  if (a.agotado || a.porAgotarse)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: PuntoEstado((a.agotado ? k.peligro : k.advertencia).canto),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              a.agotado ? 'Agotado' : 'Por agotarse (mínimo ${ArticuloInventario.numero(a.minimo)})',
+                              style: t.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        IconButton(tooltip: 'Restar 1', onPressed: () => alSumar(-1), icon: const Icon(Iconos.menos, size: 19)),
+        InkWell(
+          onTap: alAjustar,
+          borderRadius: BorderRadius.circular(AppTheme.radioChico),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 46, minHeight: 48),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(ArticuloInventario.numero(a.cantidad), style: t.titleLarge?.copyWith(height: 1.1)),
+                Text(a.unidad, style: t.labelSmall?.copyWith(color: k.tenue, height: 1.2)),
+              ],
+            ),
+          ),
+        ),
+        IconButton(tooltip: 'Sumar 1', onPressed: () => alSumar(1), icon: const Icon(Iconos.mas, size: 19)),
+        const SizedBox(width: 6),
+      ],
     );
   }
 }
@@ -307,7 +306,7 @@ class _FormArticuloState extends ConsumerState<_FormArticulo> {
     final o = widget.original;
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: EdgeInsets.fromLTRB(22, 0, 22, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 20 + MediaQuery.viewInsetsOf(context).bottom),
       child: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -315,10 +314,10 @@ class _FormArticuloState extends ConsumerState<_FormArticulo> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(o == null ? 'Nuevo material' : 'Editar material', style: t.headlineMedium),
+              Text(o == null ? 'Nuevo material' : 'Editar material', style: t.titleLarge),
               const SizedBox(height: 16),
               DropdownButtonFormField<CategoriaInventario>(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(AppTheme.radio),
                 initialValue: _categoria,
                 decoration: const InputDecoration(labelText: 'Categoría'),
                 items: [
@@ -381,7 +380,7 @@ class _FormArticuloState extends ConsumerState<_FormArticulo> {
                     ),
                   );
                 },
-                icono: Icons.save_rounded,
+                icono: Iconos.guardar,
                 texto: 'Guardar',
               ),
               if (o != null)
@@ -403,7 +402,7 @@ class _FormArticuloState extends ConsumerState<_FormArticulo> {
                       if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
                     }
                   },
-                  icon: const Icon(Icons.delete_rounded),
+                  icon: const Icon(Iconos.borrar),
                   label: const Text('Eliminar'),
                 ),
             ],

@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../presupuestos/presentation/casa_cotizacion.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/azulejos.dart';
-import '../../../core/theme/app_palette.dart';
+import '../../../core/widgets/acciones.dart';
 import '../../../core/widgets/espacios.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../puntos/presentation/puntos_cliente_pantalla.dart';
@@ -19,6 +20,7 @@ import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
+import '../../presupuestos/presentation/tarjeta_cotizacion.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../usuarios/data/usuarios_repositorio.dart';
 import '../../usuarios/presentation/usuarios_pantalla.dart';
@@ -90,118 +92,143 @@ class ClienteDetallePantalla extends ConsumerWidget {
       loading: () => Scaffold(appBar: AppBar(), body: const ListaEsqueleto(filas: 3)),
       error: (e, _) => Scaffold(
         appBar: AppBar(),
-        body: EstadoVacio(icono: Icons.error_rounded, titulo: Fallo.mensajeDe(e)),
+        body: EstadoVacio(icono: Iconos.alerta, titulo: Fallo.mensajeDe(e)),
       ),
       data: (c) {
         if (c == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const EstadoVacio(icono: Icons.person_off_rounded, titulo: 'Este cliente ya no existe'),
+            body: const EstadoVacio(icono: Iconos.sinPersona, titulo: 'Este cliente ya no existe'),
           );
         }
-        final pintura = Pintura.para(c.nombre);
-        Widget margen(Widget w, {double arriba = 32}) =>
-            Padding(padding: EdgeInsets.fromLTRB(20, arriba, 20, 0), child: w);
+        final lista = ref.watch(_historialProvider(c.id)).value ?? const <Presupuesto>[];
+        final aceptados = lista.where((p) => p.estado == EstadoPresupuesto.aceptado);
+        final vendido = aceptados.fold<int>(0, (s, p) => s + p.totalCentavos);
+        final t = Theme.of(context).textTheme;
+        final k = Showroom.of(context);
         return Scaffold(
-          appBar: BarraMuro(
-            pintura: pintura,
-            acciones: [
+          appBar: AppBar(
+            actions: [
               IconButton(
                 tooltip: 'Editar',
-                icon: const Icon(Icons.edit_rounded),
+                icon: const Icon(Iconos.editar),
                 onPressed: () => context.push(Rutas.clienteEditar(c.id)),
               ),
               if (esAdmin && !c.archivado)
                 IconButton(
                   tooltip: 'Eliminar',
-                  icon: const Icon(Icons.delete_rounded),
+                  icon: const Icon(Iconos.borrar),
                   onPressed: () => _eliminar(context, ref, c),
                 ),
               if (esAdmin && c.archivado)
                 IconButton(
                   tooltip: 'Desarchivar',
-                  icon: const Icon(Icons.unarchive_rounded),
+                  icon: const Icon(Iconos.desarchivar),
                   onPressed: () => ref.read(clientesRepositorioProvider).desarchivar(c),
                 ),
+              const SizedBox(width: 8),
             ],
           ),
           body: ListView(
-            padding: EdgeInsets.only(bottom: Espacios.finalDeLista(context, extra: 0)),
+            padding: Espacios.lista(context, const EdgeInsets.fromLTRB(AppTheme.margen, 6, AppTheme.margen, 24)),
             children: [
-              _ParedCliente(cliente: c, pintura: pintura),
-              PanelAzulejos(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    HeroSuave(etiqueta: 'cliente_${c.id}', child: AvatarIniciales(c.nombre, tamano: 62)),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.nombre, style: t.headlineMedium),
+                          const SizedBox(height: 2),
+                          Text(
+                            c.archivado
+                                ? 'Archivado, cliente desde ${Fechas.corta(c.creadoEn)}'
+                                : 'Cliente desde ${Fechas.corta(c.creadoEn)}',
+                            style: t.bodySmall?.copyWith(color: k.tenue),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              HojaDatos([
+                Dato('${lista.length}', 'Cotizadas'),
+                Dato('${aceptados.length}', 'Aceptadas'),
+                Dato(Dinero.formatear(vendido), 'Vendido'),
+              ]),
+              const SizedBox(height: AppTheme.hueco),
+              PanelAcciones(
                 columnas: MediaQuery.sizeOf(context).width > 700 ? 6 : 3,
-                proporcion: 1.18,
                 hijos: [
-                  Azulejo(
-                    icono: Icons.call_rounded,
+                  Accion(
+                    icono: Iconos.telefono,
                     texto: 'Llamar',
-                    pintura: Pintura.nopal,
                     onTap: () => _abrir(context, Contacto.llamar(c.telefono)),
                   ),
-                  Azulejo(
-                    icono: Icons.chat_rounded,
+                  Accion(
+                    icono: Iconos.mensaje,
                     texto: 'WhatsApp',
-                    pintura: Pintura.agua,
                     onTap: () => _abrir(context, Contacto.whatsApp(c.telefono)),
                   ),
-                  Azulejo(
+                  Accion(
                     key: const Key('cliente_mensaje_rapido'),
-                    icono: Icons.quickreply_rounded,
+                    icono: Iconos.mensajesRapidos,
                     texto: 'Mensaje rápido',
-                    pintura: Pintura.cempasuchil,
                     onTap: () => context.push(Rutas.mensajesPara(c.id)),
                   ),
-                  Azulejo(
+                  Accion(
                     key: const Key('cliente_agendar'),
-                    icono: Icons.event_available_rounded,
+                    icono: Iconos.visitaLista,
                     texto: 'Agendar visita',
-                    pintura: Pintura.cielo,
                     onTap: () => context.push(Rutas.visitaNueva(clienteId: c.id)),
                   ),
                   if (c.direccion != null)
-                    Azulejo(
-                      icono: Icons.map_rounded,
+                    Accion(
+                      icono: Iconos.mapa,
                       texto: 'Cómo llegar',
-                      pintura: Pintura.oxido,
                       onTap: () => _abrir(context, Contacto.mapa(c.direccion!)),
                     ),
                   if (esAdmin && !c.archivado)
-                    Azulejo(
+                    Accion(
                       key: const Key('cliente_invitar_app'),
-                      icono: Icons.phone_iphone_rounded,
+                      icono: Iconos.celular,
                       texto: 'Invitar a la app',
-                      pintura: Pintura.jacaranda,
                       onTap: () => _invitarApp(context, ref, c),
                     ),
                 ],
               ),
-              if (!c.archivado)
-                margen(
-                  PrimaryButton(
-                    key: const Key('cliente_nueva_cotizacion'),
-                    onPressed: () => context.push(Rutas.presupuestoParaCliente(c.id)),
-                    icono: Icons.add_rounded,
-                    texto: 'Cotizarle algo nuevo',
-                  ),
-                  arriba: 24,
+              if (!c.archivado) ...[
+                const SizedBox(height: 18),
+                PrimaryButton(
+                  key: const Key('cliente_nueva_cotizacion'),
+                  onPressed: () => context.push(Rutas.presupuestoParaCliente(c.id)),
+                  icono: Iconos.mas,
+                  texto: 'Cotizarle algo nuevo',
                 ),
-              margen(
-                Seccion(
-                  titulo: 'Datos',
-                  child: Column(
-                    children: [
-                      _Dato(Icons.phone_rounded, c.telefonoFormateado),
-                      if (c.correo != null) _Dato(Icons.email_rounded, c.correo!),
-                      if (c.direccion != null) _Dato(Icons.place_rounded, c.direccion!),
-                      if (c.rfc != null) _Dato(Icons.badge_rounded, 'RFC ${c.rfc}'),
-                      if (c.notas.isNotEmpty) _Dato(Icons.notes_rounded, c.notas),
-                    ],
-                  ),
+              ],
+              const SizedBox(height: 28),
+              Seccion(
+                titulo: 'Datos',
+                child: HojaFilas(
+                  hijos: [
+                    _Linea(Iconos.telefono, c.telefonoFormateado),
+                    if (c.correo != null) _Linea(Iconos.correo, c.correo!),
+                    if (c.direccion != null) _Linea(Iconos.lugar, c.direccion!),
+                    if (c.rfc != null) _Linea(Iconos.credencial, 'RFC ${c.rfc}'),
+                    if (c.notas.isNotEmpty) _Linea(Iconos.notas, c.notas),
+                  ],
                 ),
               ),
-              margen(PuntosResumenCliente(cliente: c), arriba: 22),
-              margen(const TituloSeccion('Su calle')),
+              const SizedBox(height: 28),
+              PuntosResumenCliente(cliente: c),
+              const SizedBox(height: 28),
+              const TituloSeccion('Sus cotizaciones'),
               const SizedBox(height: 10),
               _Historial(clienteId: c.id),
             ],
@@ -212,77 +239,8 @@ class ClienteDetallePantalla extends ConsumerWidget {
   }
 }
 
-/// La pared del cliente: su nombre en letra de barda y, en el guardapolvo,
-/// cuánto le has cotizado y vendido.
-class _ParedCliente extends ConsumerWidget {
-  const _ParedCliente({required this.cliente, required this.pintura});
-  final Cliente cliente;
-  final Pintura pintura;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final b = Theme.of(context).brightness;
-    final t = Theme.of(context).textTheme;
-    final tinta = pintura.tinta(b), tintaZoclo = pintura.tintaZoclo(b);
-    final c = cliente;
-    final lista = ref.watch(_historialProvider(c.id)).value ?? const <Presupuesto>[];
-    final aceptados = lista.where((p) => p.estado == EstadoPresupuesto.aceptado);
-    final vendido = aceptados.fold<int>(0, (s, p) => s + p.totalCentavos);
-    Widget cifra(String valor, String etiqueta, {int peso = 1}) => Expanded(
-      flex: peso,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(valor, style: t.headlineMedium?.copyWith(color: tintaZoclo)),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(etiqueta, style: t.bodySmall?.copyWith(color: tintaZoclo)),
-          ),
-        ],
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          color: pintura.muro(b),
-          padding: const EdgeInsets.fromLTRB(22, 4, 22, 26),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(c.nombre, style: t.displayMedium?.copyWith(color: tinta)),
-              const SizedBox(height: 8),
-              Text(
-                c.archivado
-                    ? 'Archivado, cliente desde ${Fechas.corta(c.creadoEn)}'
-                    : 'Cliente desde ${Fechas.corta(c.creadoEn)}',
-                style: t.titleSmall?.copyWith(color: tinta),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          color: pintura.zoclo(b),
-          padding: const EdgeInsets.fromLTRB(22, 14, 22, 16),
-          child: Row(
-            children: [
-              cifra('${lista.length}', 'Cotizadas'),
-              const SizedBox(width: 12),
-              cifra('${aceptados.length}', 'Aceptadas'),
-              const SizedBox(width: 12),
-              cifra(Dinero.formatear(vendido), 'Vendido', peso: 2),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Todo lo que se le ha cotizado, como las casas de su calle.
+/// Todo lo que se le ha cotizado. Como todas son de la misma persona, el
+/// título de cada una es su folio.
 class _Historial extends ConsumerWidget {
   const _Historial({required this.clienteId});
   final String clienteId;
@@ -290,7 +248,7 @@ class _Historial extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final h = ref.watch(_historialProvider(clienteId));
-    Widget texto(String s) => Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(s));
+    Widget texto(String s) => Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(s));
     return h.when(
       loading: () => const LinearProgressIndicator(),
       error: (e, _) => texto(Fallo.mensajeDe(e)),
@@ -298,34 +256,29 @@ class _Historial extends ConsumerWidget {
           ? texto('Todavía no tiene presupuestos.')
           : Column(
               children: [
-                for (final (i, p) in lista.indexed)
-                  CasaEnCalle(
-                    p,
-                    titulo: Dinero.formatear(p.totalCentavos),
-                    soloTitulo: true,
-                    onTap: () => context.push(Rutas.presupuesto(p.id)),
-                    detras: i == 0 ? null : CasaCotizacion.pintura(lista[i - 1]).zoclo(Theme.of(context).brightness),
-                    ultima: i == lista.length - 1,
-                  ),
+                for (final (i, p) in lista.indexed) ...[
+                  if (i > 0) const SizedBox(height: AppTheme.hueco),
+                  TarjetaCotizacion(p, titulo: p.folio, onTap: () => context.push(Rutas.presupuesto(p.id))),
+                ],
               ],
             ),
     );
   }
 }
 
-class _Dato extends StatelessWidget {
-  const _Dato(this.icono, this.texto);
+class _Linea extends StatelessWidget {
+  const _Linea(this.icono, this.texto);
   final IconData icono;
   final String texto;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
     child: Row(
       children: [
-        IconoAzulejo(icono, tamano: 40),
-        const SizedBox(width: 14),
-        Expanded(child: Text(texto, style: Theme.of(context).textTheme.bodyLarge)),
+        Icon(icono, size: 20, color: Showroom.of(context).tenue),
+        const SizedBox(width: 18),
+        Expanded(child: Text(texto, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 15.5))),
       ],
     ),
   );

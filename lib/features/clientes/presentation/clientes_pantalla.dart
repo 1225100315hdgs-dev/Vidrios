@@ -2,13 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/utilidades/validadores.dart';
+import '../../../core/widgets/acciones.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../../core/utilidades/contacto.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/clientes_repositorio.dart';
@@ -18,148 +21,116 @@ final _incluirArchivadosProvider = StreamProvider.family<List<Cliente>, bool>(
   (ref, incluir) => ref.watch(clientesRepositorioProvider).clientes(incluirArchivados: incluir),
 );
 
-/// Pestaña "Clientes" dentro de Cotizaciones: búsqueda por nombre o
-/// teléfono y opción de ver archivados.
+/// Pestaña "Clientes" dentro de Cotizaciones: libreta por letra, con búsqueda
+/// por nombre o teléfono y opción de ver archivados.
 class ClientesPantalla extends ConsumerStatefulWidget {
   const ClientesPantalla({super.key});
 
   @override
-  ConsumerState<ClientesPantalla> createState() => _ClientesPantallaState();
+  ConsumerState<ClientesPantalla> createState() => ClientesEstado();
 }
 
-class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
+class ClientesEstado extends ConsumerState<ClientesPantalla> {
   String _consulta = '';
+  bool _buscando = false;
   bool _archivados = false;
+
+  /// Muestra o quita el campo de búsqueda (lo llama el botón del título).
+  void alternarBusqueda() => setState(() {
+    _buscando = !_buscando;
+    if (!_buscando) _consulta = '';
+  });
+
+  static String _inicial(Cliente c) => c.nombre.isEmpty ? '' : Validadores.normalizar(c.nombre[0]).toUpperCase();
 
   @override
   Widget build(BuildContext context) {
     final asincrono = ref.watch(_incluirArchivadosProvider(_archivados));
-    final esquema = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
+    final t = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: BarraBusqueda(pista: 'Nombre o teléfono', onChanged: (v) => setState(() => _consulta = v)),
-                ),
-                const SizedBox(width: 8),
-                BotonIcono(
-                  tooltip: _archivados ? 'Ocultar archivados' : 'Ver archivados',
-                  icono: _archivados ? Icons.unarchive_rounded : Icons.inventory_2_rounded,
-                  onPressed: () => setState(() => _archivados = !_archivados),
-                ),
-                const SizedBox(width: 8),
-                BotonIcono(
-                  key: const Key('cliente_nuevo'),
-                  tooltip: 'Nuevo cliente',
-                  destacado: true,
-                  icono: Icons.person_add_alt_1_rounded,
-                  onPressed: () => context.push(Rutas.clienteNuevo),
-                ),
-              ],
-            ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            child: !_buscando
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(AppTheme.margen, 0, AppTheme.margen, 6),
+                    child: BarraBusqueda(
+                      pista: 'Nombre o teléfono',
+                      autofocus: true,
+                      onChanged: (v) => setState(() => _consulta = v),
+                    ),
+                  ),
           ),
           Expanded(
             child: asincrono.when(
               loading: () => const ListaEsqueleto(),
-              error: (e, _) => EstadoVacio(
-                icono: Icons.cloud_off_rounded,
-                titulo: 'No se pudieron cargar los clientes',
-                mensaje: '$e',
-              ),
+              error: (e, _) =>
+                  EstadoVacio(icono: Iconos.sinNube, titulo: 'No se pudieron cargar los clientes', mensaje: '$e'),
               data: (todos) {
                 final lista = todos.where((c) => c.coincide(_consulta)).toList();
                 if (lista.isEmpty) {
                   return EstadoVacio(
-                    icono: Icons.people_alt_rounded,
+                    icono: Iconos.clientes,
                     titulo: _consulta.isEmpty ? 'Aún no tienes clientes' : 'Sin resultados para "$_consulta"',
                     mensaje: _consulta.isEmpty ? 'Registra al primero o agrégalo al hacer una cotización.' : null,
                     accion: PrimaryButton(
                       expandido: false,
                       onPressed: () => context.push(Rutas.clienteNuevo),
-                      icono: Icons.person_add_alt_1_rounded,
+                      icono: Iconos.agregarPersona,
                       texto: 'Registrar cliente',
                     ),
                   );
                 }
-                final t = Theme.of(context).textTheme;
-                String inicial(Cliente c) => c.nombre.isEmpty ? '' : Validadores.normalizar(c.nombre[0]).toUpperCase();
+                // Una hoja por letra, como en una libreta.
+                final grupos = <String, List<(int, Cliente)>>{};
+                for (final (i, c) in lista.indexed) {
+                  (grupos[_inicial(c)] ??= []).add((i, c));
+                }
+                final letras = grupos.keys.toList();
                 return ListView.builder(
-                  padding: EdgeInsets.fromLTRB(20, 6, 20, Espacios.finalDeLista(context, extra: 40)),
-                  itemCount: lista.length + 1,
+                  padding: EdgeInsets.fromLTRB(
+                    AppTheme.margen,
+                    0,
+                    AppTheme.margen,
+                    Espacios.finalDeLista(context, extra: 40),
+                  ),
+                  itemCount: letras.length + 1,
                   itemBuilder: (context, indice) {
                     if (indice == 0) {
-                      return Text(
-                        lista.length == 1 ? '1 cliente' : '${lista.length} clientes',
-                        style: t.titleSmall?.copyWith(color: esquema.onSurfaceVariant),
+                      return Row(
+                        children: [
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              lista.length == 1 ? '1 cliente' : '${lista.length} clientes',
+                              style: t.bodyMedium?.copyWith(color: k.tenue),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(() => _archivados = !_archivados),
+                            child: Text(_archivados ? 'Ocultar archivados' : 'Ver archivados'),
+                          ),
+                        ],
                       );
                     }
-                    final i = indice - 1;
-                    final c = lista[i];
-                    // La letra aparece cuando cambia, como en una libreta.
-                    final conLetra = i == 0 || inicial(lista[i - 1]) != inicial(c);
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (conLetra)
+                    final letra = letras[indice - 1];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                           Padding(
-                            padding: const EdgeInsets.only(top: 18, bottom: 2),
-                            child: Text(inicial(c), style: t.headlineMedium),
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                            child: Text(letra, style: t.titleMedium?.copyWith(color: k.tenue)),
                           ),
-                        // Los botones van fuera del InkWell para que el toque de
-                        // la fila no los tape.
-                        Row(
-                          children: [
-                            Expanded(
-                              child: InkWell(
-                                key: Key('cliente_fila_$i'),
-                                borderRadius: BorderRadius.circular(18),
-                                onTap: () => context.push(Rutas.cliente(c.id)),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 9),
-                                  child: Row(
-                                    children: [
-                                      HeroSuave(
-                                        etiqueta: 'cliente_${c.id}',
-                                        child: AvatarIniciales(c.nombre, tamano: 54),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(c.nombre, style: t.titleMedium),
-                                            Text(
-                                              c.archivado ? '${c.telefonoFormateado}, archivado' : c.telefonoFormateado,
-                                              style: t.bodyMedium?.copyWith(color: esquema.onSurfaceVariant),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (c.telefono.isNotEmpty) ...[
-                              IconButton(
-                                tooltip: 'WhatsApp',
-                                onPressed: () => Contacto.whatsApp(c.telefono),
-                                icon: const Icon(Icons.chat_rounded),
-                              ),
-                              IconButton(
-                                tooltip: 'Llamar',
-                                onPressed: () => Contacto.llamar(c.telefono),
-                                icon: const Icon(Icons.call_rounded),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
+                          HojaFilas(sangria: 72, hijos: [for (final (i, c) in grupos[letra]!) _FilaCliente(i, c)]),
+                        ],
+                      ),
                     );
                   },
                 );
@@ -168,6 +139,64 @@ class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Un cliente: sus iniciales, su teléfono y cómo contactarlo.
+class _FilaCliente extends StatelessWidget {
+  const _FilaCliente(this.i, this.c);
+  final int i;
+  final Cliente c;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    // Los botones van fuera del InkWell para que el toque de la fila no los
+    // tape.
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            key: Key('cliente_fila_$i'),
+            onTap: () => context.push(Rutas.cliente(c.id)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 11, 4, 11),
+              child: Row(
+                children: [
+                  HeroSuave(etiqueta: 'cliente_${c.id}', child: AvatarIniciales(c.nombre, tamano: 42)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(c.nombre, style: t.titleSmall?.copyWith(fontSize: 15.5)),
+                        Text(
+                          c.archivado ? '${c.telefonoFormateado}, archivado' : c.telefonoFormateado,
+                          style: t.bodySmall?.copyWith(color: Showroom.of(context).tenue),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (c.telefono.isNotEmpty) ...[
+          IconButton(
+            tooltip: 'WhatsApp',
+            onPressed: () => Contacto.whatsApp(c.telefono),
+            icon: const Icon(Iconos.mensaje, size: 20),
+          ),
+          IconButton(
+            tooltip: 'Llamar',
+            onPressed: () => Contacto.llamar(c.telefono),
+            icon: const Icon(Iconos.telefono, size: 20),
+          ),
+          const SizedBox(width: 6),
+        ],
+      ],
     );
   }
 }

@@ -4,12 +4,13 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_palette.dart';
-import '../../../core/widgets/diseno.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/galeria_repositorio.dart';
 import '../domain/trabajo.dart';
@@ -71,12 +72,12 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const IconoAzulejo(Icons.photo_camera_rounded),
+              leading: const Icon(Iconos.camara),
               title: const Text('Tomar foto'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
-              leading: const IconoAzulejo(Icons.photo_library_rounded),
+              leading: const Icon(Iconos.galeria),
               title: const Text('Elegir de la galería'),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
@@ -117,30 +118,26 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
 
   Widget _foto(String cual, String etiqueta, FotoPreparada? foto) {
     final t = Theme.of(context).textTheme;
-    final b = Theme.of(context).brightness;
-    final pintura = cual == 'antes' ? Pintura.cantera : Pintura.bugambilia;
-    final tinta = pintura.tinta(b);
+    final k = Showroom.of(context);
     return Expanded(
-      child: Bloque(
-        pintura: pintura,
+      child: Hoja(
         padding: EdgeInsets.zero,
         onTap: _procesando == null ? () => _origen(cual) : null,
+        canto: k.vidrio,
+        avance: foto == null ? 0 : 1,
         child: AspectRatio(
           aspectRatio: 3 / 4,
           child: _procesando == cual
-              ? Center(child: CircularProgressIndicator(color: tinta))
+              ? const Center(child: CircularProgressIndicator())
               : foto == null
-              ? Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.add_a_photo_rounded, size: 32, color: tinta),
-                      const Spacer(),
-                      Text(etiqueta, style: t.headlineMedium?.copyWith(color: tinta)),
-                      Text('Agregar foto', style: t.bodyMedium?.copyWith(color: tinta)),
-                    ],
-                  ),
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Iconos.camara, size: 30, color: k.tenue),
+                    const SizedBox(height: 10),
+                    Text(etiqueta, style: t.titleMedium),
+                    Text('Agregar foto', style: t.bodySmall?.copyWith(color: k.tenue)),
+                  ],
                 )
               : Stack(
                   children: [
@@ -149,9 +146,9 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
                       left: 12,
                       top: 12,
                       child: Container(
-                        padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
-                        decoration: const ShapeDecoration(color: AppPalette.tinta, shape: StadiumBorder()),
-                        child: Text(etiqueta, style: t.labelLarge?.copyWith(color: AppPalette.cal)),
+                        padding: const EdgeInsets.fromLTRB(12, 5, 12, 6),
+                        decoration: const ShapeDecoration(color: Color(0xCC0B1411), shape: StadiumBorder()),
+                        child: Text(etiqueta, style: t.labelMedium?.copyWith(color: AppPalette.blanco)),
                       ),
                     ),
                   ],
@@ -164,17 +161,22 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final k = Showroom.of(context);
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: const Text('Nuevo trabajo')),
       body: Form(
         key: _form,
         child: ListView(
-          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 0, 16, 24)),
           children: [
-            Text('Nuevo trabajo', style: t.displaySmall),
-            const SizedBox(height: 6),
-            Text('Sube una foto de antes y otra de después para presumirlo.', style: t.bodyLarge),
-            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                'Sube una foto de antes y otra de después para presumirlo.',
+                style: t.bodyMedium?.copyWith(color: k.tenue),
+              ),
+            ),
+            const SizedBox(height: 14),
             Row(
               children: [
                 _foto('antes', 'Antes', _antes),
@@ -182,7 +184,7 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
                 _foto('despues', 'Después', _despues),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             TextFormField(
               controller: _titulo,
               textCapitalization: TextCapitalization.sentences,
@@ -205,16 +207,16 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
             Text(
               'Las fotos se comprimen para guardarse gratis en Firestore. '
               'Pide permiso al cliente antes de mostrar su casa.',
-              style: Theme.of(context).textTheme.bodySmall,
+              style: t.bodySmall?.copyWith(color: k.tenue),
             ),
           ],
         ),
       ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
         child: PrimaryButton(
           texto: 'Guardar en la galería',
-          icono: Icons.check_rounded,
+          icono: Iconos.listo,
           cargando: _guardando,
           onPressed: _procesando == null ? _guardar : null,
         ),

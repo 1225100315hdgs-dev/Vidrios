@@ -2,11 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/acciones.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/selector.dart';
-import '../../../core/theme/app_palette.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/diseno.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -17,7 +20,6 @@ import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/shimmer.dart';
-import '../../../core/widgets/theme_toggle_button.dart';
 import '../data/catalogo_repositorio.dart';
 import '../data/favoritos.dart';
 import '../domain/catalogo.dart';
@@ -82,7 +84,8 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        toolbarHeight: 92,
+        toolbarHeight: 66,
+        titleSpacing: 24,
         title: TituloPestana(
           'Catálogo',
           subtitulo: switch (ref.watch(_todosMaterialesProvider).value?.length) {
@@ -91,37 +94,31 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
             final n => '$n productos',
           },
         ),
-        actions: const [ThemeToggleButton(), SizedBox(width: 10)],
+        actions: [
+          if (esAdmin)
+            BotonIcono(
+              key: const Key('catalogo_agregar'),
+              destacado: true,
+              icono: Iconos.mas,
+              tooltip: _seccion == 0 ? 'Agregar producto' : 'Agregar accesorio',
+              onPressed: () =>
+                  context.push(_seccion == 0 ? Rutas.materialEditar('nuevo') : Rutas.accesorioEditar('nuevo')),
+            ),
+          const SizedBox(width: 14),
+        ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: BarraBusqueda(
-                    key: const Key('catalogo_buscar'),
-                    pista: 'Buscar vidrio o accesorio',
-                    onChanged: (v) => setState(() => _consulta = v),
-                  ),
-                ),
-                if (esAdmin) ...[
-                  const SizedBox(width: 8),
-                  BotonIcono(
-                    key: const Key('catalogo_agregar'),
-                    destacado: true,
-                    icono: Icons.add_rounded,
-                    tooltip: _seccion == 0 ? 'Agregar producto' : 'Agregar accesorio',
-                    onPressed: () =>
-                        context.push(_seccion == 0 ? Rutas.materialEditar('nuevo') : Rutas.accesorioEditar('nuevo')),
-                  ),
-                ],
-              ],
+            padding: const EdgeInsets.fromLTRB(AppTheme.margen, 4, AppTheme.margen, 10),
+            child: BarraBusqueda(
+              key: const Key('catalogo_buscar'),
+              pista: 'Buscar vidrio o accesorio',
+              onChanged: (v) => setState(() => _consulta = v),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: AppTheme.margen),
             child: Selector<int>(
               opciones: const {0: 'Vidrios', 1: 'Accesorios'},
               valor: _seccion,
@@ -142,7 +139,7 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
   }
 
   Widget _vacioCatalogo(bool esAdmin) => EstadoVacio(
-    icono: Icons.window_rounded,
+    icono: Iconos.ventana,
     titulo: 'Tu catálogo está listo para llenarse',
     mensaje: esAdmin
         ? 'Agrega tus vidrios o empieza con el catálogo de ejemplo.'
@@ -150,7 +147,7 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
     accion: esAdmin
         ? FilledButton.icon(
             onPressed: _cargarEjemplo,
-            icon: const Icon(Icons.playlist_add_rounded),
+            icon: const Icon(Iconos.agregarLista),
             label: const Text('Cargar catálogo de ejemplo'),
           )
         : null,
@@ -168,13 +165,13 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
       ),
     );
     return SizedBox(
-      height: 62,
+      height: 60,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 10, 12, 6),
+        padding: const EdgeInsets.fromLTRB(AppTheme.margen, 10, 8, 4),
         children: [
           chip(null, 'Todos'),
-          chip(_favoritos, 'Favoritos', icono: Icons.favorite_rounded),
+          chip(_favoritos, 'Favoritos', icono: Iconos.favoritoLleno),
           for (final t in tipos) chip(t.name, t.etiqueta),
         ],
       ),
@@ -187,7 +184,7 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
         .watch(_todosMaterialesProvider)
         .when(
           loading: () => const GridEsqueleto(),
-          error: (e, _) => EstadoVacio(icono: Icons.cloud_off_rounded, titulo: Fallo.mensajeDe(e)),
+          error: (e, _) => EstadoVacio(icono: Iconos.sinNube, titulo: Fallo.mensajeDe(e)),
           data: (todos) {
             if (todos.isEmpty) return _vacioCatalogo(esAdmin);
             final lista = filtrarCatalogo(
@@ -203,7 +200,7 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
                 Expanded(
                   child: lista.isEmpty
                       ? EstadoVacio(
-                          icono: _filtro == _favoritos ? Icons.favorite_rounded : Icons.search_off_rounded,
+                          icono: _filtro == _favoritos ? Iconos.favoritoLleno : Iconos.sinResultados,
                           titulo: _filtro == _favoritos ? 'Aún no tienes favoritos' : 'Nada coincide con tu búsqueda',
                           mensaje: _filtro == _favoritos
                               ? 'Toca el corazón de un producto para tenerlo a la mano.'
@@ -213,12 +210,17 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
                           builder: (context, caja) {
                             final columnas = (caja.maxWidth / 190).floor().clamp(2, 6);
                             return GridView.builder(
-                              padding: EdgeInsets.fromLTRB(20, 8, 20, Espacios.finalDeLista(context, extra: 96)),
+                              padding: EdgeInsets.fromLTRB(
+                                AppTheme.margen,
+                                6,
+                                AppTheme.margen,
+                                Espacios.finalDeLista(context, extra: 24),
+                              ),
                               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: columnas,
-                                mainAxisSpacing: 20,
-                                crossAxisSpacing: 14,
-                                childAspectRatio: 0.74,
+                                mainAxisSpacing: AppTheme.hueco,
+                                crossAxisSpacing: AppTheme.hueco,
+                                childAspectRatio: 0.74 / (1 + (Espacios.escala(context) - 1) * 0.5),
                               ),
                               itemCount: lista.length,
                               itemBuilder: (context, i) => EntradaEscalonada(
@@ -240,7 +242,7 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
         .watch(_todosAccesoriosProvider)
         .when(
           loading: () => const ListaEsqueleto(),
-          error: (e, _) => EstadoVacio(icono: Icons.cloud_off_rounded, titulo: Fallo.mensajeDe(e)),
+          error: (e, _) => EstadoVacio(icono: Iconos.sinNube, titulo: Fallo.mensajeDe(e)),
           data: (todos) {
             if (todos.isEmpty) return _vacioCatalogo(esAdmin);
             final q = Validadores.normalizar(_consulta);
@@ -248,41 +250,51 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
                 .where((a) => (esAdmin || a.activo) && Validadores.normalizar('${a.nombre} ${a.categoria}').contains(q))
                 .toList();
             if (lista.isEmpty) {
-              return const EstadoVacio(icono: Icons.search_off_rounded, titulo: 'Nada coincide con tu búsqueda');
+              return const EstadoVacio(icono: Iconos.sinResultados, titulo: 'Nada coincide con tu búsqueda');
             }
-            return ListView.builder(
-              padding: EdgeInsets.fromLTRB(20, 10, 20, Espacios.finalDeLista(context, extra: 96)),
-              itemCount: lista.length,
-              itemBuilder: (context, i) {
-                final a = lista[i];
-                final t = Theme.of(context).textTheme;
-                return Opacity(
-                  opacity: a.activo ? 1 : 0.55,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                    onTap: esAdmin ? () => context.push(Rutas.accesorioEditar(a.id)) : null,
-                    leading: IconoAzulejo(Icons.hardware_rounded, pintura: Pintura.para(a.nombre), tamano: 50),
-                    title: Text(a.nombre),
-                    subtitle: Text('${a.categoria}${a.activo ? '' : ', inactivo'}'),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(Dinero.formatear(a.precioCentavos), style: t.titleLarge),
-                        Text('por ${a.unidad.etiqueta}', style: t.bodySmall),
-                      ],
-                    ),
-                  ),
-                );
-              },
+            final t = Theme.of(context).textTheme;
+            final k = Showroom.of(context);
+            return ListView(
+              padding: EdgeInsets.fromLTRB(
+                AppTheme.margen,
+                14,
+                AppTheme.margen,
+                Espacios.finalDeLista(context, extra: 24),
+              ),
+              children: [
+                HojaFilas(
+                  sangria: 84,
+                  hijos: [
+                    for (final a in lista)
+                      Opacity(
+                        opacity: a.activo ? 1 : 0.55,
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.fromLTRB(12, 2, 16, 2),
+                          horizontalTitleGap: 12,
+                          onTap: esAdmin ? () => context.push(Rutas.accesorioEditar(a.id)) : null,
+                          leading: MuestraAccesorio(a),
+                          title: Text(a.nombre),
+                          subtitle: Text('${a.categoria}${a.activo ? '' : ', inactivo'}'),
+                          trailing: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(Dinero.formatear(a.precioCentavos), style: t.titleMedium),
+                              Text('por ${a.unidad.etiqueta}', style: t.bodySmall?.copyWith(color: k.tenue)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             );
           },
         );
   }
 }
 
-/// Producto en la cuadrícula del catálogo: su ventana y, debajo, nombre y
-/// precio directo en la página.
+/// Producto en la cuadrícula del catálogo.
 class TarjetaProducto extends ConsumerWidget {
   const TarjetaProducto({super.key, required this.material});
   final MaterialCatalogo material;
@@ -290,60 +302,25 @@ class TarjetaProducto extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final m = material;
-    final c = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
     final favorito = ref.watch(favoritosProvider).contains(m.id);
-    void abrir() => context.push(Rutas.producto(m.id));
     return Opacity(
       opacity: m.activo ? 1 : 0.55,
       child: Semantics(
         button: true,
-        child: PressableScale(
-          onTap: abrir,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: abrir,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: MuestraVidrio(material: m)),
-                      Positioned(
-                        top: 0,
-                        right: 0,
-                        child: BotonFavorito(id: m.id, favorito: favorito, compacto: true),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(m.nombre, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleMedium),
-                Text(
-                  [
-                    TipoVisual.de(m).etiqueta,
-                    if (m.grosorMm > 0) '${Numero.corto(m.grosorMm)} mm',
-                    if (!m.activo) 'inactivo',
-                  ].join(', '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-                ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: Dinero.formatear(m.precioCentavos), style: t.headlineSmall),
-                        TextSpan(text: ' /${m.unidad.etiqueta}', style: t.bodySmall),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        child: Hoja(
+          padding: EdgeInsets.zero,
+          onTap: () => context.push(Rutas.producto(m.id)),
+          child: HojaProducto(
+            material: m,
+            nombre: m.nombre,
+            detalle: [
+              TipoVisual.de(m).etiqueta,
+              if (m.grosorMm > 0) '${Numero.corto(m.grosorMm)} mm',
+              if (!m.activo) 'inactivo',
+            ].join(', '),
+            precio: Dinero.formatear(m.precioCentavos),
+            unidad: m.unidad.etiqueta,
+            esquina: BotonFavorito(id: m.id, favorito: favorito, compacto: true),
           ),
         ),
       ),
@@ -360,7 +337,7 @@ class BotonFavorito extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     return IconButton(
       key: Key('favorito_$id'),
       tooltip: favorito ? 'Quitar de favoritos' : 'Agregar a favoritos',
@@ -371,17 +348,11 @@ class BotonFavorito extends ConsumerWidget {
           scale: Tween(begin: 0.4, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.elasticOut)),
           child: child,
         ),
-        // Sobre la muestra lleva su propio fondo para que siempre se vea.
-        child: Container(
+        child: Icon(
+          favorito ? Iconos.favoritoLleno : Iconos.favorito,
           key: ValueKey(favorito),
-          width: 36,
-          height: 36,
-          decoration: compacto ? BoxDecoration(color: AppPalette.tinta, borderRadius: BorderRadius.circular(12)) : null,
-          child: Icon(
-            favorito ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            size: compacto ? 20 : 25,
-            color: compacto ? (favorito ? k.luz : AppPalette.cal) : null,
-          ),
+          size: compacto ? 19 : 22,
+          color: favorito ? k.peligro.canto : (compacto ? k.tenue : k.tinta),
         ),
       ),
     );

@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -32,7 +35,7 @@ class GaleriaPantalla extends ConsumerWidget {
           : BotonFlotante(
               heroTag: 'fab_galeria',
               onPressed: () => context.push(Rutas.galeriaNuevo),
-              icono: Icons.add_a_photo_rounded,
+              icono: Iconos.camara,
               texto: 'Nuevo trabajo',
             ),
       body: FondoApp(
@@ -41,16 +44,16 @@ class GaleriaPantalla extends ConsumerWidget {
               .watch(trabajosProvider)
               .when(
                 loading: () => const GridEsqueleto(),
-                error: (e, _) => EstadoVacio(icono: Icons.cloud_off_rounded, titulo: Fallo.mensajeDe(e)),
+                error: (e, _) => EstadoVacio(icono: Iconos.sinNube, titulo: Fallo.mensajeDe(e)),
                 data: (lista) => lista.isEmpty
                     ? EstadoVacio(
-                        icono: Icons.photo_library_rounded,
+                        icono: Iconos.galeria,
                         titulo: 'Presume tu trabajo',
                         mensaje: 'Sube fotos de antes y después para mostrarlas a tus clientes.',
                         accion: PrimaryButton(
                           expandido: false,
                           onPressed: () => context.push(Rutas.galeriaNuevo),
-                          icono: Icons.add_a_photo_rounded,
+                          icono: Iconos.camara,
                           texto: 'Agregar el primero',
                         ),
                       )
@@ -60,12 +63,12 @@ class GaleriaPantalla extends ConsumerWidget {
                           return CustomScrollView(
                             slivers: [
                               SliverPadding(
-                                padding: EdgeInsets.fromLTRB(20, 6, 20, Espacios.finalDeLista(context, extra: 96)),
+                                padding: EdgeInsets.fromLTRB(16, 6, 16, Espacios.finalDeLista(context, extra: 96)),
                                 sliver: SliverGrid(
                                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: columnas,
-                                    mainAxisSpacing: 22,
-                                    crossAxisSpacing: 14,
+                                    mainAxisSpacing: 20,
+                                    crossAxisSpacing: 12,
                                     childAspectRatio: 0.70,
                                   ),
                                   delegate: SliverChildBuilderDelegate(
@@ -95,7 +98,7 @@ class _TarjetaTrabajo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = trabajo;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final texto = Theme.of(context).textTheme;
     void abrir() => context.push(Rutas.trabajo(t.id));
     return Semantics(
@@ -115,22 +118,22 @@ class _TarjetaTrabajo extends StatelessWidget {
                       child: Hero(
                         tag: 'trabajo_${t.id}',
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(26),
+                          borderRadius: BorderRadius.circular(AppTheme.radioGrande),
                           child: Image.memory(base64Decode(t.miniDespues), fit: BoxFit.cover, gaplessPlayback: true),
                         ),
                       ),
                     ),
-                    // Cómo estaba antes, en su ventanita.
+                    // Cómo estaba antes, en chico.
                     Positioned(
                       left: 10,
                       bottom: 10,
                       child: Container(
-                        width: 58,
-                        height: 58,
+                        width: 52,
+                        height: 52,
                         decoration: BoxDecoration(
-                          color: c.surface,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: c.surface, width: 4),
+                          color: k.hoja,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: k.hoja, width: 2.5),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: Image.memory(base64Decode(t.miniAntes), fit: BoxFit.cover),
@@ -139,9 +142,17 @@ class _TarjetaTrabajo extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(t.titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: texto.titleMedium),
-              Text(Fechas.corta(t.fecha), style: texto.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: texto.titleSmall),
+                    Text(Fechas.corta(t.fecha), style: texto.bodySmall?.copyWith(color: k.tenue)),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

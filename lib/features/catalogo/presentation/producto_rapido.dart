@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/selector.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
@@ -104,7 +106,7 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
     final esAdmin = ref.watch(sesionActualProvider).esAdmin;
     const decimal = TextInputType.numberWithOptions(decimal: true);
     return Padding(
-      padding: EdgeInsets.fromLTRB(22, 0, 22, MediaQuery.viewInsetsOf(context).bottom + 24),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.viewInsetsOf(context).bottom + 24),
       child: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -112,21 +114,24 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Nuevo producto', style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: 4),
-              Text(
-                esAdmin
-                    ? 'Se usa en esta pieza y, si quieres, queda en tu catálogo.'
-                    : 'Se usa solo en este presupuesto. Pide al administrador que '
-                          'lo agregue al catálogo.',
+              const TituloSeccion('Nuevo producto'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  esAdmin
+                      ? 'Se usa en esta pieza y, si quieres, queda en tu catálogo.'
+                      : 'Se usa solo en este presupuesto. Pide al administrador que '
+                            'lo agregue al catálogo.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Showroom.of(context).tenue),
+                ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Selector<String>(
                 opciones: const {'Vidrio': 'Vidrio', 'Espejo': 'Espejo'},
                 valor: _categoria,
                 alCambiar: (v) => setState(() => _categoria = v),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               TextFormField(
                 key: const Key('producto_nombre'),
                 controller: _nombre,
@@ -135,7 +140,7 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
                 decoration: const InputDecoration(labelText: 'Nombre *', hintText: 'Filtrasol bronce'),
                 validator: (v) => Validadores.requerido(v, 'El nombre'),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   SizedBox(
@@ -167,7 +172,7 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
                 ],
               ),
               if (esAdmin) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _costo,
                   keyboardType: decimal,
@@ -188,12 +193,12 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
                   onChanged: (v) => setState(() => _guardarEnCatalogo = v),
                 ),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               PrimaryButton(
                 key: const Key('producto_aceptar'),
                 cargando: _guardando,
                 onPressed: () => _aceptar(esAdmin),
-                icono: Icons.check_rounded,
+                icono: Iconos.listo,
                 texto: _guardando ? 'Guardando' : 'Usar este producto',
               ),
             ],

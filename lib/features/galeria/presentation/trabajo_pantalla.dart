@@ -5,13 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
-import '../../../core/widgets/fachada.dart';
 import '../data/galeria_repositorio.dart';
 import '../domain/trabajo.dart';
 
@@ -55,12 +57,12 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
         .where((x) => x.id == widget.trabajoId)
         .firstOrNull;
     final fotos = ref.watch(_fotosProvider(widget.trabajoId));
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final texto = Theme.of(context).textTheme;
     if (t == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const EstadoVacio(icono: Icons.photo_rounded, titulo: 'Este trabajo ya no existe'),
+        body: const EstadoVacio(icono: Iconos.foto, titulo: 'Este trabajo ya no existe'),
       );
     }
     final puedeBorrar = s.esAdmin || t.creadoPor == s.uid;
@@ -73,18 +75,18 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
           title: Text(t.titulo),
           actions: [
             if (puedeBorrar)
-              IconButton(tooltip: 'Eliminar', onPressed: () => _eliminar(t), icon: const Icon(Icons.delete_rounded)),
+              IconButton(tooltip: 'Eliminar', onPressed: () => _eliminar(t), icon: const Icon(Iconos.borrar)),
           ],
         ),
         body: ListView(
-          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 4, 16, 24)),
           children: [
             AspectRatio(
               aspectRatio: 3 / 4,
               child: LayoutBuilder(
                 builder: (context, caja) {
                   return ClipRRect(
-                    borderRadius: BorderRadius.circular(34),
+                    borderRadius: BorderRadius.circular(AppTheme.radioGrande),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -96,21 +98,26 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
                           clipper: _Corte(_corte),
                           child: Image.memory(base64Decode(antes), fit: BoxFit.cover, gaplessPlayback: true),
                         ),
-                        // El marco que se recorre: de un lado antes, del otro después.
+                        // El canto que se recorre: de un lado antes, del otro después.
                         Positioned(
-                          left: caja.maxWidth * _corte - 3,
+                          left: caja.maxWidth * _corte - 1.5,
                           top: 0,
                           bottom: 0,
-                          child: const SizedBox(width: 6, child: ColoredBox(color: AppPalette.tinta)),
+                          child: const SizedBox(width: 3, child: ColoredBox(color: AppPalette.blanco)),
                         ),
                         Positioned(
-                          left: caja.maxWidth * _corte - 26,
-                          top: caja.maxHeight / 2 - 26,
-                          child: const IgnorePointer(
-                            child: VentanaMarca(
-                              tam: 52,
-                              marco: AppPalette.tinta,
-                              child: Icon(Icons.compare_arrows_rounded, size: 27),
+                          left: caja.maxWidth * _corte - 22,
+                          top: caja.maxHeight / 2 - 22,
+                          child: IgnorePointer(
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: const BoxDecoration(
+                                color: AppPalette.blanco,
+                                shape: BoxShape.circle,
+                                boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 4))],
+                              ),
+                              child: const Icon(Iconos.comparar, size: 22, color: AppPalette.accionDia),
                             ),
                           ),
                         ),
@@ -129,14 +136,12 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
               onChanged: (v) => setState(() => _corte = v),
               semanticFormatterCallback: (v) => 'Antes ${(v * 100).round()}%',
             ),
-            const SizedBox(height: 10),
-            Text(t.titulo, style: texto.displaySmall),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               [Fechas.larga(t.fecha), if (t.clienteNombre.isNotEmpty) t.clienteNombre].join(', '),
-              style: texto.titleSmall?.copyWith(color: c.onSurfaceVariant),
+              style: texto.bodyMedium?.copyWith(color: k.tenue),
             ),
-            if (t.descripcion.isNotEmpty) ...[const SizedBox(height: 14), Text(t.descripcion, style: texto.bodyLarge)],
+            if (t.descripcion.isNotEmpty) ...[const SizedBox(height: 10), Text(t.descripcion, style: texto.bodyLarge)],
             if (fotos.hasError)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -159,9 +164,9 @@ class _Letrero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
-    decoration: const ShapeDecoration(color: AppPalette.tinta, shape: StadiumBorder()),
-    child: Text(texto, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppPalette.cal)),
+    padding: const EdgeInsets.fromLTRB(12, 5, 12, 6),
+    decoration: const ShapeDecoration(color: Color(0xCC0B1411), shape: StadiumBorder()),
+    child: Text(texto, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppPalette.blanco)),
   );
 }
 
