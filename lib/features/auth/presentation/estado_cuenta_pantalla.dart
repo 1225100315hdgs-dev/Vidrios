@@ -60,11 +60,11 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
             TextFormField(
               controller: codigo,
               textCapitalization: TextCapitalization.characters,
-              maxLength: 6,
+              maxLength: 9, // 8 caracteres (o 9 con un guion)
               decoration: const InputDecoration(labelText: 'Código'),
               validator: (v) => Invitacion.formatoValido(v ?? '')
                   ? null
-                  : 'El código tiene 6 letras o números',
+                  : 'El código tiene 8 letras o números',
             ),
             TextFormField(
               controller: nombre,

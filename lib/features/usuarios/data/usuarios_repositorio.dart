@@ -40,7 +40,7 @@ class UsuariosRepositorio {
           ..sort((a, b) => b.vence.compareTo(a.vence)));
   }
 
-  /// Crea un código de 6 caracteres que vence en [dias] días. Para un
+  /// Crea un código de 8 caracteres que vence en [dias] días. Para un
   /// cliente, [clienteId] vincula la cuenta con su ficha.
   Future<Invitacion> invitar({
     required Rol rol,

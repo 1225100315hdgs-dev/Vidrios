@@ -67,12 +67,16 @@ void main() {
   test('códigos de invitación sin letras confusas', () {
     for (var i = 0; i < 50; i++) {
       final c = Invitacion.generarCodigo();
-      expect(c.length, 6);
+      expect(c.length, 8);
       expect(Invitacion.formatoValido(c), isTrue);
       expect(c.contains(RegExp('[01IOL]')), isFalse);
     }
     expect(Invitacion.formatoValido(' ab-cd2k '), isTrue); // se normaliza
     expect(Invitacion.formatoValido('ABCD0K'), isFalse); // el 0 no se usa
     expect(Invitacion.formatoValido('ABC'), isFalse);
+    // Los códigos de 6 que ya se repartieron siguen sirviendo.
+    expect(Invitacion.formatoValido('ABCD2K'), isTrue);
+    expect(Invitacion.formatoValido('abcd-2kmn'), isTrue);
+    expect(Invitacion.formatoValido('ABCD2KM'), isFalse); // 7 no
   });
 }

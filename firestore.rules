@@ -41,6 +41,17 @@ service cloud.firestore {
     function textoOpc(v, max) { return v is string && v.size() <= max; }
     function centavos(v) { return v is int && v >= 0; }
     function noNeg(v) { return v is number && v >= 0; }
+    // Cambio de estado bien registrado: el historial crece exactamente en una
+    // entrada, esa entrada dice el estado nuevo y la hora es la del servidor.
+    // Así nadie puede reescribir o inventar el historial de una cotización.
+    function historialAgregaUno() {
+      let antes = resource.data.get('historial', []);
+      let despues = request.resource.data.get('historial', []);
+      return despues is list
+        && despues.size() == antes.size() + 1
+        && despues[despues.size() - 1].estado == request.resource.data.estado
+        && request.resource.data.actualizadoEn == request.time;
+    }
     function soloCambia(campos) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
     }
@@ -286,6 +297,7 @@ service cloud.firestore {
           // 2) Estado: transición válida; cancelar un aceptado es del admin;
           //    rechazar exige motivo.
           || (soloCambia(['estado', 'historial', 'actualizadoEn', 'motivoRechazo'])
+            && historialAgregaUno()
             && transicion(resource.data.estado, request.resource.data.estado)
             && (resource.data.estado != 'aceptado' || adminEn(n))
             && (request.resource.data.estado != 'rechazado'
@@ -298,6 +310,7 @@ service cloud.firestore {
         // El cliente responde SU cotización: la acepta o la rechaza (con motivo).
         allow update: if clienteEn(n) && resource.data.clienteId == miCliente(n)
           && soloCambia(['estado', 'historial', 'actualizadoEn', 'motivoRechazo'])
+          && historialAgregaUno()
           && resource.data.estado in ['pendiente', 'enviado']
           && request.resource.data.estado in ['aceptado', 'rechazado']
           && (request.resource.data.estado != 'rechazado'
@@ -547,7 +560,9 @@ service cloud.firestore {
       allow get: if autenticado();
       allow list: if adminEn(resource.data.negocioId);
       allow create: if adminEn(request.resource.data.negocioId)
-        && codigo.matches('^[A-Z2-9]{6}$')
+        // Códigos nuevos de 8 caracteres (los de 6 siguen valiendo para las
+        // versiones anteriores de la app mientras se actualizan).
+        && codigo.matches('^[A-Z2-9]{6}([A-Z2-9]{2})?$')
         && request.resource.data.usado == false
         && ((request.resource.data.rol == 'admin' && !('clienteId' in request.resource.data))
           || (request.resource.data.rol == 'cliente'

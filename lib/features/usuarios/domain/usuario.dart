@@ -38,7 +38,7 @@ class UsuarioNegocio {
       );
 }
 
-/// Invitación de 6 caracteres: invitaciones/{codigo}.
+/// Invitación de 8 caracteres (antes 6): invitaciones/{codigo}.
 class Invitacion {
   const Invitacion({
     required this.codigo,
@@ -83,14 +83,19 @@ class Invitacion {
   /// Sin letras que se confunden (0/O, 1/I/L).
   static const alfabeto = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
+  /// Largo de los códigos nuevos: 8 caracteres (≈ 850 mil millones de
+  /// combinaciones) para que no se puedan adivinar probando.
+  static const largo = 8;
+
   static String generarCodigo([Random? azar]) {
     final r = azar ?? Random.secure();
-    return List.generate(6, (_) => alfabeto[r.nextInt(alfabeto.length)]).join();
+    return List.generate(largo, (_) => alfabeto[r.nextInt(alfabeto.length)]).join();
   }
 
   static String normalizar(String codigo) =>
       codigo.trim().toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
 
+  /// Acepta los códigos nuevos (8) y los que ya se repartieron (6).
   static bool formatoValido(String codigo) =>
-      RegExp('^[$alfabeto]{6}\$').hasMatch(normalizar(codigo));
+      RegExp('^([$alfabeto]{6}|[$alfabeto]{8})\$').hasMatch(normalizar(codigo));
 }

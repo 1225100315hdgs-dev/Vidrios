@@ -135,7 +135,7 @@ class AuthRepositorio {
         final u = _usuario;
         final cod = Invitacion.normalizar(codigo);
         if (!Invitacion.formatoValido(cod)) {
-          throw const Fallo('El código debe tener 6 letras o números.');
+          throw const Fallo('El código debe tener 8 letras o números.');
         }
         final doc = await _rutas.invitacion(cod).get();
         if (!doc.exists) throw const Fallo('El código no existe.');

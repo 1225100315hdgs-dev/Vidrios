@@ -95,7 +95,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
             children: [
               Text(
                 codigo
-                    ? 'Escribe el código de 6 caracteres que te dio el '
+                    ? 'Escribe el código de 8 caracteres que te dio el '
                         'administrador de tu vidriería (si eres cliente, viene en su mensaje).'
                     : 'Quedarás como administrador. Después podrás invitar a '
                         'a tus clientes para que vean sus cotizaciones.',
@@ -108,7 +108,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
                   controller: _codigo,
                   textCapitalization: TextCapitalization.characters,
                   textInputAction: TextInputAction.next,
-                  maxLength: 6,
+                  maxLength: 9, // 8 caracteres (o 9 con un guion)
                   decoration: const InputDecoration(
                     labelText: 'Código de invitación',
                     hintText: 'K7P2QD',
@@ -116,7 +116,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
                   ),
                   validator: (v) => Invitacion.formatoValido(v ?? '')
                       ? null
-                      : 'El código tiene 6 letras o números',
+                      : 'El código tiene 8 letras o números',
                 )
               else
                 TextFormField(
