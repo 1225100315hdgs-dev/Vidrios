@@ -8,6 +8,7 @@ import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
@@ -140,16 +141,32 @@ class _ChatVidrinState extends ConsumerState<ChatVidrin> {
                 children: [
                   _BurbujaVidrin(texto: PromptsIA.saludo(nombre), estado: EstadoVidrin.reposo),
                   const SizedBox(height: 10),
-                  for (final s in PromptsIA.sugerencias)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 40, bottom: 8, top: 4),
+                    child: Text('PRUEBA CON',
+                        style: t.labelSmall?.copyWith(color: c.onSurfaceVariant, letterSpacing: 1.1)),
+                  ),
+                  // Sugerencias en tarjetas de vidrio con su ícono de color.
+                  for (final (i, s) in PromptsIA.sugerencias.indexed)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8, left: 40),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: ActionChip(
-                          avatar: Icon(Icons.lightbulb_outline_rounded, size: 18, color: c.primary),
-                          label: Text(s, softWrap: true),
-                          onPressed: () => _enviar(s),
-                        ),
+                      child: GlassCard(
+                        onTap: () => _enviar(s),
+                        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                        child: Row(children: [
+                          IconoTintado(
+                            const [
+                              Icons.lightbulb_rounded,
+                              Icons.calculate_rounded,
+                              Icons.chat_rounded,
+                              Icons.tips_and_updates_rounded,
+                            ][i % 4],
+                            tamano: 34,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(s, style: t.bodyMedium)),
+                          Icon(Icons.north_east_rounded, size: 18, color: c.onSurfaceVariant),
+                        ]),
                       ),
                     ),
                 ],

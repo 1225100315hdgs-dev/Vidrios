@@ -385,3 +385,64 @@ class _Resplandor extends StatelessWidget {
     );
   }
 }
+
+/// Ícono protagonista dentro de un círculo con el degradado del prisma y un
+/// halo de luz detrás. Para portadas de herramientas y estados especiales.
+class HaloPrisma extends StatelessWidget {
+  const HaloPrisma(this.icono, {super.key, this.tam = 76});
+
+  final IconData icono;
+  final double tam;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: tam,
+      height: tam,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: degradadoPrisma(inicio: Alignment.topLeft, fin: Alignment.bottomRight),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
+        boxShadow: [
+          BoxShadow(color: prismaColores[0].withValues(alpha: 0.35), blurRadius: 28, spreadRadius: 1),
+          BoxShadow(color: prismaColores[2].withValues(alpha: 0.25), blurRadius: 40, offset: const Offset(8, 12)),
+        ],
+      ),
+      child: Icon(icono, size: tam * 0.46, color: Colors.white),
+    );
+  }
+}
+
+/// Barra de avance con el degradado del prisma (0 a 1), animada.
+class BarraProgresoPrisma extends StatelessWidget {
+  const BarraProgresoPrisma({super.key, required this.valor, this.alto = 8});
+
+  final double valor;
+  final double alto;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final v = valor.clamp(0.0, 1.0);
+    return Semantics(
+      value: '${(v * 100).round()} %',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(alto),
+        child: Container(
+          height: alto,
+          color: c.surfaceContainerHighest,
+          alignment: Alignment.centerLeft,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: v),
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            builder: (context, x, _) => FractionallySizedBox(
+              widthFactor: x,
+              child: DecoratedBox(decoration: BoxDecoration(gradient: degradadoPrisma())),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

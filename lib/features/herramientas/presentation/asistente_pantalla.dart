@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/botones.dart';
@@ -86,15 +87,7 @@ class _AsistentePantallaState extends ConsumerState<AsistentePantalla> {
                 child: Column(children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: (_paso.clamp(0, _totalPasos)) / _totalPasos),
-                      duration: const Duration(milliseconds: 350),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, v, _) => ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(value: v, minHeight: 8),
-                      ),
-                    ),
+                    child: BarraProgresoPrisma(valor: _paso.clamp(0, _totalPasos) / _totalPasos),
                   ),
                   Expanded(
                     child: AnimatedSwitcher(

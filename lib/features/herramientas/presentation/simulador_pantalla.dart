@@ -7,6 +7,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/moderno.dart';
+import '../../../core/widgets/prisma.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -137,9 +139,11 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
           GlassCard(
             padding: const EdgeInsets.all(20),
             child: Column(children: [
-              Icon(Icons.auto_awesome_rounded, size: 56, color: c.primary),
-              const SizedBox(height: 12),
-              Text('¿Cómo se vería?', style: t.headlineSmall),
+              const HaloPrisma(Icons.auto_awesome_rounded),
+              const SizedBox(height: 16),
+              Text('¿Cómo se vería?', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              const LineaPrisma(ancho: 32),
               const SizedBox(height: 8),
               Text(
                 'Toma una foto de la ventana, el cancel o el espacio del cliente, '

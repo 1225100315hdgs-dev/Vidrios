@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/animaciones.dart';
+import '../../../core/widgets/prisma.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
@@ -171,9 +172,11 @@ class _CotizarVozState extends ConsumerState<CotizarVozPantalla> {
                       _Fase.listo => 'Toca el micrófono y dicta la cotización',
                     },
                     textAlign: TextAlign.center,
-                    style: t.titleMedium,
+                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
+                  const Center(child: LineaPrisma(ancho: 36)),
+                  const SizedBox(height: 8),
                   if (_fase == _Fase.listo && r == null)
                     Text(
                       'Ejemplo: "Para Laura Méndez, tres ventanas de uno veinte por uno '
