@@ -15,6 +15,7 @@ import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/shimmer.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../data/galeria_repositorio.dart';
 import '../domain/trabajo.dart';
 
@@ -45,11 +46,12 @@ class GaleriaPantalla extends ConsumerWidget {
                         icono: Icons.photo_library_rounded,
                         titulo: 'Presume tu trabajo',
                         mensaje: 'Sube fotos de antes y después para mostrarlas a tus clientes.',
-                        accion: FilledButton.icon(
-                          onPressed: () => context.push(Rutas.galeriaNuevo),
-                          icon: const Icon(Icons.add_a_photo_rounded),
-                          label: const Text('Agregar el primero'),
-                        ),
+                        accion: PrimaryButton(
+                      expandido: false,
+                      onPressed: () => context.push(Rutas.galeriaNuevo),
+                      icono: Icons.add_a_photo_rounded,
+                      texto: 'Agregar el primero',
+                    ),
                       )
                     : LayoutBuilder(builder: (context, caja) {
                         final columnas = (caja.maxWidth / 200).floor().clamp(2, 5);

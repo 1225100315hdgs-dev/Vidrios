@@ -11,6 +11,7 @@ import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/moderno.dart';
 import '../../../core/utilidades/contacto.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../data/clientes_repositorio.dart';
 import '../domain/cliente.dart';
 
@@ -84,11 +85,12 @@ class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
                   mensaje: _consulta.isEmpty
                       ? 'Registra al primero o agrégalo al hacer una cotización.'
                       : null,
-                  accion: FilledButton.icon(
-                    onPressed: () => context.push(Rutas.clienteNuevo),
-                    icon: const Icon(Icons.person_add_alt_1_rounded),
-                    label: const Text('Registrar cliente'),
-                  ),
+                  accion: PrimaryButton(
+                      expandido: false,
+                      onPressed: () => context.push(Rutas.clienteNuevo),
+                      icono: Icons.person_add_alt_1_rounded,
+                      texto: 'Registrar cliente',
+                    ),
                 );
               }
               return ListView.separated(

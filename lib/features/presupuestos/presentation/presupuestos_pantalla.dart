@@ -17,6 +17,7 @@ import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/theme_toggle_button.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../clientes/presentation/clientes_pantalla.dart';
 import '../data/presupuestos_repositorio.dart';
 import '../domain/presupuesto.dart';
@@ -283,10 +284,11 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
                     icono: Icons.request_quote_rounded,
                     titulo: 'Aún no tienes presupuestos. ¡Crea el primero!',
                     mensaje: 'En un par de minutos tendrás tu primera cotización en PDF.',
-                    accion: FilledButton.icon(
+                    accion: PrimaryButton(
+                      expandido: false,
                       onPressed: () => context.push(Rutas.presupuestoNuevo),
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text('Nueva cotización'),
+                      icono: Icons.add_rounded,
+                      texto: 'Nueva cotización',
                     ),
                   );
                 }
