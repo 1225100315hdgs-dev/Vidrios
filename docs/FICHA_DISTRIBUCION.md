@@ -6,7 +6,7 @@ Unidad IV. Describe **solo funciones que la app ya tiene**.
 | Campo | Contenido |
 |---|---|
 | Título | Vidrio Presupuestos |
-| Versión | 1.0.1 (compilación 2) |
+| Versión | 1.0.2 (compilación 3) |
 | Identificador | `com.tunegocio.vidrio_presupuestos` |
 | Plataforma | Android 7.0 (API 24) o superior |
 | Categoría | Negocios (alternativa: Herramientas) |
@@ -32,7 +32,7 @@ Administrador: Inicio > Nueva cotización > escribir tipo, precio y medidas > Ag
 Cliente: entra directo a "Cotizaciones" > abrir una > Aceptar / Rechazar; pestañas Mis trabajos, Catálogo y Puntos.
 Sin pasarela de pago: el cliente paga con la liga o transferencia de la vidriería y el administrador confirma en la app.
 Eliminar cuenta: Ajustes > Mi cuenta > Eliminar mi cuenta (cliente: icono de cuenta arriba a la derecha).
-En teléfonos sin servicios de Google (HMS), el asistente con IA (Vidrín) y las notificaciones push no están disponibles; la app lo indica con un mensaje y todo lo demás funciona.
+En teléfonos sin servicios de Google (HMS), el asistente con IA (Vidrín, incluido dictar cotizaciones) y las notificaciones push pueden no estar disponibles; la app lo indica con un mensaje y todo lo demás funciona.
 ```
 
 ## Descripción completa
@@ -40,6 +40,8 @@ En teléfonos sin servicios de Google (HMS), el asistente con IA (Vidrín) y las
 Vidrio Presupuestos ayuda a vidrierías y talleres de aluminio a cotizar rápido y con precios exactos, para que el cliente no espere.
 
 • Cotización en una sola pantalla: elige el vidrio, escribe varias medidas a la vez y ve el total al momento.
+• Cotiza con tu voz: dicta cliente, medidas y vidrio, y Vidrín arma la cotización por ti.
+• Lo agregado siempre a la vista: edita, duplica o quita piezas con un toque (y deshaz si te equivocas).
 • Medidas en centímetros, metros, milímetros o pulgadas (también fracciones como 47 1/2").
 • Foto de la hoja de medidas del cliente guardada en el presupuesto, por si hay reclamaciones.
 • Precio por metro cuadrado editable, redondeo de medidas configurable, pulido, perforaciones, descuento e IVA.
@@ -57,6 +59,7 @@ Vidrio Presupuestos ayuda a vidrierías y talleres de aluminio a cotizar rápido
 • Inteligencia artificial: lee la hoja de medidas del cliente con una foto, responde dudas con tus precios, mejora tus mensajes y analiza tus ventas.
 • App para tus clientes: invítalos con un código y ven solo sus cotizaciones, las aceptan o rechazan, firman en el teléfono, siguen el avance de su trabajo, consultan tu catálogo y sus puntos.
 • Cobro sin comisiones: el cliente paga el anticipo o el total con tu liga de pago o por transferencia, avisa "Ya pagué" y tú lo confirmas; elige si pasa a recoger o quiere instalación.
+• Metas de ventas con racha, niveles y premios: gana colores para la app, accesorios para Vidrín y un trofeo cada mes que cumples tu meta.
 • Galería de trabajos terminados y gráfica de ventas.
 • Funciona sin internet y sube los cambios al volver la conexión.
 • Modo demostración para probarla sin crear cuenta.
@@ -95,3 +98,4 @@ usuario pide procesar y no se guarda. El usuario puede eliminar su cuenta y sus 
 | Iniciar al encender | Volver a programar los recordatorios después de reiniciar el teléfono |
 | Vibración | Vibrar con los recordatorios |
 | Cámara / galería | Solo cuando el usuario toca "Tomar foto"; lo pide el sistema en ese momento |
+| Micrófono | Solo mientras el usuario dicta una cotización con "Cotiza con tu voz"; el audio se borra al terminar |

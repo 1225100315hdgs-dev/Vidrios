@@ -452,7 +452,8 @@ class _Mosaico extends StatelessWidget {
         onTap: onTap,
         padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          // stretch: el Stack de GlassCard afloja el ancho; así llena el mosaico.
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             NumeroAnimado(
               valor: numero,
