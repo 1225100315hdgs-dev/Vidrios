@@ -335,7 +335,8 @@ void main() {
     // VP-3 ya está aceptada (es la segunda en la lista).
     await tester.tap(find.byKey(const Key('cliente_cotizacion_1')));
     await tester.pumpAndSettle();
-    expect(find.text('VP-3'), findsOneWidget);
+    // El folio va en el título y también como concepto de la transferencia.
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('VP-3')), findsOneWidget);
     expect(find.textContaining('012345678901234567'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('pago_ya_pague')));
     await tester.pumpAndSettle();
@@ -376,10 +377,12 @@ void main() {
     // Cobrado del mes y lo que falta del mismo pago (1,500 de 3,000).
     expect(find.text(Dinero.formatear(150000)), findsNWidgets(2));
     expect(find.text('1 pago por revisar'), findsOneWidget);
+    final lista = find.descendant(of: find.byType(CobrosPantalla), matching: find.byType(Scrollable)).first;
+    // El anticipo queda debajo del resumen: se baja hasta verlo.
+    await tester.scrollUntilVisible(find.byKey(const Key('anticipo_30')), 200, scrollable: lista);
     await tester.tap(find.byKey(const Key('anticipo_30')));
     await tester.pump();
-    expect(find.text('30'), findsOneWidget);
-    final lista = find.descendant(of: find.byType(CobrosPantalla), matching: find.byType(Scrollable)).first;
+    expect(tester.widget<Text>(find.byKey(const Key('cobro_porcentaje'))).data, '30');
     await tester.scrollUntilVisible(find.byKey(const Key('cobro_clabe')), 300, scrollable: lista);
     await tester.enterText(find.byKey(const Key('cobro_clabe')), '012180001234567891');
     await tester.pump();
