@@ -262,7 +262,7 @@ service cloud.firestore {
           return b in {
             'borrador': ['pendiente', 'cancelado'],
             'pendiente': ['enviado', 'aceptado', 'rechazado', 'cancelado', 'borrador'],
-            'enviado': ['aceptado', 'rechazado', 'cancelado'],
+            'enviado': ['aceptado', 'rechazado', 'cancelado', 'borrador'],
             'aceptado': ['cancelado'],
             'rechazado': [],
             'cancelado': []
@@ -302,7 +302,10 @@ service cloud.firestore {
           && request.resource.data.estado in ['aceptado', 'rechazado']
           && (request.resource.data.estado != 'rechazado'
               || request.resource.data.motivoRechazo in ['precio', 'tiempo', 'competencia', 'otro']);
-        allow delete: if adminEn(n) && eliminando(n);
+        // Un borrador se puede borrar (su autor o el administrador).
+        allow delete: if (adminEn(n) && eliminando(n))
+          || (activoEn(n) && resource.data.estado == 'borrador'
+              && (resource.data.creadoPor == uid() || adminEn(n)));
       }
 
       // ------------------------------ Ventas ------------------------------

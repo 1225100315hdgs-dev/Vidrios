@@ -165,6 +165,19 @@ class PresupuestosRepositorio {
     }
   }
 
+  /// Borra una cotización en BORRADOR (las reglas rechazan otros estados).
+  Future<void> eliminarBorrador(Presupuesto p) async {
+    if (p.estado != EstadoPresupuesto.borrador) {
+      throw const Fallo('Solo se pueden borrar cotizaciones en borrador. '
+          'Las enviadas se cancelan.');
+    }
+    try {
+      await _rutas.presupuestos(_n).doc(p.id).delete().sinEsperarServidor();
+    } on FirebaseException catch (e) {
+      throw Fallo(Fallo.mensajeFirestore(e.code));
+    }
+  }
+
   Future<void> cambiarEstado(Presupuesto p, EstadoPresupuesto nuevo,
       {MotivoRechazo? motivo}) async {
     if (!p.estado.puedeCambiarA(nuevo)) {

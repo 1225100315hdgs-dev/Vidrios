@@ -102,6 +102,56 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
     }
   }
 
+  /// Editar: un borrador se abre directo; una pendiente o enviada primero
+  /// regresa a borrador (así queda registro en el historial).
+  Future<void> _editar(BuildContext context, WidgetRef ref, Presupuesto p) async {
+    if (p.estado != EstadoPresupuesto.borrador) {
+      final ok = await Avisos.confirmar(
+        context,
+        titulo: 'Corregir ${p.folio}',
+        mensaje: p.estado == EstadoPresupuesto.enviado
+            ? 'Ya se la mandaste al cliente. Para corregirla regresa a borrador; '
+                'al terminar vuelve a enviársela para que vea la versión nueva.'
+            : 'Para corregirla regresa a borrador. Al terminar, finalízala de nuevo.',
+        aceptar: 'Corregir',
+      );
+      if (!ok || !context.mounted) return;
+      try {
+        await ref
+            .read(presupuestosRepositorioProvider)
+            .cambiarEstado(p, EstadoPresupuesto.borrador);
+      } catch (e) {
+        if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
+        return;
+      }
+    }
+    if (context.mounted) await context.push(Rutas.presupuestoEditar(p.id));
+  }
+
+  /// Borra un borrador (las enviadas se cancelan, no se borran).
+  Future<void> _eliminar(BuildContext context, WidgetRef ref, Presupuesto p) async {
+    final ok = await Avisos.confirmar(
+      context,
+      titulo: 'Eliminar ${p.folio}',
+      mensaje: 'Se borra esta cotización en borrador. No se puede deshacer.',
+      aceptar: 'Eliminar',
+      destructivo: true,
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await ref.read(presupuestosRepositorioProvider).eliminarBorrador(p);
+      if (!context.mounted) return;
+      Avisos.snack(context, 'Cotización ${p.folio} eliminada');
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(Rutas.presupuestos);
+      }
+    } catch (e) {
+      if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
+    }
+  }
+
   /// Muestra la lista de corte y permite mandarla al taller (WhatsApp, etc.).
   Future<void> _listaCorte(BuildContext context, Presupuesto p) async {
     final texto = ListaCorte.texto(p);
@@ -176,8 +226,9 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
             }
             final r = p.resultado;
             final efectivo = p.estadoEfectivo();
-            final puedeEditar = p.estado == EstadoPresupuesto.borrador &&
-                (sesion.esAdmin || p.creadoPor == sesion.uid);
+            final suya = sesion.esAdmin || p.creadoPor == sesion.uid;
+            final puedeEditar = p.estado.editable && suya;
+            final puedeEliminar = p.estado == EstadoPresupuesto.borrador && suya;
             final venta = ref.watch(_ventaProvider(p.id)).value;
 
             return Scaffold(
@@ -186,9 +237,17 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                 actions: [
                   if (puedeEditar)
                     IconButton(
+                      key: const Key('detalle_editar'),
                       tooltip: 'Editar',
                       icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => context.push(Rutas.presupuestoEditar(p.id)),
+                      onPressed: () => _editar(context, ref, p),
+                    ),
+                  if (puedeEliminar)
+                    IconButton(
+                      key: const Key('detalle_eliminar'),
+                      tooltip: 'Eliminar borrador',
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      onPressed: () => _eliminar(context, ref, p),
                     ),
                   IconButton(
                     key: const Key('detalle_duplicar'),
