@@ -1,15 +1,19 @@
 # Splash nativo: lo que se ve desde que se toca el ícono hasta el primer
-# cuadro de Flutter. Es la pared bugambilia del ícono con su ventana encendida,
-# igual de día y de noche; luego el Splash de Flutter muestra el cerro.
+# cuadro de Flutter. Es el fondo de la app con la V de vidrio; de noche, la V
+# con la orilla encendida. Luego el Splash de Flutter muestra la sala.
 # Comando:  dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#CF1F63"
+  color: "#EEF3F1"
   image: assets/icon/icon_foreground.png
+  color_dark: "#07090D"
+  image_dark: assets/icon/splash_noche.png
 
   # Android 12+ usa su propia API de splash (ícono centrado en círculo).
   android_12:
-    color: "#CF1F63"
+    color: "#EEF3F1"
     image: assets/icon/icon_foreground.png
+    color_dark: "#07090D"
+    image_dark: assets/icon/splash_noche.png
 
   android: true
   ios: true

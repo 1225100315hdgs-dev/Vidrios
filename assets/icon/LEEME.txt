@@ -1,8 +1,11 @@
-Íconos de la app: una pared bugambilia (#CF1F63) con su guardapolvo (#7A0F3A)
-y la ventana encendida (#FFD95C) con marco de tinta (#1C1024).
+Íconos de la app: una V hecha con dos hojas de vidrio grueso, sobre un fondo
+menta muy claro. El dibujo se hizo en 3D para esta app.
   icon.png             1024x1024, ícono completo
-  icon_background.png  capa de fondo: la pared (Android 8+)
-  icon_foreground.png  capa del dibujo: la ventana, dentro de la zona segura
+  icon_background.png  capa de fondo (Android 8+)
+  icon_foreground.png  capa del dibujo: la V, dentro de la zona segura
   icon_monochrome.png  ícono temático (Android 13+)
-Para aplicarlos:  dart run flutter_launcher_icons
+  splash_noche.png     arranque en modo oscuro: la V con la orilla encendida
+Para aplicarlos:
+  dart run flutter_launcher_icons
+  dart run flutter_native_splash:create
 El ícono de 216x216 para AppGallery está en docs/appgallery/.
