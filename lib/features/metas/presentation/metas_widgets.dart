@@ -479,10 +479,9 @@ class MetasPantalla extends ConsumerWidget {
                     const SizedBox(height: 14),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: FilledButton(
-                        onPressed: () => editarMeta(context, ref),
-                        child: Text(m.definida ? 'Cambiar meta' : 'Poner meta'),
-                      ),
+                      child: m.definida
+                          ? OutlinedButton(onPressed: () => editarMeta(context, ref), child: const Text('Cambiar meta'))
+                          : FilledButton(onPressed: () => editarMeta(context, ref), child: const Text('Poner meta')),
                     ),
                   ],
                 ),

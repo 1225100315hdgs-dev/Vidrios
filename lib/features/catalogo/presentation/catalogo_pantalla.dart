@@ -98,8 +98,7 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
           if (esAdmin)
             BotonIcono(
               key: const Key('catalogo_agregar'),
-              destacado: true,
-              icono: Iconos.mas,
+              icono: Iconos.agregarProducto,
               tooltip: _seccion == 0 ? 'Agregar producto' : 'Agregar accesorio',
               onPressed: () =>
                   context.push(_seccion == 0 ? Rutas.materialEditar('nuevo') : Rutas.accesorioEditar('nuevo')),

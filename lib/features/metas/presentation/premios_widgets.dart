@@ -203,7 +203,7 @@ class PremioPendienteTarjeta extends ConsumerWidget {
         canto: Showroom.of(context).vidrio,
         avance: 1,
         onTap: () => abrirCofre(context, ref, r.porAbrir.first),
-        boton: FilledButton(
+        boton: OutlinedButton(
           key: const Key('premio_abrir'),
           onPressed: () => abrirCofre(context, ref, r.porAbrir.first),
           child: const Text('Abrir'),

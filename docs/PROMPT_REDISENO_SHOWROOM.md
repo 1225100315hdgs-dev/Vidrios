@@ -157,7 +157,8 @@ corta. Sustituye a `PROMPT_REDISENO_FACHADAS.md`.
 >
 > 1. Al abrir una cotización se reconoce el trabajo sin leer.
 > 2. En una lista se sabe en qué va cada una viendo solo los cantos.
-> 3. No hay más de un botón oscuro por pantalla.
+> 3. No hay más de un botón oscuro por pantalla, además del «+» de la navegación.
+>    Lo que se repite en una lista o solo lleva ícono usa el botón claro.
 > 4. De noche se siente la misma app con otra luz.
 > 5. Ninguna función de antes se perdió y todas las pruebas pasan.
 

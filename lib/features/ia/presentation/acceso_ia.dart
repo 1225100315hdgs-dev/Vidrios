@@ -69,7 +69,6 @@ class AccesoIA extends StatelessWidget {
                 key: const Key('inicio_ia_hoja'),
                 icono: Iconos.leerHoja,
                 tooltip: 'Leer hoja de medidas',
-                destacado: true,
                 onPressed: () => context.push(Rutas.leerHojaIA),
               ),
             ],

@@ -121,15 +121,14 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-/// Botón de solo ícono en un círculo (buscar, favorito, editar). [destacado]
-/// lo marca como la acción principal o como prendido.
+/// Botón de solo ícono en un círculo (buscar, agregar, editar). Siempre es
+/// secundario: lo principal de una pantalla lleva palabras.
 class BotonIcono extends StatelessWidget {
   const BotonIcono({
     super.key,
     required this.icono,
     required this.tooltip,
     required this.onPressed,
-    this.destacado = false,
     this.tamano = 44,
     this.color,
   });
@@ -137,7 +136,6 @@ class BotonIcono extends StatelessWidget {
   final IconData icono;
   final String tooltip;
   final VoidCallback? onPressed;
-  final bool destacado;
   final double tamano;
 
   /// Fondo propio (por ejemplo, encima de una foto).
@@ -155,7 +153,7 @@ class BotonIcono extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.all(tamano < 48 ? (48 - tamano) / 2 : 0),
           child: Material(
-            color: destacado ? k.accion : (color ?? k.relleno),
+            color: color ?? k.relleno,
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -166,7 +164,7 @@ class BotonIcono extends StatelessWidget {
                 child: Icon(
                   icono,
                   size: tamano * 0.46,
-                  color: destacado ? k.sobreAccion : (onPressed == null ? k.tenue : k.tinta),
+                  color: onPressed == null ? k.tenue : k.tinta,
                   semanticLabel: tooltip,
                 ),
               ),

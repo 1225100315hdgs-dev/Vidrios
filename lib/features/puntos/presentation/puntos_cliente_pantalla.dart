@@ -245,7 +245,7 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
                                 ListTile(
                                   title: Text('${p.folio}, ${Dinero.formatear(p.totalCentavos)}'),
                                   subtitle: Text(Fechas.corta(p.fecha)),
-                                  trailing: FilledButton(
+                                  trailing: OutlinedButton(
                                     onPressed: _ocupado
                                         ? null
                                         : () => _hacer(
@@ -365,12 +365,15 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      Text(
-                        'Reglas: 1 punto por cada \$20 de compra, ${ProgramaPuntos.puntosRecomendacion} '
-                        'por recomendación. 1 punto = \$1 de descuento, desde '
-                        '${ProgramaPuntos.minimoCanje} puntos. El descuento se aplica en la '
-                        'cotización (campo Descuento).',
-                        style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          'Reglas: 1 punto por cada \$20 de compra, ${ProgramaPuntos.puntosRecomendacion} '
+                          'por recomendación. 1 punto = \$1 de descuento, desde '
+                          '${ProgramaPuntos.minimoCanje} puntos. El descuento se aplica en la '
+                          'cotización (campo Descuento).',
+                          style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+                        ),
                       ),
                     ],
                   ),

@@ -294,10 +294,10 @@
             <li class="${i <= etapaActual ? 'hecha' : ''}"${i === etapaActual ? ' aria-current="step"' : ''}>${e[1]}</li>`).join('')}</ol>
         </section>` : '';
 
-      // Vencida o rechazada ya no se cobra.
+      // Vencida o rechazada ya no se cobra; mientras no aprueba, lo principal es aprobar.
       const pago = !cerrada && d.anticipoCentavos > 0 && /^https:\/\//.test(d.ligaPago || '')
         ? `<section class="hoja"><h2>Anticipo de ${dinero(d.anticipoCentavos)}</h2><p class="tenue">Con el anticipo empezamos tu trabajo.</p>
-           <a class="boton accion" href="${esc(d.ligaPago)}" target="_blank" rel="noopener">Pagar anticipo</a></section>` : '';
+           <a class="boton ${aprobado ? 'accion' : 'otro'}" href="${esc(d.ligaPago)}" target="_blank" rel="noopener">Pagar anticipo</a></section>` : '';
 
       app$.innerHTML = `
         <header class="sala"><div class="ancho">

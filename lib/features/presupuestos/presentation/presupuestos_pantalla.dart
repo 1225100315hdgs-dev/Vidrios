@@ -115,7 +115,6 @@ class _PresupuestosPantallaState extends State<PresupuestosPantalla> with Single
               BotonIcono(
                 key: const Key('cliente_nuevo'),
                 tooltip: 'Nuevo cliente',
-                destacado: true,
                 icono: Iconos.agregarPersona,
                 onPressed: () => context.push(Rutas.clienteNuevo),
               )

@@ -527,7 +527,7 @@ class PagosPorRevisar extends ConsumerWidget {
           TituloSeccion(lista.length == 1 ? '1 pago por revisar' : '${lista.length} pagos por revisar'),
           const SizedBox(height: 10),
         ],
-        for (final a in lista)
+        for (final (i, a) in lista.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: AppTheme.hueco),
             child: TarjetaPendiente(
@@ -535,10 +535,16 @@ class PagosPorRevisar extends ConsumerWidget {
               detalle:
                   '${Dinero.formatear(a.montoCentavos)} por ${a.metodo.etiqueta.toLowerCase()}'
                   '${a.referencia.isEmpty ? '' : ', ref. ${a.referencia}'}',
-              boton: FilledButton(
-                onPressed: () => context.push(Rutas.presupuesto(a.presupuestoId)),
-                child: const Text('Revisar'),
-              ),
+              // Solo el primero lleva el botón principal.
+              boton: i == 0
+                  ? FilledButton(
+                      onPressed: () => context.push(Rutas.presupuesto(a.presupuestoId)),
+                      child: const Text('Revisar'),
+                    )
+                  : OutlinedButton(
+                      onPressed: () => context.push(Rutas.presupuesto(a.presupuestoId)),
+                      child: const Text('Revisar'),
+                    ),
               onTap: () => context.push(Rutas.presupuesto(a.presupuestoId)),
             ),
           ),

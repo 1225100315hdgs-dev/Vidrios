@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vidrio_presupuestos/core/calculos/calculadora_presupuesto.dart';
@@ -12,6 +13,10 @@ import 'package:vidrio_presupuestos/core/widgets/encabezado.dart';
 import 'package:vidrio_presupuestos/core/widgets/medalla.dart';
 import 'package:vidrio_presupuestos/core/widgets/pieza.dart';
 import 'package:vidrio_presupuestos/core/widgets/piezas_tabla.dart';
+import 'package:vidrio_presupuestos/features/pagos/data/pagos_repositorio.dart';
+import 'package:vidrio_presupuestos/features/pagos/domain/pago.dart';
+import 'package:vidrio_presupuestos/features/pagos/presentation/pago_tarjetas.dart';
+import 'package:vidrio_presupuestos/features/presupuestos/data/presupuestos_repositorio.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/presentation/tarjeta_cotizacion.dart';
 
@@ -275,6 +280,34 @@ void main() {
       expect(find.text('Hoy'), findsOneWidget);
       expect(find.text('Corte'), findsOneWidget);
       expect(find.text('Mañana'), findsNothing);
+    });
+  });
+
+  group('Un solo botón principal', () {
+    testWidgets('con varios pagos por revisar, solo el primero lo lleva', (tester) async {
+      AvisoPago pago(String id) => AvisoPago(
+        presupuestoId: id,
+        clienteId: 'c$id',
+        folio: 'VP-2026-00$id',
+        montoCentavos: 100000,
+        totalCentavos: 200000,
+        metodo: MetodoPago.transferencia,
+        entrega: Entrega.instalacion,
+        estado: EstadoPago.avisado,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pagosPorRevisarProvider.overrideWith((ref) => Stream.value([pago('41'), pago('42'), pago('43')])),
+            presupuestosProvider.overrideWith((ref) => Stream.value(const <Presupuesto>[])),
+          ],
+          child: app(const PagosPorRevisar()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('3 pagos por revisar'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Revisar'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Revisar'), findsNWidgets(2));
     });
   });
 }

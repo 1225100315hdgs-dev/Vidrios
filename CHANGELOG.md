@@ -34,6 +34,8 @@ Cada entrega sube el número de `version:` en `pubspec.yaml`
 - En Cotizaciones, el buscador y los filtros se abren con su botón.
 - Vidrín se asoma en la orilla para no tapar los botones; sigue moviéndose a
   donde lo arrastres.
+- Un solo botón oscuro por pantalla: lo principal. «Agregar producto» y «Nuevo
+  cliente» son botones claros arriba a la derecha.
 - En la página del cliente ya no se pide anticipo de una cotización vencida o
   rechazada.
 - El aviso de privacidad dice que los datos de cobro se guardan en la nube, como
