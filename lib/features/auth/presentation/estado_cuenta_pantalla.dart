@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/validadores.dart';
@@ -9,6 +9,7 @@ import '../../../core/widgets/comunes.dart';
 import '../../cuenta/presentation/eliminar_cuenta.dart';
 import '../../usuarios/domain/usuario.dart';
 import '../data/auth_repositorio.dart';
+import 'marco_acceso.dart';
 
 /// Hay sesión de Firebase pero todavía no se puede usar la app:
 /// correo sin verificar, cuenta sin vidriería o cuenta desactivada.
@@ -163,11 +164,12 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
 
     final botones = <Widget>[
       if (estado == EstadoSesion.correoNoVerificado) ...[
-        FilledButton.icon(
+        PrimaryButton(
           key: const Key('estado_ya_verifique'),
-          onPressed: _cargando ? null : _comprobar,
-          icon: const Icon(Icons.check_circle_outline),
-          label: const Text('Ya verifiqué'),
+          cargando: _cargando,
+          onPressed: _comprobar,
+          icono: Icons.check_circle_rounded,
+          texto: 'Ya verifiqué',
         ),
         OutlinedButton.icon(
           onPressed: _cargando
@@ -179,10 +181,11 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
         ),
       ],
       if (estado == EstadoSesion.sinNegocio) ...[
-        FilledButton.icon(
-          onPressed: _cargando ? null : _unirse,
-          icon: const Icon(Icons.vpn_key_outlined),
-          label: const Text('Tengo un código'),
+        PrimaryButton(
+          cargando: _cargando,
+          onPressed: _unirse,
+          icono: Icons.vpn_key_rounded,
+          texto: 'Tengo un código',
         ),
         OutlinedButton.icon(
           onPressed: _cargando ? null : _crearNegocio,
@@ -201,31 +204,16 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
       ),
     ];
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: Espacios.lista(context, const EdgeInsets.all(28)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Icon(icono, size: 72, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(height: 16),
-                  Text(titulo,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 8),
-                  Text(texto, textAlign: TextAlign.center),
-                  const SizedBox(height: 28),
-                  for (final b in botones) ...[b, const SizedBox(height: 10)],
-                  if (_cargando) const LinearProgressIndicator(),
-                ],
-              ),
-            ),
-          ),
-        ),
+    return MarcoAcceso(
+      icono: icono,
+      titulo: titulo,
+      subtitulo: texto,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final b in botones) ...[b, const SizedBox(height: 10)],
+          if (_cargando) const LinearProgressIndicator(),
+        ],
       ),
     );
   }

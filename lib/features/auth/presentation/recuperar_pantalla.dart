@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../data/auth_repositorio.dart';
+import 'marco_acceso.dart';
 
 class RecuperarPantalla extends ConsumerStatefulWidget {
   const RecuperarPantalla({super.key});
@@ -44,53 +45,59 @@ class _RecuperarPantallaState extends ConsumerState<RecuperarPantalla> {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Recuperar contraseña')),
-      body: SafeArea(
-        child: Form(
-          key: _form,
-          child: ListView(
-            padding: Espacios.lista(context, const EdgeInsets.all(20)),
-            children: [
-              if (_enviado) ...[
-                Icon(Icons.mark_email_read_outlined, size: 64, color: c.primary),
-                const SizedBox(height: 12),
+    final t = Theme.of(context).textTheme;
+    return MarcoAcceso(
+      conVolver: true,
+      icono: _enviado ? Icons.mark_email_read_rounded : Icons.lock_reset_rounded,
+      titulo: _enviado ? 'Revisa tu correo' : 'Recupera tu acceso',
+      subtitulo: _enviado
+          ? 'Si existe una cuenta con ${_correo.text.trim()}, recibirás un enlace para '
+              'crear una contraseña nueva.'
+          : 'Escribe tu correo y te enviaremos un enlace para restablecer tu contraseña.',
+      child: _enviado
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Text(
-                  'Si existe una cuenta con ${_correo.text.trim()}, recibirás un '
-                  'enlace para crear una contraseña nueva. Revisa también la '
-                  'carpeta de spam.',
+                  'Revisa también la carpeta de spam o «Promociones».',
                   textAlign: TextAlign.center,
+                  style: t.bodyMedium,
                 ),
-              ] else ...[
-                const Text('Escribe tu correo y te enviaremos un enlace para '
-                    'restablecer tu contraseña.'),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _correo,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(
-                    labelText: 'Correo electrónico',
-                    prefixIcon: Icon(Icons.email_outlined),
-                  ),
-                  validator: Validadores.correo,
-                  onFieldSubmitted: (_) => _enviar(),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(_error!, style: TextStyle(color: c.error)),
-                ],
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _cargando ? null : _enviar,
-                  child: Text(_cargando ? 'Enviando…' : 'Enviar enlace'),
+                PrimaryButton(
+                  icono: Icons.arrow_back_rounded,
+                  texto: 'Volver a entrar',
+                  onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ],
-            ],
-          ),
-        ),
-      ),
+            )
+          : Form(
+              key: _form,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: _correo,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: const InputDecoration(
+                      labelText: 'Correo electrónico',
+                      prefixIcon: Icon(Icons.email_outlined),
+                    ),
+                    validator: Validadores.correo,
+                    onFieldSubmitted: (_) => _enviar(),
+                  ),
+                  const SizedBox(height: 14),
+                  if (_error != null) AvisoError(_error!),
+                  PrimaryButton(
+                    cargando: _cargando,
+                    onPressed: _enviar,
+                    icono: Icons.send_rounded,
+                    texto: _cargando ? 'Enviando…' : 'Enviar enlace',
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }

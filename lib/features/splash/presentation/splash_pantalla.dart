@@ -5,6 +5,7 @@ import '../../../core/firebase/firebase_inicializador.dart';
 import '../../../core/preferencias/preferencias.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/logo_app.dart';
+import '../../../core/widgets/prisma.dart';
 
 /// Splash: el logotipo aparece con un fundido y un reflejo de luz cruza el
 /// vidrio. Se ve mientras se inicializan Firebase, las preferencias y la
@@ -95,8 +96,11 @@ class _SplashPantallaState extends ConsumerState<SplashPantalla>
                       const SizedBox(height: 24),
                       Text('Vidrín Cotiza',
                           textAlign: TextAlign.center,
-                          style: t.headlineMedium?.copyWith(color: sobreDegradado)),
-                      const SizedBox(height: 6),
+                          style: t.headlineMedium?.copyWith(
+                              color: sobreDegradado, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                      const SizedBox(height: 10),
+                      const LineaPrisma(ancho: 44, alto: 4),
+                      const SizedBox(height: 10),
                       Text('Cotiza vidrio y aluminio en minutos',
                           textAlign: TextAlign.center,
                           style: t.bodyLarge?.copyWith(

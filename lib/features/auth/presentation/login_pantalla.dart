@@ -2,15 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/espacios.dart';
 import '../../../core/demo/modo_demo.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/utilidades/validadores.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/logo_app.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/auth_repositorio.dart';
+import 'marco_acceso.dart';
 
 class LoginPantalla extends ConsumerStatefulWidget {
   const LoginPantalla({super.key});
@@ -54,142 +52,104 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    return FondoCristal(
-      child: Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: Espacios.lista(context, const EdgeInsets.all(24)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: AutofillGroup(
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Center(child: LogoApp(tamano: 96)),
-                      const SizedBox(height: 16),
-                      Text('Vidrín Cotiza',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineSmall),
-                      const SizedBox(height: 4),
-                      Text('Inicia sesión para cotizar',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: c.onSurfaceVariant)),
-                      const SizedBox(height: 28),
-                      TextFormField(
-                        key: const Key('login_correo'),
-                        controller: _correo,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.email],
-                        decoration: const InputDecoration(
-                          labelText: 'Correo electrónico',
-                          hintText: 'nombre@vidrieria.mx',
-                          prefixIcon: Icon(Icons.email_outlined),
-                        ),
-                        validator: Validadores.correo,
-                      ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        key: const Key('login_contrasena'),
-                        controller: _contrasena,
-                        obscureText: _oculta,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.password],
-                        onFieldSubmitted: (_) => _entrar(),
-                        decoration: InputDecoration(
-                          labelText: 'Contraseña',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            tooltip: _oculta
-                                ? 'Mostrar contraseña'
-                                : 'Ocultar contraseña',
-                            icon: Icon(_oculta
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined),
-                            onPressed: () => setState(() => _oculta = !_oculta),
-                          ),
-                        ),
-                        validator: (v) => (v == null || v.isEmpty)
-                            ? 'Escribe tu contraseña'
-                            : null,
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () => context.push(Rutas.recuperar),
-                          child: const Text('¿Olvidaste tu contraseña?'),
-                        ),
-                      ),
-                      if (_error != null)
-                        Container(
-                          key: const Key('login_error'),
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: c.errorContainer,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(children: [
-                            Icon(Icons.error_outline, color: c.onErrorContainer),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(_error!,
-                                  style: TextStyle(color: c.onErrorContainer)),
-                            ),
-                          ]),
-                        ),
-                      PrimaryButton(
-                        key: const Key('login_boton'),
-                        cargando: _cargando,
-                        onPressed: _entrar,
-                        icono: Icons.login_rounded,
-                        texto: _cargando ? 'Entrando…' : 'Iniciar sesión',
-                      ),
-                      const SizedBox(height: 24),
-                      const Divider(),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: () => context.push(Rutas.registro),
-                        icon: const Icon(Icons.storefront_outlined),
-                        label: const Text('Crear cuenta de mi vidriería'),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () => context.push(Rutas.invitacion),
-                        icon: const Icon(Icons.vpn_key_outlined),
-                        label: const Text('Tengo un código de invitación'),
-                      ),
-                      if (ModoDemo.disponible) ...[
-                        const SizedBox(height: 24),
-                        const Divider(),
-                        const SizedBox(height: 8),
-                        TextButton.icon(
-                          key: const Key('login_demo'),
-                          onPressed: () =>
-                              ref.read(modoDemoProvider.notifier).activar(),
-                          icon: const Icon(Icons.science_rounded),
-                          label: const Text('Probar sin cuenta (modo demostración)'),
-                        ),
-                        Text(
-                          'Vidriería de ejemplo en este teléfono; los datos se '
-                          'borran al cerrar la app.',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ],
+    return MarcoAcceso(
+      titulo: 'Vidrín Cotiza',
+      subtitulo: 'Cotiza vidrio en segundos y cobra sin enredos',
+      pie: [
+        const SizedBox(height: 22),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 10),
+          child: Text('¿PRIMERA VEZ AQUÍ?',
+              style: t.labelSmall?.copyWith(color: c.onSurfaceVariant, letterSpacing: 1.1)),
+        ),
+        OpcionAcceso(
+          icono: Icons.storefront_rounded,
+          titulo: 'Crear cuenta de mi vidriería',
+          subtitulo: 'Quedas como administrador',
+          onTap: () => context.push(Rutas.registro),
+        ),
+        const SizedBox(height: 10),
+        OpcionAcceso(
+          icono: Icons.vpn_key_rounded,
+          titulo: 'Tengo un código de invitación',
+          subtitulo: 'Te lo dio tu vidriería',
+          onTap: () => context.push(Rutas.invitacion),
+        ),
+        if (ModoDemo.disponible) ...[
+          const SizedBox(height: 16),
+          TextButton.icon(
+            key: const Key('login_demo'),
+            onPressed: () => ref.read(modoDemoProvider.notifier).activar(),
+            icon: const Icon(Icons.science_rounded),
+            label: const Text('Probar sin cuenta (modo demostración)'),
+          ),
+          Text(
+            'Vidriería de ejemplo en este teléfono; los datos se '
+            'borran al cerrar la app.',
+            textAlign: TextAlign.center,
+            style: t.bodySmall,
+          ),
+        ],
+        const NotaSegura('Tu contraseña la protege Firebase; la app nunca la guarda.'),
+      ],
+      child: AutofillGroup(
+        child: Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                key: const Key('login_correo'),
+                controller: _correo,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(
+                  labelText: 'Correo electrónico',
+                  hintText: 'nombre@vidrieria.mx',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+                validator: Validadores.correo,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('login_contrasena'),
+                controller: _contrasena,
+                obscureText: _oculta,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                onFieldSubmitted: (_) => _entrar(),
+                decoration: InputDecoration(
+                  labelText: 'Contraseña',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    tooltip: _oculta ? 'Mostrar contraseña' : 'Ocultar contraseña',
+                    icon: Icon(_oculta ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    onPressed: () => setState(() => _oculta = !_oculta),
                   ),
                 ),
+                validator: (v) => (v == null || v.isEmpty) ? 'Escribe tu contraseña' : null,
               ),
-            ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => context.push(Rutas.recuperar),
+                  child: const Text('¿Olvidaste tu contraseña?'),
+                ),
+              ),
+              if (_error != null) AvisoError(_error!, key: const Key('login_error')),
+              PrimaryButton(
+                key: const Key('login_boton'),
+                cargando: _cargando,
+                onPressed: _entrar,
+                icono: Icons.login_rounded,
+                texto: _cargando ? 'Entrando…' : 'Iniciar sesión',
+              ),
+            ],
           ),
         ),
-      ),
       ),
     );
   }

@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../usuarios/domain/usuario.dart';
 import '../data/auth_repositorio.dart';
+import 'marco_acceso.dart';
 
 /// Dos modos:
 /// - [conCodigo] = false: "Crear cuenta de mi vidriería" (queda como
@@ -83,25 +84,24 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final codigo = widget.conCodigo;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(codigo ? 'Tengo un código' : 'Crear cuenta de mi vidriería'),
-      ),
-      body: SafeArea(
-        child: Form(
+    return MarcoAcceso(
+      conVolver: true,
+      icono: codigo ? Icons.vpn_key_rounded : Icons.storefront_rounded,
+      titulo: codigo ? 'Únete con tu código' : 'Crea tu vidriería',
+      subtitulo: codigo
+          ? 'Escribe el código de 8 caracteres que te dio el administrador de tu '
+              'vidriería (si eres cliente, viene en su mensaje).'
+          : 'Quedarás como administrador. Después podrás invitar a tus clientes '
+              'para que vean sus cotizaciones.',
+      pie: const [
+        NotaSegura('Te enviaremos un correo para verificar tu cuenta antes de usar la app. '
+            'Tu contraseña la guarda Firebase de forma segura; la app nunca la almacena.'),
+      ],
+      child: Form(
           key: _form,
-          child: ListView(
-            padding: Espacios.lista(context, const EdgeInsets.all(20)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                codigo
-                    ? 'Escribe el código de 8 caracteres que te dio el '
-                        'administrador de tu vidriería (si eres cliente, viene en su mensaje).'
-                    : 'Quedarás como administrador. Después podrás invitar a '
-                        'a tus clientes para que vean sus cotizaciones.',
-                style: TextStyle(color: c.onSurfaceVariant),
-              ),
-              const SizedBox(height: 16),
               if (codigo)
                 TextFormField(
                   key: const Key('registro_codigo'),
@@ -111,7 +111,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
                   maxLength: 9, // 8 caracteres (o 9 con un guion)
                   decoration: const InputDecoration(
                     labelText: 'Código de invitación',
-                    hintText: 'K7P2QD',
+                    hintText: 'K7P2QD9M',
                     prefixIcon: Icon(Icons.vpn_key_outlined),
                   ),
                   validator: (v) => Invitacion.formatoValido(v ?? '')
@@ -225,33 +225,19 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
-                Text(_error!,
-                    key: const Key('registro_error'),
-                    style: TextStyle(color: c.error)),
+                AvisoError(_error!, key: const Key('registro_error')),
               ],
-              const SizedBox(height: 16),
-              FilledButton(
+              const SizedBox(height: 12),
+              PrimaryButton(
                 key: const Key('registro_boton'),
-                onPressed: _cargando ? null : _crear,
-                child: _cargando
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5))
-                    : Text(codigo ? 'Crear cuenta y unirme' : 'Crear cuenta'),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Te enviaremos un correo para verificar tu cuenta antes de '
-                'usar la app. Tu contraseña la guarda Firebase de forma '
-                'segura; la app nunca la almacena.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: c.onSurfaceVariant, fontSize: 12),
+                cargando: _cargando,
+                onPressed: _crear,
+                icono: codigo ? Icons.group_add_rounded : Icons.rocket_launch_rounded,
+                texto: codigo ? 'Crear cuenta y unirme' : 'Crear cuenta',
               ),
             ],
           ),
         ),
-      ),
     );
   }
 }
