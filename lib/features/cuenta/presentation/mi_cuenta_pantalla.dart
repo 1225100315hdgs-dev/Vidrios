@@ -153,8 +153,7 @@ class _MiCuentaState extends ConsumerState<MiCuentaPantalla> {
               },
             ),
             ListTile(
-              leading: Icon(Icons.delete_forever_outlined,
-                  color: Theme.of(context).colorScheme.error),
+              leading: IconoTintado(Icons.delete_forever_rounded, color: Theme.of(context).colorScheme.error),
               title: Text('Eliminar mi cuenta',
                   style: TextStyle(color: Theme.of(context).colorScheme.error)),
               subtitle: Text(s.esAdmin

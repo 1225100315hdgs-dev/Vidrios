@@ -12,6 +12,8 @@ import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/theme/cristal_theme.dart';
+import '../../../core/widgets/prisma.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../data/firma_repositorio.dart';
 
@@ -86,7 +88,6 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
       _nombre.text = p.clienteNombre;
     }
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -110,12 +111,25 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
                 padding: Espacios.lista(context, const EdgeInsets.all(16)),
                 children: [
                 if (p != null)
+                  // Resumen de lo que se firma: folio y total grandes.
                   GlassCard(
-                    child: Text(
-                      'Acepto la cotización ${p.folio} por ${Dinero.formatear(p.totalCentavos)} '
-                      'con las medidas, materiales y condiciones descritas.',
-                      style: t.bodyLarge,
-                    ),
+                    degradado: CristalTheme.of(context).encabezado,
+                    padding: const EdgeInsets.all(18),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Cotización ${p.folio}',
+                          style: t.labelLarge?.copyWith(color: Colors.white.withValues(alpha: 0.9))),
+                      const SizedBox(height: 4),
+                      Text(Dinero.formatear(p.totalCentavos),
+                          style: t.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 6),
+                      const LineaPrisma(ancho: 30),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Acepto la cotización ${p.folio} por ${Dinero.formatear(p.totalCentavos)} '
+                        'con las medidas, materiales y condiciones descritas.',
+                        style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.92)),
+                      ),
+                    ]),
                   ),
                 const SizedBox(height: 12),
                 TextField(
@@ -124,8 +138,12 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
                   decoration: const InputDecoration(labelText: 'Nombre de quien firma'),
                 ),
                 const SizedBox(height: 12),
-                Text('Firma aquí', style: t.labelLarge),
-                const SizedBox(height: 6),
+                Row(children: [
+                  const LineaPrisma(ancho: 3, alto: 14, vertical: true),
+                  const SizedBox(width: 8),
+                  Text('FIRMA AQUÍ', style: t.labelMedium?.copyWith(letterSpacing: 1.1)),
+                ]),
+                const SizedBox(height: 8),
                 AspectRatio(
                   aspectRatio: 2.4,
                   child: LayoutBuilder(builder: (context, caja) {
@@ -135,8 +153,9 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          border: Border.all(color: c.outline),
+                          border: Border.all(color: prismaColores.first.withValues(alpha: 0.7), width: 1.5),
                           borderRadius: BorderRadius.circular(16),
+                          boxShadow: [BoxShadow(color: prismaColores.first.withValues(alpha: 0.25), blurRadius: 18)],
                         ),
                         child: GestureDetector(
                           key: const Key('firma_lienzo'),

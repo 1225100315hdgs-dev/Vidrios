@@ -9,6 +9,9 @@ import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/fondo_cristal.dart';
+import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/prisma.dart';
 import '../data/galeria_repositorio.dart';
 import '../domain/trabajo.dart';
 
@@ -61,7 +64,9 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
     final puedeBorrar = s.esAdmin || t.creadoPor == s.uid;
     final antes = fotos.value?.$1 ?? t.miniAntes;
     final despues = fotos.value?.$2 ?? t.miniDespues;
-    return Scaffold(
+    return FondoCristal(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(t.titulo),
         actions: [
@@ -92,11 +97,34 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
                     child: Image.memory(base64Decode(antes),
                         fit: BoxFit.cover, gaplessPlayback: true),
                   ),
+                  // Línea de corte con la luz del prisma y una perilla al centro.
                   Positioned(
                     left: caja.maxWidth * _corte - 1.5,
                     top: 0,
                     bottom: 0,
-                    child: Container(width: 3, color: c.surface),
+                    child: Container(
+                      width: 3,
+                      decoration: BoxDecoration(
+                        gradient: degradadoPrisma(inicio: Alignment.topCenter, fin: Alignment.bottomCenter),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: caja.maxWidth * _corte - 20,
+                    top: caja.maxHeight / 2 - 20,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: degradadoPrisma(inicio: Alignment.topLeft, fin: Alignment.bottomRight),
+                          border: Border.all(color: Colors.white, width: 2),
+                          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 10)],
+                        ),
+                        child: const Icon(Icons.compare_arrows_rounded, color: Colors.white, size: 22),
+                      ),
+                    ),
                   ),
                   Positioned(left: 10, top: 10, child: Chip(label: const Text('Antes'))),
                   Positioned(right: 10, top: 10, child: Chip(label: const Text('Después'))),
@@ -112,16 +140,28 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
             onChanged: (v) => setState(() => _corte = v),
             semanticFormatterCallback: (v) => 'Antes ${(v * 100).round()}%',
           ),
-          Text(t.titulo, style: texto.headlineSmall),
-          const SizedBox(height: 4),
-          Text([
-            Fechas.larga(t.fecha),
-            if (t.clienteNombre.isNotEmpty) t.clienteNombre,
-          ].join(' · '), style: texto.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
-          if (t.descripcion.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(t.descripcion, style: texto.bodyLarge),
-          ],
+          GlassCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t.titulo, style: texto.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const LineaPrisma(ancho: 30),
+              const SizedBox(height: 8),
+              Row(children: [
+                Icon(Icons.event_rounded, size: 16, color: c.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text([
+                    Fechas.larga(t.fecha),
+                    if (t.clienteNombre.isNotEmpty) t.clienteNombre,
+                  ].join(' · '), style: texto.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+                ),
+              ]),
+              if (t.descripcion.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(t.descripcion, style: texto.bodyLarge),
+              ],
+            ]),
+          ),
           if (fotos.hasError)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -129,6 +169,7 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
                   '${Fallo.mensajeDe(fotos.error!)}'),
             ),
         ],
+      ),
       ),
     );
   }

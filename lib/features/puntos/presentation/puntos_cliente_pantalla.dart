@@ -13,6 +13,7 @@ import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/prisma.dart';
 import '../../clientes/data/clientes_repositorio.dart';
 import '../../clientes/domain/cliente.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
@@ -196,6 +197,8 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
                     ),
                     Text('= ${Dinero.formatear(ProgramaPuntos.valorCentavos(saldo))} de descuento',
                         style: t.bodyLarge?.copyWith(color: sobre)),
+                    const SizedBox(height: 10),
+                    const LineaPrisma(ancho: 32),
                   ]),
                 ),
                 const SizedBox(height: 12),

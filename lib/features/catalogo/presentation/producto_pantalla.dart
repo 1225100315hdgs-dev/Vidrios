@@ -10,6 +10,8 @@ import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/diseno.dart';
+import '../../../core/widgets/prisma.dart';
 import '../data/catalogo_repositorio.dart';
 import '../data/favoritos.dart';
 import '../domain/catalogo.dart';
@@ -78,7 +80,7 @@ class ProductoPantalla extends ConsumerWidget {
     final ancho = MediaQuery.sizeOf(context).width;
     Widget dato(IconData i, String etiqueta, String valor) => ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(i),
+          leading: IconoTintado(i, tamano: 36),
           title: Text(etiqueta, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
           subtitle: Text(valor, style: t.titleSmall),
         );
@@ -104,8 +106,10 @@ class ProductoPantalla extends ConsumerWidget {
           if (!m.activo) const Chip(label: Text('Inactivo')),
         ]),
         const SizedBox(height: 8),
-        Text(m.etiqueta, style: t.headlineMedium),
-        const SizedBox(height: 6),
+        Text(m.etiqueta, style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+        const SizedBox(height: 8),
+        const LineaPrisma(ancho: 36),
+        const SizedBox(height: 10),
         Text.rich(TextSpan(children: [
           TextSpan(
               text: Dinero.formatear(m.precioCentavos),
