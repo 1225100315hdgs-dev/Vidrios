@@ -349,6 +349,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                   const SizedBox(height: 12),
                   Seccion(
                     titulo: 'Cliente',
+                    icono: Icons.person_rounded,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(p.clienteNombre,
                           style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -376,6 +377,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                     const SizedBox(height: 12),
                     Seccion(
                       titulo: 'Hoja de medidas del cliente',
+                      icono: Icons.description_rounded,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -397,6 +399,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                   const SizedBox(height: 12),
                   Seccion(
                     titulo: 'Elementos',
+                    icono: Icons.view_list_rounded,
                     child: Column(children: [
                       for (var i = 0; i < p.elementos.length && i < r.elementos.length; i++)
                         Padding(
@@ -426,6 +429,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                   const SizedBox(height: 12),
                   Seccion(
                     titulo: 'Totales',
+                    icono: Icons.payments_rounded,
                     child: Column(children: [
                       FilaImporte('Suma de elementos', Dinero.formatear(r.sumaElementos)),
                       for (final a in p.adicionales)
@@ -451,6 +455,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                   const SizedBox(height: 12),
                   Seccion(
                     titulo: 'Historial de estados',
+                    icono: Icons.timeline_rounded,
                     child: Column(children: [
                       for (final h in p.historial.reversed)
                         ListTile(

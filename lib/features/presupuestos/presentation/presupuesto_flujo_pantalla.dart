@@ -920,6 +920,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     final mismo = _clienteConTelefono(existentes);
     return Seccion(
       titulo: 'Cliente',
+      icono: Icons.person_rounded,
       accion: TextButton.icon(
         key: const Key('flujo_cliente_guardado'),
         onPressed: _elegirClienteGuardado,
@@ -973,6 +974,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
 
     return Seccion(
       titulo: 'Agregar medidas',
+      icono: Icons.add_box_rounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1201,6 +1203,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
   /// Fotos de la hoja con medidas que trae el cliente (evidencia).
   Widget _seccionHoja() => Seccion(
     titulo: 'Hoja de medidas del cliente',
+    icono: Icons.description_rounded,
     accion: Text('${_b.fotosHoja.length}/4', style: Theme.of(context).textTheme.labelMedium),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

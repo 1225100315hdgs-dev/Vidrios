@@ -416,6 +416,7 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
             const SizedBox(height: 16),
             Seccion(
               titulo: 'Accesorios',
+              icono: Icons.hardware_rounded,
               accion: TextButton.icon(
                 onPressed: () => _agregarAccesorio(accesoriosCat),
                 icon: const Icon(Icons.add),
@@ -443,6 +444,7 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
             const SizedBox(height: 12),
             Seccion(
               titulo: 'Mano de obra',
+              icono: Icons.engineering_rounded,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 SegmentedButton<ModoManoObra>(
                   segments: [
@@ -529,6 +531,7 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
             const SizedBox(height: 16),
             Seccion(
               titulo: 'Fotos de la medida',
+              icono: Icons.photo_camera_rounded,
               accion: Text('${_fotos.length}/6',
                   style: Theme.of(context).textTheme.labelMedium),
               child: Column(
@@ -615,6 +618,7 @@ class _Desglose extends StatelessWidget {
     }
     return Seccion(
       titulo: 'Cálculo',
+      icono: Icons.calculate_rounded,
       child: Column(children: [
         FilaImporte('Área por pieza', Numero.area(r.areaPiezaM2)),
         if (parametros.redondeoCm > 0)

@@ -237,6 +237,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
         children: [
           Seccion(
             titulo: 'Medidas',
+            icono: Icons.straighten_rounded,
             child: Column(children: [
               for (final prm in _p.parametros)
                 Padding(
@@ -251,6 +252,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
           const SizedBox(height: 12),
           Seccion(
             titulo: 'Cortes de vidrio',
+            icono: Icons.content_cut_rounded,
             child: piezas.isEmpty
                 ? Text('Revisa las medidas para ver los cortes.',
                     style: TextStyle(color: esquema.error))
@@ -275,6 +277,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
           const SizedBox(height: 12),
           Seccion(
             titulo: 'Vidrio y mano de obra',
+            icono: Icons.window_rounded,
             child: Column(children: [
               DropdownButtonFormField<String?>(
                 key: ValueKey('plantilla_material_${vidrios.length}_${_material?.id}'),
@@ -349,6 +352,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
             const SizedBox(height: 12),
             Seccion(
               titulo: 'Accesorios',
+              icono: Icons.hardware_rounded,
               child: Column(children: [
                 if (catalogo.isEmpty)
                   const Padding(

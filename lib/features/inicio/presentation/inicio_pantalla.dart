@@ -289,6 +289,7 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                 entra(
                   Seccion(
                     titulo: 'Recientes',
+                    icono: Icons.history_rounded,
                     accion: TextButton(onPressed: () => context.go(Rutas.presupuestos), child: const Text('Ver todas')),
                     child: todos.isEmpty
                         ? const Text('Aún no tienes cotizaciones. Toca el botón + para hacer la primera.')
@@ -300,6 +301,7 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                   entra(
                     Seccion(
                       titulo: 'Por vencer (3 días)',
+                      icono: Icons.timer_rounded,
                       child: Column(
                         children: [
                           for (final p in r.porVencer)

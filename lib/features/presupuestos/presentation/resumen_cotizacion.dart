@@ -81,6 +81,7 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
         children: [
           Seccion(
             titulo: 'Cliente',
+            icono: Icons.person_rounded,
             child: Text('${c['nombre'] ?? '—'} · ${c['telefono'] ?? ''}\n'
                 '${b.tipoTrabajo.etiqueta} · ${Fechas.corta(b.fecha)}'),
           ),
@@ -88,6 +89,7 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
             const SizedBox(height: 12),
             Seccion(
               titulo: 'Hoja de medidas del cliente',
+              icono: Icons.description_rounded,
               child: FotosMedida(
                   fotos: b.fotosHoja, titulo: 'Hoja de medidas del cliente'),
             ),
@@ -159,6 +161,7 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
             }),
           Seccion(
             titulo: 'Totales',
+            icono: Icons.payments_rounded,
             child: Column(children: [
               FilaImporte('Suma de piezas', Dinero.formatear(r.sumaElementos)),
               if (r.adicionales > 0)

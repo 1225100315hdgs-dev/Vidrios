@@ -4,6 +4,7 @@ import '../../core/widgets/espacios.dart';
 import '../theme/cristal_theme.dart';
 import 'animaciones.dart';
 import 'glass_card.dart';
+import 'moderno.dart';
 import 'shimmer.dart';
 
 /// Estado vacío con ilustración (paneles de vidrio dibujados con los
@@ -149,11 +150,14 @@ class ListaEsqueleto extends StatelessWidget {
 
 /// Sección con título dentro de una tarjeta de vidrio.
 class Seccion extends StatelessWidget {
-  const Seccion({super.key, required this.titulo, required this.child, this.accion});
+  const Seccion({super.key, required this.titulo, required this.child, this.accion, this.icono});
 
   final String titulo;
   final Widget child;
   final Widget? accion;
+
+  /// Ícono de color junto al título (opcional).
+  final IconData? icono;
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +171,10 @@ class Seccion extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 0, 4, 8),
           child: Row(children: [
+            if (icono != null) ...[
+              Icon(icono, size: 16, color: colorVivo(context, icono!)),
+              const SizedBox(width: 6),
+            ],
             Expanded(
               child: Text(
                 titulo.toUpperCase(),

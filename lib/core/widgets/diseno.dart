@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/cristal_theme.dart';
+import 'moderno.dart';
 
 /// Ícono dentro de un cuadrito redondeado con fondo de color suave: le da a
 /// las listas (Ajustes, menús, detalles) un aire más moderno que el ícono
@@ -14,7 +14,9 @@ class IconoTintado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = color ?? Theme.of(context).colorScheme.primary;
+    // Sin color propio, cada ícono toma uno vivo y fijo de la paleta: las
+    // listas se ven de colores, como en los ajustes de un teléfono moderno.
+    final base = color ?? colorVivo(context, icono);
     return Container(
       width: tamano,
       height: tamano,
@@ -80,14 +82,18 @@ class AvatarIniciales extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = CristalTheme.of(context);
+    // Cada persona tiene su color (siempre el mismo para el mismo nombre).
     return Container(
       width: tamano,
       height: tamano,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colores ?? k.encabezado),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colores ?? coloresPara(nombre),
+        ),
       ),
       child: Text(
         iniciales(nombre),
