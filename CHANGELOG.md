@@ -41,7 +41,52 @@ Cada entrega sube el número de `version:` en `pubspec.yaml`
 - El aviso de privacidad dice que los datos de cobro se guardan en la nube, como
   funciona la app desde que el cliente puede pagar.
 
+**Corregido después de usar la app completa, como una vidriería**
+
+Pagos y cuentas
+- El cliente ya ve en qué va su pago y recibe el aviso cuando se lo confirmas.
+- Al dar anticipo ya se puede registrar el resto; en Cobros aparece quién te
+  debe y cada pago cuenta en su mes. Si un pago «no llegó», puedes registrar
+  otro.
+- El aviso de pago de una cotización cancelada ya se puede cerrar.
+- Eliminar la cuenta borra todo (antes se detenía a medias) y dice la verdad: el
+  dueño borra el negocio, un socio o un cliente solo su cuenta. También quita
+  los recordatorios y lo guardado en el teléfono.
+- Cerrar sesión funciona sin internet.
+
+Cotizar
+- El último cambio de un borrador no se pierde si sales enseguida.
+- Un borrador recuperado sin cliente ya no dice «null» ni se deja guardar así.
+- «$1,250» y «1,200» se leen como mil y pico, y «1,205 mm» como 120.5 cm.
+- Se aceptan teléfonos pegados con +52, +52 1 o 044.
+- «Deshacer» ya no se queda en otras pantallas.
+- Leer una hoja no borra las medidas que ya habías escrito.
+- El PDF se puede mandar aunque el teléfono no pueda mostrarlo.
+
+Sin internet
+- Los botones ya no se quedan pensando y guardar es inmediato.
+- El folio definitivo llega solo al volver la señal, sin cerrar la app.
+- El precio de un vidrio se puede cambiar sin señal.
+- Los mensajes dicen la verdad: qué se guardó y qué hay que repetir.
+
+Pantallas
+- Letra grande, teléfonos chicos y teléfono acostado: nada se sale ni se corta.
+- Los cuadros con campos se deslizan cuando sale el teclado.
+- Si el cliente pasa a recoger, ya no se habla de instalación.
+- Inicio no dice «Todo en orden» con un pago por confirmar.
+- El premio del regalo se aplica al tocar «Usarlo ahora».
+- Inventario: «Entró» o «Se usó» en vez del signo de menos, y no baja de cero.
+- El catálogo de ejemplo no se repite al cargarlo otra vez.
+- Lo que alguien borró dice «ya no existe» en vez de cargar sin fin.
+- Los botones de WhatsApp, llamar y mapa avisan si el teléfono no puede abrirlos.
+- El ícono de los avisos en la barra de estado es una ventana, no un cuadro
+  blanco.
+- En la app del cliente, «atrás» regresa a la primera pestaña antes de salir.
+
 **Por dentro**
+- Las reglas de Firestore cambiaron: hay que publicarlas (lo hace
+  `PREPARAR_APP.cmd`).
+- `test/features/a_fondo_test.dart` cuida que estos errores no regresen.
 - Se quitó el paquete de gráficas (`fl_chart`): se dibujan con código propio.
 - El prompt con el que se hizo está en `docs/PROMPT_REDISENO_SHOWROOM.md` y los
   programas de las piezas en 3D, en `tool/piezas3d/`.
