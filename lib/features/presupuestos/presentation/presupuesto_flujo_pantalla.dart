@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show compute;
+import 'package:image_picker/image_picker.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +29,12 @@ import '../../clientes/domain/cliente.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../configuracion/domain/configuracion_negocio.dart';
 import '../../plantillas/presentation/plantilla_pantalla.dart';
+import '../../ia/data/servicio_ia.dart';
+import '../../ia/domain/ia.dart';
+import '../../ia/domain/voz.dart';
+import '../data/fotos_medidas_repositorio.dart';
 import '../data/presupuestos_repositorio.dart';
+import '../domain/procesador_foto.dart';
 import '../domain/presupuesto.dart';
 import 'borrador.dart';
 import 'elemento_form_pantalla.dart';
@@ -431,6 +439,97 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     final f = _filas.removeAt(i);
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) => f.dispose());
+  }
+
+  bool _leyendoHoja = false;
+
+  /// Foto a la hoja de medidas: Vidrín la lee (medidas, cliente, teléfono y
+  /// vidrio) y agrega las piezas solo. La foto se guarda con la cotización.
+  Future<void> _cotizarConFoto() async {
+    final origen = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const IconoTintado(Icons.photo_camera_rounded),
+            title: const Text('Tomar foto a la hoja'),
+            onTap: () => Navigator.pop(ctx, ImageSource.camera),
+          ),
+          ListTile(
+            leading: const IconoTintado(Icons.photo_library_rounded),
+            title: const Text('Elegir de la galería'),
+            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (origen == null || !mounted) return;
+    final x = await ImagePicker().pickImage(source: origen, maxWidth: 2048, imageQuality: 88);
+    if (x == null || !mounted) return;
+    setState(() => _leyendoHoja = true);
+    try {
+      final foto = await compute(ProcesadorFoto.preparar, await x.readAsBytes());
+      if (foto == null) {
+        if (mounted) Avisos.snack(context, 'No se pudo leer esa imagen. Prueba con otra.', error: true);
+        return;
+      }
+      final r = await ref.read(servicioIAProvider).cotizarPorFoto(foto.completa);
+      if (!mounted) return;
+      // La foto queda guardada con la cotización (sirve si hay reclamación).
+      if (_b.fotosHoja.length < 4) {
+        try {
+          final id = await ref.read(fotosMedidasRepositorioProvider).guardar(foto);
+          if (mounted) _cambiar(_b.copyWith(fotosHoja: [..._b.fotosHoja, id]));
+        } catch (_) {
+          // Sin la foto también se puede cotizar.
+        }
+      }
+      if (!mounted) return;
+      final medidas = r.medidas.where((m) => m.valida).toList();
+      if (medidas.isEmpty) {
+        Avisos.snack(context, 'No encontré medidas en la foto. Intenta con más luz y de frente.', error: true);
+        return;
+      }
+      if (_nombreCliente.text.trim().isEmpty && r.cliente.isNotEmpty) _nombreCliente.text = r.cliente;
+      if (_telefonoCliente.text.trim().isEmpty && r.telefono.isNotEmpty) _telefonoCliente.text = r.telefono;
+      final vidrios = _soloVidrios(ref.read(materialesActivosProvider).value);
+      final material = CotizacionVoz.buscarMaterial(r.material, vidrios);
+      if (material != null) _elegirVidrio(material.id, vidrios);
+      // Las medidas llegan en cm: se escriben en las filas y se agregan juntas.
+      _unidad = 'cm';
+      String texto(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+      final viejas = [..._filas];
+      _filas.clear();
+      for (final m in medidas) {
+        final f = _nuevaFila();
+        f.ancho.text = texto(m.anchoCm);
+        f.alto.text = texto(m.altoCm);
+        f.piezas.text = '${m.piezas}';
+      }
+      setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final f in viejas) {
+          f.dispose();
+        }
+      });
+      final antes = _b.elementos.length;
+      _agregarRapida(vidrios);
+      final nuevas = _b.elementos.length - antes;
+      final dudosas = medidas.where((m) => m.dudosa).length;
+      if (nuevas > 0 && mounted) {
+        Avisos.snack(
+          context,
+          'Vidrín armó la cotización con ${nuevas == 1 ? '1 pieza' : '$nuevas piezas'}'
+          '${dudosas > 0 ? '; revisa ${dudosas == 1 ? '1 medida que no se leía' : '$dudosas medidas que no se leían'} bien' : ''}.',
+        );
+      }
+    } catch (e) {
+      if (mounted) Avisos.snack(context, ErroresIA.mensaje(e), error: true);
+    } finally {
+      if (mounted) setState(() => _leyendoHoja = false);
+    }
   }
 
   /// Agrega TODAS las filas con medidas; si alguna tiene error, no agrega
@@ -1224,11 +1323,21 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '¿Trae sus medidas en papel? Tómale foto: se guarda con la '
-          'cotización y, ya enviada, no se puede cambiar. Sirve si hay '
-          'una reclamación.',
-          style: Theme.of(context).textTheme.bodySmall,
+        // Ocupa el lugar del texto de ayuda que había aquí (mismo alto), para
+        // no recorrer el resto de la pantalla.
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const Key('flujo_hoja_ia'),
+            onPressed: _leyendoHoja ? null : _cotizarConFoto,
+            icon: _leyendoHoja
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.auto_awesome_rounded),
+            label: Text(
+              _leyendoHoja ? 'Vidrín está leyendo la hoja…' : '¿Trae sus medidas en papel? Foto y Vidrín cotiza',
+              maxLines: 2,
+            ),
+          ),
         ),
         const SizedBox(height: 10),
         FotosMedida(

@@ -52,4 +52,25 @@ void main() {
           {'medidas': '120x150x3', 'nombre': 'Laura Méndez', 'telefono': '4181234567', 'material': 'b'});
     });
   });
+
+  group('Cotización con foto de la hoja', () {
+    test('lee cliente, teléfono, vidrio y medidas con nota', () {
+      final r = CotizacionVoz.desdeRespuesta('''
+{"transcripcion":"Sra. Ana López 418 123 4567, claro 6mm: baño 60x40, recámara 120x90 (2)",
+ "cliente":"Ana López","telefono":"418-123-4567","material":"claro 6 mm","instalacion":false,
+ "medidas":[{"ancho":60,"alto":40,"unidad":"cm","nota":"baño"},
+            {"ancho":1.2,"alto":0.9,"piezas":2,"unidad":"m","nota":"recámara"}]}''');
+      expect(r.cliente, 'Ana López');
+      expect(r.telefono, '4181234567');
+      expect(r.medidas, hasLength(2));
+      expect(r.medidas.first.nota, 'baño');
+      expect(r.medidas.last.parametro, '120x90x2');
+    });
+
+    test('el aviso a Gemini pide cliente, teléfono, vidrio y todas las medidas', () {
+      for (final clave in ['"cliente"', '"telefono"', '"material"', '"medidas"', 'dudosa']) {
+        expect(PromptsVoz.cotizarFoto, contains(clave));
+      }
+    });
+  });
 }

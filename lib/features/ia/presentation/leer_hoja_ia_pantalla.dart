@@ -13,6 +13,8 @@ import '../../../core/widgets/primary_button.dart';
 import '../../herramientas/presentation/foto_herramienta.dart';
 import '../data/servicio_ia.dart';
 import '../domain/ia.dart';
+import '../domain/voz.dart';
+import '../../catalogo/data/catalogo_repositorio.dart';
 import 'vidrin_avatar.dart';
 import '../../../core/widgets/moderno.dart';
 
@@ -29,6 +31,9 @@ class LeerHojaIAPantalla extends ConsumerStatefulWidget {
 class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
   FotoHerramienta? _foto;
   List<MedidaLeida>? _medidas;
+
+  /// Cliente, teléfono y vidrio que Vidrín leyó en la hoja (si venían).
+  CotizacionVoz _datos = const CotizacionVoz();
   bool _leyendo = false;
   String? _error;
 
@@ -51,9 +56,11 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
       _error = null;
     });
     try {
-      final m = await ref.read(servicioIAProvider).leerHoja(foto.bytes);
+      final r = await ref.read(servicioIAProvider).cotizarPorFoto(foto.bytes);
+      final m = r.medidas;
       if (!mounted) return;
       setState(() {
+        _datos = r;
         _medidas = m;
         if (m.isEmpty) _error = 'No encontré medidas en la foto. Intenta con más luz y de frente.';
       });
@@ -205,6 +212,18 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
                       key: const Key('ia_medidas'),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Text('${medidas.length} medida(s) en cm', style: t.titleMedium),
+                        if (_datos.cliente.isNotEmpty || _datos.telefono.isNotEmpty || _datos.material.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Wrap(spacing: 6, runSpacing: 6, children: [
+                              if (_datos.cliente.isNotEmpty)
+                                Chip(avatar: const Icon(Icons.person_rounded, size: 16), label: Text(_datos.cliente)),
+                              if (_datos.telefono.isNotEmpty)
+                                Chip(avatar: const Icon(Icons.phone_rounded, size: 16), label: Text(_datos.telefono)),
+                              if (_datos.material.isNotEmpty)
+                                Chip(avatar: const Icon(Icons.window_rounded, size: 16), label: Text(_datos.material)),
+                            ]),
+                          ),
                         if (dudosas > 0)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
@@ -250,18 +269,31 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
                     const SizedBox(height: 12),
                     PrimaryButton(
                       key: const Key('ia_cotizar'),
-                      texto: 'Cotizar con ${medidas.length} medida(s)',
-                      icono: Icons.request_quote_rounded,
+                      texto: 'Armar la cotización (${medidas.length} medida(s))',
+                      icono: Icons.auto_awesome_rounded,
                       onPressed: medidas.isEmpty
                           ? null
-                          : () => context.push(Rutas.presupuestoNuevoConMedidas(
-                              medidas.map((m) => m.parametro).join(','))),
+                          : () {
+                              // Con el cliente y el vidrio que se leyeron, la
+                              // cotización se abre ya armada.
+                              final vidrios = (ref.read(materialesActivosProvider).value ?? const [])
+                                  .where((m) => m.esVidrio)
+                                  .toList();
+                              final material = CotizacionVoz.buscarMaterial(_datos.material, vidrios);
+                              context.push(Rutas.presupuestoDictado(
+                                medidas: medidas.map((m) => m.parametro).join(','),
+                                nombre: _datos.cliente,
+                                telefono: _datos.telefono,
+                                material: material?.id,
+                              ));
+                            },
                     ),
                     const SizedBox(height: 6),
                     TextButton.icon(
                       onPressed: () => setState(() {
                         _foto = null;
                         _medidas = null;
+                        _datos = const CotizacionVoz();
                       }),
                       icon: const Icon(Icons.add_a_photo_rounded),
                       label: const Text('Leer otra hoja'),

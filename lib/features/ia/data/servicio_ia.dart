@@ -148,6 +148,43 @@ class ServicioIA {
     return CotizacionVoz.desdeRespuesta(respuesta.text ?? '');
   }
 
+  /// Foto de la hoja de medidas → cotización completa: medidas, cliente,
+  /// teléfono y vidrio (lo que venga escrito). Mismo formato que la voz.
+  Future<CotizacionVoz> cotizarPorFoto(Uint8List jpg) async {
+    _contarUso();
+    final medida = Schema.object(
+      properties: {
+        'ancho': Schema.number(),
+        'alto': Schema.number(),
+        'piezas': Schema.integer(),
+        'unidad': Schema.enumString(enumValues: ['cm', 'mm', 'm', 'in']),
+        'nota': Schema.string(),
+        'dudosa': Schema.boolean(),
+      },
+      optionalProperties: ['piezas', 'nota', 'dudosa'],
+    );
+    final esquema = Schema.object(properties: {
+      'transcripcion': Schema.string(),
+      'cliente': Schema.string(),
+      'telefono': Schema.string(),
+      'material': Schema.string(),
+      'instalacion': Schema.boolean(),
+      'medidas': Schema.array(items: medida),
+    });
+    final respuesta = await _conRespaldo((m) => _modelo(
+          m,
+          config: GenerationConfig(
+            responseMimeType: 'application/json',
+            responseSchema: esquema,
+            temperature: 0,
+            thinkingConfig: pensamiento(m, leer: true),
+          ),
+        ).generateContent([
+          Content.multi([TextPart(PromptsVoz.cotizarFoto), InlineDataPart('image/jpeg', jpg)]),
+        ]));
+    return CotizacionVoz.desdeRespuesta(respuesta.text ?? '');
+  }
+
   /// Respuesta de texto corta (reescribir mensajes, analizar reportes).
   Future<String> texto(String prompt, {double temperatura = 0.6}) async {
     _contarUso();

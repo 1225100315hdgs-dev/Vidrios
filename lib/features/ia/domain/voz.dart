@@ -109,4 +109,27 @@ Reglas de medidas:
 - Si una medida no se entiende bien, ponla y marca "dudosa": true.
 No inventes nada que no se haya dicho.
 ''';
+
+  /// Foto de la hoja de medidas: además de las medidas, el cliente, su
+  /// teléfono y el vidrio si vienen escritos. Así la cotización se arma sola.
+  static const cotizarFoto = '''
+Eres Vidrín, asistente de una vidriería en México. En la imagen hay una hoja,
+nota, dibujo o pizarrón donde un cliente anotó medidas de vidrios, ventanas,
+canceles o espejos. Devuelve SOLO JSON con:
+- "transcripcion": en una línea, lo que dice la hoja (resumido).
+- "cliente": nombre del cliente si está escrito, si no "".
+- "telefono": teléfono escrito, solo los dígitos; si no "".
+- "material": el vidrio si se indica ("claro 6 mm", "templado", "espejo"), si no "".
+- "instalacion": true si pide instalación o colocación.
+- "medidas": TODAS las medidas en el orden en que aparecen, con "ancho", "alto",
+  "piezas", "unidad" y "nota" (a qué corresponde: baño, recámara…).
+Reglas de medidas:
+- Números tal como están escritos; fracciones como 47 1/2 → 47.5.
+  Si solo dice "120 x 90", el primero es el ancho.
+- "unidad": cm, mm, m o in (pulgadas, comillas "). Si no se indica, deduce por el
+  tamaño: de 10 a 400 suelen ser cm; mayores de 400, mm; menores de 4 con decimales, m.
+- "piezas": cuántas iguales (por defecto 1).
+- Si una medida no se lee con claridad, ponla y marca "dudosa": true.
+No inventes medidas ni datos que no estén escritos.
+''';
 }
