@@ -164,15 +164,15 @@ class AsistenteVidrio {
           alternativa: 'Templado extra claro (sin tono verde) para un acabado premium.',
           advertencias: const [_templadoObligatorio],
         ),
-      Prioridad.economico => Recomendacion(
+      Prioridad.economico => const Recomendacion(
           vidrio: 'Templado claro',
           grosorMm: '6',
           acabado: 'Canto pulido, cancel corredizo de aluminio',
-          razones: const [
+          razones: [
             'Es la opción más común y económica para cancel de baño.',
             'El cancel corredizo usa menos herrajes que el abatible.',
           ],
-          advertencias: const [_templadoObligatorio],
+          advertencias: [_templadoObligatorio],
         ),
       _ => Recomendacion(
           vidrio: 'Templado claro',
@@ -245,16 +245,16 @@ class AsistenteVidrio {
           ],
           alternativa: 'Vidrio claro con película esmerilada: se puede quitar después.',
         ),
-      Prioridad.sol => Recomendacion(
+      Prioridad.sol => const Recomendacion(
           vidrio: 'Reflecta (filtrasol) bronce o humo',
           grosorMm: '6',
           acabado: 'Sin acabado de canto',
-          razones: const [
+          razones: [
             'Refleja parte del sol y reduce el calor dentro de la casa.',
             'De día da privacidad desde afuera.',
           ],
           alternativa: 'Vidrio claro con película de control solar.',
-          advertencias: const [
+          advertencias: [
             'De noche, con la luz encendida adentro, sí se ve desde afuera.',
           ],
         ),
@@ -268,11 +268,11 @@ class AsistenteVidrio {
             ...seguridadExtra,
           ],
         ),
-      Prioridad.estetica => Recomendacion(
+      Prioridad.estetica => const Recomendacion(
           vidrio: 'Claro',
           grosorMm: '6',
           acabado: 'Sin acabado de canto, perfil de aluminio negro o natural',
-          razones: const [
+          razones: [
             'Máxima transparencia y luz natural.',
             '6 mm se siente firme y aísla mejor el ruido que 4 mm.',
           ],

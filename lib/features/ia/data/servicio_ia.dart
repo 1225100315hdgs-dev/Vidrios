@@ -120,7 +120,7 @@ class ServicioIA {
             thinkingConfig: pensamiento(m, leer: true),
           ),
         ).generateContent([
-          Content.multi([TextPart(PromptsIA.leerHoja), InlineDataPart('image/jpeg', jpg)]),
+          Content.multi([const TextPart(PromptsIA.leerHoja), InlineDataPart('image/jpeg', jpg)]),
         ]));
     return RespuestasIA.medidas(respuesta.text ?? '');
   }
@@ -155,7 +155,7 @@ class ServicioIA {
             thinkingConfig: pensamiento(m, leer: true),
           ),
         ).generateContent([
-          Content.multi([TextPart(PromptsVoz.cotizar), InlineDataPart('audio/aac', aac)]),
+          Content.multi([const TextPart(PromptsVoz.cotizar), InlineDataPart('audio/aac', aac)]),
         ]));
     return CotizacionVoz.desdeRespuesta(respuesta.text ?? '');
   }
@@ -192,7 +192,7 @@ class ServicioIA {
             thinkingConfig: pensamiento(m, leer: true),
           ),
         ).generateContent([
-          Content.multi([TextPart(PromptsVoz.cotizarFoto), InlineDataPart('image/jpeg', jpg)]),
+          Content.multi([const TextPart(PromptsVoz.cotizarFoto), InlineDataPart('image/jpeg', jpg)]),
         ]));
     return CotizacionVoz.desdeRespuesta(respuesta.text ?? '');
   }

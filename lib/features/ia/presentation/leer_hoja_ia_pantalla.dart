@@ -3,12 +3,16 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../presupuestos/presentation/casa_cotizacion.dart';
+import '../../presupuestos/domain/presupuesto.dart';
+import '../../../core/widgets/fachada.dart';
+import '../../../core/widgets/botones.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/fondo_app.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../herramientas/presentation/foto_herramienta.dart';
 import '../data/servicio_ia.dart';
@@ -16,7 +20,6 @@ import '../domain/ia.dart';
 import '../domain/voz.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import 'vidrin_avatar.dart';
-import '../../../core/widgets/moderno.dart';
 
 /// Leer la hoja de medidas con IA: el cliente trae sus medidas en papel, se
 /// toma la foto y la IA las pasa a una lista que se revisa y se convierte en
@@ -81,33 +84,35 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Medida ${i + 1} (cm)'),
-        content: Row(children: [
-          Expanded(
-            child: TextField(
-              controller: ancho,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Ancho'),
+        content: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: ancho,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Ancho'),
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: alto,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Alto'),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: alto,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Alto'),
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 64,
-            child: TextField(
-              controller: piezas,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Pzas'),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 64,
+              child: TextField(
+                controller: piezas,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Pzas'),
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           FilledButton(
@@ -116,10 +121,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
               final h = double.tryParse(alto.text.replaceAll(',', '.'));
               final p = int.tryParse(piezas.text) ?? 1;
               if (a == null || h == null || a <= 0 || h <= 0) return;
-              Navigator.pop(
-                ctx,
-                MedidaLeida(ancho: a, alto: h, piezas: p < 1 ? 1 : p, nota: m.nota),
-              );
+              Navigator.pop(ctx, MedidaLeida(ancho: a, alto: h, piezas: p < 1 ? 1 : p, nota: m.nota));
             },
             child: const Text('Listo'),
           ),
@@ -134,142 +136,138 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     final medidas = _medidas;
     final dudosas = medidas?.where((m) => m.dudosa).length ?? 0;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       appBar: AppBar(title: const Text('Leer hoja con IA')),
-      body: FondoCristal(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
-              child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
-                EncabezadoHero(
-                  icono: Icons.document_scanner_rounded,
-                  titulo: 'Leer hoja con IA',
-                  subtitulo: 'Toma foto a la hoja de medidas y Vidrín arma la lista para cotizar.',
-                ),
-                const SizedBox(height: 16),
-                if (_foto == null)
-                  GlassCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(children: [
-                      const VidrinAvatar(tamano: 72),
-                      const SizedBox(height: 10),
-                      Text('Toma foto a la hoja del cliente', style: t.titleLarge, textAlign: TextAlign.center),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Vidrín lee las medidas (cm, mm, metros o pulgadas, con fracciones), '
-                        'las pasa a centímetros y te deja revisarlas antes de cotizar.',
-                        textAlign: TextAlign.center,
-                        style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 16),
-                      BotonesFoto(alElegir: _elegir),
-                    ]),
-                  )
-                else ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 260),
-                      child: Image.memory(_foto!.bytes, fit: BoxFit.contain, gaplessPlayback: true),
-                    ),
+      body: FondoApp(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: ListView(
+              padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
+              children: [
+                if (_foto == null) ...[
+                  const _HojaEjemplo(),
+                  const SizedBox(height: 24),
+                  Text('Toma foto a la hoja del cliente', style: t.displaySmall),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Vidrín lee las medidas (cm, mm, metros o pulgadas, con fracciones), '
+                    'las pasa a centímetros y te deja revisarlas antes de cotizar.',
+                    style: t.bodyLarge,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 20),
+                  BotonesFoto(alElegir: _elegir),
+                ] else ...[
+                  Container(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: c.onSurface, width: 4),
+                    ),
+                    child: Image.memory(_foto!.bytes, fit: BoxFit.contain, gaplessPlayback: true),
+                  ),
+                  const SizedBox(height: 18),
                   if (_leyendo)
-                    GlassCard(
-                      child: Row(children: [
-                        const VidrinAvatar(tamano: 44, estado: EstadoVidrin.pensando),
-                        const SizedBox(width: 14),
-                        Expanded(child: Text('Vidrín está leyendo las medidas…', style: t.bodyLarge)),
-                      ]),
+                    Row(
+                      children: [
+                        const VidrinAvatar(tamano: 64, estado: EstadoVidrin.pensando),
+                        const SizedBox(width: 18),
+                        Expanded(child: Text('Vidrín está leyendo las medidas', style: t.headlineSmall)),
+                      ],
                     ),
                   if (_error != null && !_leyendo)
-                    GlassCard(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text(_error!, style: TextStyle(color: k.peligro.contenido)),
-                        const SizedBox(height: 8),
-                        Row(children: [
-                          TextButton.icon(
-                            onPressed: _leer,
-                            icon: const Icon(Icons.refresh_rounded),
-                            label: const Text('Reintentar'),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => setState(() => _foto = null),
-                            icon: const Icon(Icons.add_a_photo_rounded),
-                            label: const Text('Otra foto'),
-                          ),
-                        ]),
-                      ]),
+                    Nota(
+                      _error!,
+                      tono: k.peligro,
+                      icono: Icons.error_rounded,
+                      accion: Wrap(
+                        spacing: 8,
+                        children: [
+                          FilledButton(onPressed: _leer, child: const Text('Reintentar')),
+                          TextButton(onPressed: () => setState(() => _foto = null), child: const Text('Otra foto')),
+                        ],
+                      ),
                     ),
                   if (medidas != null && medidas.isNotEmpty && !_leyendo) ...[
-                    GlassCard(
+                    Column(
                       key: const Key('ia_medidas'),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('${medidas.length} medida(s) en cm', style: t.titleMedium),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          medidas.length == 1 ? '1 medida en cm' : '${medidas.length} medidas en cm',
+                          style: t.headlineLarge,
+                        ),
                         if (_datos.cliente.isNotEmpty || _datos.telefono.isNotEmpty || _datos.material.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Wrap(spacing: 6, runSpacing: 6, children: [
-                              if (_datos.cliente.isNotEmpty)
-                                Chip(avatar: const Icon(Icons.person_rounded, size: 16), label: Text(_datos.cliente)),
-                              if (_datos.telefono.isNotEmpty)
-                                Chip(avatar: const Icon(Icons.phone_rounded, size: 16), label: Text(_datos.telefono)),
-                              if (_datos.material.isNotEmpty)
-                                Chip(avatar: const Icon(Icons.window_rounded, size: 16), label: Text(_datos.material)),
-                            ]),
-                          ),
-                        if (dudosas > 0)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
-                              'Revisa las marcadas: Vidrín no estaba seguro de leerlas bien.',
-                              style: t.bodySmall?.copyWith(color: k.advertencia.contenido),
+                              [
+                                if (_datos.cliente.isNotEmpty) _datos.cliente,
+                                if (_datos.telefono.isNotEmpty) _datos.telefono,
+                                if (_datos.material.isNotEmpty) _datos.material,
+                              ].join(', '),
+                              style: t.titleSmall,
                             ),
                           ),
-                        const SizedBox(height: 6),
-                        for (var i = 0; i < medidas.length; i++)
+                        if (dudosas > 0)
+                          Nota(
+                            'Revisa las marcadas: Vidrín no estaba seguro de leerlas bien.',
+                            tono: k.advertencia,
+                            icono: Icons.priority_high_rounded,
+                            margen: const EdgeInsets.only(top: 12),
+                          ),
+                        const SizedBox(height: 8),
+                        for (final (i, m) in medidas.indexed)
                           ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: CircleAvatar(
-                              backgroundColor: medidas[i].dudosa ? k.advertencia.fondo : c.primaryContainer,
-                              child: medidas[i].dudosa
-                                  ? Icon(Icons.priority_high_rounded, color: k.advertencia.contenido)
-                                  : Text('${i + 1}'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: MuroPieza(
+                              ancho: 62,
+                              alto: 62,
+                              radio: 16,
+                              pintura: m.dudosa ? Pintura.cempasuchil : Pintura.para(_datos.cliente),
+                              estado: m.dudosa ? LuzVentana.trazo : LuzVentana.apagada,
+                              vanos: [CasaCotizacion.vano(m.anchoCm, m.altoCm, TipoTrabajo.ventanas, nombre: m.nota)],
                             ),
                             title: Text(
-                                '${medidas[i].textoCm} cm'
-                                '${medidas[i].piezas > 1 ? '  ·  ${medidas[i].piezas} pzas' : ''}'),
-                            subtitle: Text([
-                              if (medidas[i].unidad != 'cm') 'Escrito en ${medidas[i].unidad}',
-                              if (medidas[i].nota.isNotEmpty) medidas[i].nota,
-                            ].join(' · ')),
+                              '${m.textoCm} cm${m.piezas > 1 ? ', ${m.piezas} pzas' : ''}',
+                              style: t.titleMedium,
+                            ),
+                            subtitle: Text(
+                              [
+                                if (m.dudosa) 'Revísala',
+                                if (m.unidad != 'cm') 'Escrito en ${m.unidad}',
+                                if (m.nota.isNotEmpty) m.nota,
+                              ].join(', '),
+                            ),
                             onTap: () => _editar(i),
                             trailing: IconButton(
                               tooltip: 'Quitar',
-                              icon: const Icon(Icons.delete_outline_rounded),
+                              icon: const Icon(Icons.delete_rounded),
                               onPressed: () => setState(() => medidas.removeAt(i)),
                             ),
                           ),
-                        TextButton.icon(
-                          onPressed: () {
-                            setState(() => medidas.add(const MedidaLeida(ancho: 100, alto: 100, dudosa: true)));
-                            _editar(medidas.length - 1);
-                          },
-                          icon: const Icon(Icons.add_rounded),
-                          label: const Text('Agregar medida'),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () {
+                              setState(() => medidas.add(const MedidaLeida(ancho: 100, alto: 100, dudosa: true)));
+                              _editar(medidas.length - 1);
+                            },
+                            icon: const Icon(Icons.add_rounded),
+                            label: const Text('Agregar medida'),
+                          ),
                         ),
-                      ]),
+                      ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     PrimaryButton(
                       key: const Key('ia_cotizar'),
-                      texto: 'Armar la cotización (${medidas.length} medida(s))',
+                      texto: 'Armar la cotización',
                       icono: Icons.auto_awesome_rounded,
                       onPressed: medidas.isEmpty
                           ? null
@@ -280,36 +278,105 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
                                   .where((m) => m.esVidrio)
                                   .toList();
                               final material = CotizacionVoz.buscarMaterial(_datos.material, vidrios);
-                              context.push(Rutas.presupuestoDictado(
-                                medidas: medidas.map((m) => m.parametro).join(','),
-                                nombre: _datos.cliente,
-                                telefono: _datos.telefono,
-                                material: material?.id,
-                              ));
+                              context.push(
+                                Rutas.presupuestoDictado(
+                                  medidas: medidas.map((m) => m.parametro).join(','),
+                                  nombre: _datos.cliente,
+                                  telefono: _datos.telefono,
+                                  material: material?.id,
+                                ),
+                              );
                             },
                     ),
-                    const SizedBox(height: 6),
-                    TextButton.icon(
+                    const SizedBox(height: 10),
+                    SecondaryButton(
                       onPressed: () => setState(() {
                         _foto = null;
                         _medidas = null;
                         _datos = const CotizacionVoz();
                       }),
-                      icon: const Icon(Icons.add_a_photo_rounded),
-                      label: const Text('Leer otra hoja'),
+                      icono: Icons.add_a_photo_rounded,
+                      texto: 'Leer otra hoja',
                     ),
                   ],
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 Text(
                   'La foto se envía a Gemini (Google) solo para leerla; no se guarda. '
                   'Revisa siempre las medidas antes de cortar.',
-                  textAlign: TextAlign.center,
                   style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
                 ),
-              ]),
+              ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// De la hoja a la fachada: a la izquierda las medidas escritas a mano y a la
+/// derecha las ventanas ya dibujadas a escala.
+class _HojaEjemplo extends StatelessWidget {
+  const _HojaEjemplo();
+
+  @override
+  Widget build(BuildContext context) {
+    final b = Theme.of(context).brightness;
+    final t = Theme.of(context).textTheme;
+    const pintura = Pintura.jacaranda;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(34),
+      child: SizedBox(
+        height: 236,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ColoredBox(
+                color: pintura.muro(b),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 24, 22, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        width: 116,
+                        color: AppPalette.cal,
+                        padding: const EdgeInsets.fromLTRB(14, 14, 8, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final x in const ['1.20 × 1.50', '1.20 × 1.50', '90 × 60', '1.80 × 1.10'])
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 9),
+                                child: Text(x, style: t.titleMedium?.copyWith(color: AppPalette.tinta)),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Ventanas(
+                          vanos: const [
+                            Vano(120, 150, hojas: 2),
+                            Vano(120, 150, hojas: 2),
+                            Vano(90, 60),
+                            Vano(180, 110, hojas: 2),
+                          ],
+                          estado: LuzVentana.apagada,
+                          marco: pintura.tinta(b),
+                          separacion: 7,
+                          grosor: 4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: 26, child: ColoredBox(color: pintura.zoclo(b))),
+          ],
         ),
       ),
     );

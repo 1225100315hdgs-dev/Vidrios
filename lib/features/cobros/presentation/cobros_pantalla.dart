@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errores/fallo.dart';
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/fondo_app.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../pagos/presentation/cobro_widgets.dart';
@@ -73,7 +73,7 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     final negocio = ref.watch(configuracionActualProvider).nombre;
     final datos = _datos;
     final ejemplo = datos.mensajeAnticipo(
@@ -93,9 +93,8 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
     );
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       appBar: AppBar(title: const Text('Cobros y anticipos')),
-      body: FondoCristal(
+      body: FondoApp(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -104,38 +103,31 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
                 key: _form,
                 onChanged: () => setState(() {}),
                 child: ListView(
-                  padding: Espacios.lista(context, const EdgeInsets.all(16)),
+                  padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
                   children: [
                     const TarjetaResumenCobros(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 30),
                     const PagosPorRevisar(),
 
                     // ---------------------------- Anticipo ----------------------------
-                    _Titulo('Anticipo', icono: Icons.percent_rounded),
-                    GlassCard(
+                    Seccion(
+                      titulo: 'Anticipo',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text(
-                                '${_pct.round()}',
-                                key: const Key('cobro_porcentaje'),
-                                style: t.displayMedium?.copyWith(fontWeight: FontWeight.w800, color: c.primary),
-                              ),
+                              Text('${_pct.round()}', key: const Key('cobro_porcentaje'), style: t.displayLarge),
                               Padding(
-                                padding: const EdgeInsets.only(bottom: 10, left: 2),
-                                child: Text('%', style: t.headlineSmall?.copyWith(color: c.primary)),
+                                padding: const EdgeInsets.only(bottom: 12, left: 4),
+                                child: Text('%', style: t.headlineLarge),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: Text(
-                                    'del total se pide para empezar el trabajo',
-                                    style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
-                                  ),
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child: Text('del total se pide para empezar el trabajo', style: t.titleSmall),
                                 ),
                               ),
                             ],
@@ -171,116 +163,109 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 34),
 
                     // ------------------------- Formas de pago -------------------------
-                    _Titulo('Formas de pago', icono: Icons.wallet_rounded),
+                    const TituloSeccion('Formas de pago'),
+                    const SizedBox(height: 6),
                     Text(
                       'Sin comisiones de pasarela: crea gratis una liga de pago en tu app de cobro '
                       '(Mercado Pago, Clip u otra) o usa tu CLABE. Tus clientes con cuenta las ven en la app.',
-                      style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 10),
-                    GlassCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              const IconoTintado(Icons.credit_card_rounded, color: Color(0xFF6366F1)),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Tarjeta', style: t.titleMedium),
-                                    Text(
-                                      'Con tu liga de pago',
-                                      style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              estado(ligaLista),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            key: const Key('cobro_liga'),
-                            controller: _liga,
-                            keyboardType: TextInputType.url,
-                            decoration: const InputDecoration(
-                              labelText: 'Liga de pago (opcional)',
-                              hintText: 'https://…',
-                              prefixIcon: Icon(Icons.link_rounded),
-                            ),
-                            validator: (v) =>
-                                DatosCobro.ligaValida(v ?? '') ? null : 'Pega una dirección que empiece con https://',
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    GlassCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              const IconoTintado(Icons.account_balance_rounded, color: Color(0xFF0EA5E9)),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Transferencia', style: t.titleMedium),
-                                    Text('SPEI a tu cuenta', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-                                  ],
-                                ),
-                              ),
-                              estado(clabeLista),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          TarjetaClabe(clabe: datos.clabe, banco: datos.banco, titular: datos.titular),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _banco,
-                            decoration: const InputDecoration(
-                              labelText: 'Banco (opcional)',
-                              prefixIcon: Icon(Icons.account_balance_outlined),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _titular,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              labelText: 'A nombre de (opcional)',
-                              prefixIcon: Icon(Icons.person_outline_rounded),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            key: const Key('cobro_clabe'),
-                            controller: _clabe,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: 'CLABE (18 dígitos, opcional)',
-                              prefixIcon: const Icon(Icons.pin_outlined),
-                              counterText: '${datos.clabe.length}/18',
-                            ),
-                            validator: (v) => DatosCobro.clabeValida(v ?? '') ? null : 'La CLABE tiene 18 dígitos',
-                          ),
-                        ],
-                      ),
+                      style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
                     ),
                     const SizedBox(height: 20),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const IconoAzulejo(Icons.credit_card_rounded, pintura: Pintura.jacaranda),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Tarjeta', style: t.titleMedium),
+                                  Text('Con tu liga de pago', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+                                ],
+                              ),
+                            ),
+                            estado(ligaLista),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          key: const Key('cobro_liga'),
+                          controller: _liga,
+                          keyboardType: TextInputType.url,
+                          decoration: const InputDecoration(
+                            labelText: 'Liga de pago (opcional)',
+                            hintText: 'https://…',
+                            prefixIcon: Icon(Icons.link_rounded),
+                          ),
+                          validator: (v) =>
+                              DatosCobro.ligaValida(v ?? '') ? null : 'Pega una dirección que empiece con https://',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const IconoAzulejo(Icons.account_balance_rounded, pintura: Pintura.nopal),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Transferencia', style: t.titleMedium),
+                                  Text('SPEI a tu cuenta', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+                                ],
+                              ),
+                            ),
+                            estado(clabeLista),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        TarjetaClabe(clabe: datos.clabe, banco: datos.banco, titular: datos.titular),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _banco,
+                          decoration: const InputDecoration(
+                            labelText: 'Banco (opcional)',
+                            prefixIcon: Icon(Icons.account_balance_rounded),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _titular,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'A nombre de (opcional)',
+                            prefixIcon: Icon(Icons.person_rounded),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          key: const Key('cobro_clabe'),
+                          controller: _clabe,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: 'CLABE (18 dígitos, opcional)',
+                            prefixIcon: const Icon(Icons.pin_rounded),
+                            counterText: '${datos.clabe.length}/18',
+                          ),
+                          validator: (v) => DatosCobro.clabeValida(v ?? '') ? null : 'La CLABE tiene 18 dígitos',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 34),
 
                     // ---------------------------- Mensaje -----------------------------
-                    _Titulo('Así le llega a tu cliente', icono: Icons.chat_rounded),
-                    GlassCard(child: BurbujaWhatsApp(ejemplo)),
-                    const SizedBox(height: 20),
+                    Seccion(titulo: 'Así le llega a tu cliente', child: BurbujaWhatsApp(ejemplo)),
+                    const SizedBox(height: 28),
                     PrimaryButton(
                       key: const Key('cobro_guardar'),
                       texto: 'Guardar',
@@ -299,29 +284,8 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
   }
 }
 
-class _Titulo extends StatelessWidget {
-  const _Titulo(this.texto, {required this.icono});
-  final String texto;
-  final IconData icono;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-      child: Row(
-        children: [
-          Icon(icono, size: 18, color: c.primary),
-          const SizedBox(width: 6),
-          Text(texto, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Barra en dos colores: anticipo y lo que se paga al final.
+/// Dos paredes del ancho de cada parte: anticipo (con luz) y lo que se paga
+/// al final.
 class _BarraDividida extends StatelessWidget {
   const _BarraDividida({required this.anticipoCentavos, required this.totalCentavos});
   final int anticipoCentavos;
@@ -330,47 +294,47 @@ class _BarraDividida extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final k = FachadaTheme.of(context);
     final t = Theme.of(context).textTheme;
     final resto = (totalCentavos - anticipoCentavos).clamp(0, totalCentavos);
     final fraccion = totalCentavos == 0 ? 0.0 : (anticipoCentavos / totalCentavos).clamp(0.0, 1.0);
-    Widget leyenda(Color color, String titulo, int monto) => Row(
-      mainAxisSize: MainAxisSize.min,
+    Widget dato(String titulo, int monto, CrossAxisAlignment lado) => Column(
+      crossAxisAlignment: lado,
       children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text('$titulo ', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-        Text(Dinero.formatear(monto), style: t.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+        Text(titulo, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+        Text(Dinero.formatear(monto), style: t.titleMedium),
       ],
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
           child: SizedBox(
-            height: 14,
+            height: 34,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: fraccion),
               duration: const Duration(milliseconds: 300),
-              builder: (_, v, _) => LinearProgressIndicator(
-                value: v,
-                color: c.primary,
-                backgroundColor: c.tertiary.withValues(alpha: 0.35),
+              builder: (_, v, _) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(color: c.surfaceContainerHigh),
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: v,
+                    child: ColoredBox(color: k.luz),
+                  ),
+                ],
               ),
             ),
           ),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 16,
-          runSpacing: 4,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            leyenda(c.primary, 'Anticipo', anticipoCentavos),
-            if (resto > 0) leyenda(c.tertiary.withValues(alpha: 0.6), 'Al entregar', resto),
+            dato('Anticipo', anticipoCentavos, CrossAxisAlignment.start),
+            if (resto > 0) dato('Al entregar', resto, CrossAxisAlignment.end),
           ],
         ),
       ],

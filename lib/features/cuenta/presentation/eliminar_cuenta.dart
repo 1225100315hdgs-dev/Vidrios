@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/botones.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/csv.dart';
@@ -27,38 +28,39 @@ Future<void> iniciarEliminacionCuenta(BuildContext context, WidgetRef ref) async
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(esAdmin
-              ? 'Eres el administrador: se borrará TODO el negocio (clientes, '
-                  'catálogo, presupuestos, ventas y usuarios). Esta acción no '
-                  'se puede deshacer.'
-              : 'Saldrás de tu vidriería y se borrará tu cuenta. Los '
-                  'presupuestos que hiciste se quedan en el negocio.'),
+          Text(
+            esAdmin
+                ? 'Eres el administrador: se borrará TODO el negocio (clientes, '
+                      'catálogo, presupuestos, ventas y usuarios). Esta acción no '
+                      'se puede deshacer.'
+                : 'Saldrás de tu vidriería y se borrará tu cuenta. Los '
+                      'presupuestos que hiciste se quedan en el negocio.',
+          ),
           if (esAdmin) ...[
             const SizedBox(height: 12),
             const Text('Antes, exporta tus datos:'),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
+            SecondaryButton(
               onPressed: () => exportarClientesCsv(ctx, ref),
-              icon: const Icon(Icons.download_outlined),
-              label: const Text('Exportar clientes (CSV)'),
+              icono: Icons.download_rounded,
+              texto: 'Exportar clientes (CSV)',
             ),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
+            SecondaryButton(
               onPressed: () => exportarPresupuestosCsv(ctx, ref),
-              icon: const Icon(Icons.download_outlined),
-              label: const Text('Exportar presupuestos (CSV)'),
+              icono: Icons.download_rounded,
+              texto: 'Exportar presupuestos (CSV)',
             ),
           ],
         ],
       ),
       actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
         FilledButton(
           style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError),
+            backgroundColor: Theme.of(ctx).colorScheme.error,
+            foregroundColor: Theme.of(ctx).colorScheme.onError,
+          ),
           onPressed: () => Navigator.pop(ctx, true),
           child: const Text('Continuar'),
         ),
@@ -70,7 +72,7 @@ Future<void> iniciarEliminacionCuenta(BuildContext context, WidgetRef ref) async
   final contrasena = await _pedirContrasena(context);
   if (contrasena == null || !context.mounted) return;
 
-  final progreso = ValueNotifier<String>('Verificando…');
+  final progreso = ValueNotifier<String>('Verificando');
   showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -79,22 +81,21 @@ Future<void> iniciarEliminacionCuenta(BuildContext context, WidgetRef ref) async
       child: AlertDialog(
         content: ValueListenableBuilder<String>(
           valueListenable: progreso,
-          builder: (_, paso, _) => Row(children: [
-            const SizedBox(
-                width: 24, height: 24, child: CircularProgressIndicator()),
-            const SizedBox(width: 16),
-            Expanded(child: Text(paso)),
-          ]),
+          builder: (_, paso, _) => Row(
+            children: [
+              const SizedBox(width: 24, height: 24, child: CircularProgressIndicator()),
+              const SizedBox(width: 16),
+              Expanded(child: Text(paso)),
+            ],
+          ),
         ),
       ),
     ),
   );
   try {
-    await ref.read(authRepositorioProvider).eliminarCuenta(
-          contrasena: contrasena,
-          sesion: sesion,
-          alAvanzar: (p) => progreso.value = p,
-        );
+    await ref
+        .read(authRepositorioProvider)
+        .eliminarCuenta(contrasena: contrasena, sesion: sesion, alAvanzar: (p) => progreso.value = p);
     // La sesión termina sola; el router regresa al login.
   } catch (e) {
     if (context.mounted) {
@@ -104,11 +105,7 @@ Future<void> iniciarEliminacionCuenta(BuildContext context, WidgetRef ref) async
         builder: (ctx) => AlertDialog(
           title: const Text('No se pudo eliminar la cuenta'),
           content: Text(Fallo.mensajeDe(e)),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Entendido')),
-          ],
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Entendido'))],
         ),
       );
     }
@@ -130,11 +127,9 @@ Future<String?> _pedirContrasena(BuildContext context) {
         decoration: const InputDecoration(labelText: 'Contraseña'),
       ),
       actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
         FilledButton(
-          onPressed: () =>
-              Navigator.pop(ctx, ctrl.text.isEmpty ? null : ctrl.text),
+          onPressed: () => Navigator.pop(ctx, ctrl.text.isEmpty ? null : ctrl.text),
           child: const Text('Eliminar definitivamente'),
         ),
       ],
@@ -142,18 +137,14 @@ Future<String?> _pedirContrasena(BuildContext context) {
   );
 }
 
-Future<void> _compartirCsv(String nombre, List<String> enc, List<List<Object?>> filas) =>
-    SharePlus.instance.share(ShareParams(
-      files: [
-        XFile.fromData(Csv.bytes(enc, filas), name: nombre, mimeType: 'text/csv'),
-      ],
-    ));
+Future<void> _compartirCsv(String nombre, List<String> enc, List<List<Object?>> filas) => SharePlus.instance.share(
+  ShareParams(
+    files: [XFile.fromData(Csv.bytes(enc, filas), name: nombre, mimeType: 'text/csv')],
+  ),
+);
 
 Future<void> exportarClientesCsv(BuildContext context, WidgetRef ref) async {
-  final lista = await ref
-      .read(clientesRepositorioProvider)
-      .clientes(incluirArchivados: true)
-      .first;
+  final lista = await ref.read(clientesRepositorioProvider).clientes(incluirArchivados: true).first;
   await _compartirCsv(
     'clientes.csv',
     ['Nombre', 'Teléfono', 'Correo', 'Dirección', 'RFC', 'Notas', 'Archivado', 'Registro'],

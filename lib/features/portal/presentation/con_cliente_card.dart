@@ -7,11 +7,10 @@ import '../../../core/widgets/diseno.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/utilidades/contacto.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/glass_card.dart';
 import '../../cobros/data/datos_cobro_provider.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../firma/data/firma_repositorio.dart';
@@ -42,7 +41,9 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
     try {
       final config = ref.read(configuracionActualProvider);
       final cobro = ref.read(datosCobroProvider);
-      final url = await ref.read(portalRepositorioProvider).publicar(
+      final url = await ref
+          .read(portalRepositorioProvider)
+          .publicar(
             p: p,
             negocioNombre: config.nombre,
             negocioTelefono: config.telefono,
@@ -51,9 +52,10 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
           );
       if (!mounted) return;
       if (enviar && p.clienteTelefono.length >= 10) {
-        await Contacto.whatsApp(p.clienteTelefono,
-            mensaje: Portal.mensaje(
-                cliente: p.clienteNombre, folio: p.folio, url: url, negocio: config.nombre));
+        await Contacto.whatsApp(
+          p.clienteTelefono,
+          mensaje: Portal.mensaje(cliente: p.clienteNombre, folio: p.folio, url: url, negocio: config.nombre),
+        );
       } else {
         await Clipboard.setData(ClipboardData(text: url));
         if (mounted) Avisos.snack(context, 'Enlace copiado y actualizado.');
@@ -81,13 +83,15 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
       context.push(Rutas.cobros);
       return;
     }
-    Contacto.whatsApp(p.clienteTelefono,
-        mensaje: cobro.mensajeAnticipo(
-          cliente: p.clienteNombre,
-          folio: p.folio,
-          totalCentavos: p.totalCentavos,
-          negocio: ref.read(configuracionActualProvider).nombre,
-        ));
+    Contacto.whatsApp(
+      p.clienteTelefono,
+      mensaje: cobro.mensajeAnticipo(
+        cliente: p.clienteNombre,
+        folio: p.folio,
+        totalCentavos: p.totalCentavos,
+        negocio: ref.read(configuracionActualProvider).nombre,
+      ),
+    );
   }
 
   @override
@@ -97,162 +101,182 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
     final esAdmin = ref.watch(sesionActualProvider).esAdmin;
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
-    final cerrada = p.estado == EstadoPresupuesto.borrador ||
+    final k = FachadaTheme.of(context);
+    final cerrada =
+        p.estado == EstadoPresupuesto.borrador ||
         p.estado == EstadoPresupuesto.cancelado ||
         p.estado == EstadoPresupuesto.rechazado;
     final respondio = enlace != null && enlace.respuesta != RespuestaCliente.pendiente;
 
-    return GlassCard(
+    return Seccion(
       key: const Key('con_cliente'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Con el cliente', style: t.titleMedium),
-        const SizedBox(height: 8),
-
-        // ---------------- Respuesta desde el enlace ----------------
-        if (respondio)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: (enlace.respuesta == RespuestaCliente.aceptada ? k.exito : k.peligro).fondo,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                  '${enlace.respuesta.etiqueta}'
-                  '${enlace.respondidoEn == null ? '' : ' el ${Fechas.conHora(enlace.respondidoEn!)}'}',
-                  style: t.titleSmall?.copyWith(
-                      color: (enlace.respuesta == RespuestaCliente.aceptada ? k.exito : k.peligro)
-                          .contenido),
-                ),
-                if (enlace.comentario.isNotEmpty) Text('"${enlace.comentario}"'),
-                if (enlace.respuesta == RespuestaCliente.aceptada &&
-                    p.estado.puedeCambiarA(EstadoPresupuesto.aceptado))
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _aprobarDesdeEnlace,
-                      icon: const Icon(Icons.thumb_up_alt_rounded),
-                      label: const Text('Marcar la cotización como aprobada'),
-                    ),
-                  ),
-              ]),
-            ),
-          ),
-        if (respondio) const SizedBox(height: 8),
-
-        // ---------------- Enlace web ----------------
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const IconoTintado(Icons.language_rounded),
-          title: const Text('Enlace para el cliente'),
-          subtitle: Text(enlace == null
-              ? 'Página web donde ve su cotización, la aprueba y sigue su trabajo'
-              : 'Ya compartido · se actualiza al reenviar'),
-        ),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          FilledButton.icon(
-            key: const Key('enlace_enviar'),
-            onPressed: cerrada || _publicando ? null : () => _enlace(enviar: true),
-            icon: _publicando
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.send_rounded),
-            label: Text(enlace == null ? 'Enviar enlace' : 'Reenviar enlace'),
-          ),
-          OutlinedButton.icon(
-            onPressed: cerrada || _publicando ? null : () => _enlace(enviar: false),
-            icon: const Icon(Icons.link_rounded),
-            label: const Text('Copiar'),
-          ),
-          if (enlace != null && esAdmin)
-            TextButton.icon(
-              onPressed: () async {
-                final ok = await Avisos.confirmar(context,
-                    titulo: 'Desactivar enlace',
-                    mensaje: 'El cliente ya no podrá abrir la página de esta cotización.',
-                    aceptar: 'Desactivar',
-                    destructivo: true);
-                if (!ok) return;
-                try {
-                  await ref.read(portalRepositorioProvider).eliminar(enlace);
-                } catch (e) {
-                  if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
-                }
-              },
-              icon: const Icon(Icons.link_off_rounded),
-              label: const Text('Desactivar'),
-            ),
-        ]),
-        if (cerrada)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text('Disponible cuando la cotización está pendiente, enviada o aprobada.',
-                style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-          ),
-        const Divider(height: 24),
-
-        // ---------------- Anticipo ----------------
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const IconoTintado(Icons.payments_rounded),
-          title: const Text('Pedir anticipo'),
-          subtitle: const Text('Por WhatsApp, con tu liga de pago o tu CLABE'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: p.clienteTelefono.length >= 10 && !cerrada ? _anticipo : null,
-        ),
-        const Divider(height: 16),
-
-        // ---------------- Firma ----------------
-        if (firma == null)
-          ListTile(
-            key: const Key('firma_pedir'),
-            contentPadding: EdgeInsets.zero,
-            leading: const IconoTintado(Icons.draw_rounded),
-            title: const Text('Firma de conformidad'),
-            subtitle: const Text('El cliente firma en tu teléfono; sale en el PDF'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => context.push(Rutas.firma(p.id)),
-          )
-        else ...[
-          Row(children: [
-            const Icon(Icons.verified_rounded),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('Firmó ${firma.nombre}'
-                  '${firma.fecha == null ? '' : ' · ${Fechas.corta(firma.fecha!)}'}'),
-            ),
-            if (esAdmin)
-              IconButton(
-                tooltip: 'Borrar firma',
-                onPressed: () async {
-                  final ok = await Avisos.confirmar(context,
-                      titulo: 'Borrar firma',
-                      mensaje: 'Podrás pedir que firme de nuevo.',
-                      aceptar: 'Borrar',
-                      destructivo: true);
-                  if (!ok) return;
-                  try {
-                    await ref.read(firmaRepositorioProvider).borrar(p.id);
-                  } catch (e) {
-                    if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
-                  }
-                },
-                icon: const Icon(Icons.delete_outline_rounded),
+      titulo: 'Con el cliente',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ---------------- Respuesta desde el enlace ----------------
+          if (respondio)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: (enlace.respuesta == RespuestaCliente.aceptada ? k.exito : k.peligro).fondo,
+                borderRadius: BorderRadius.circular(24),
               ),
-          ]),
-          const SizedBox(height: 6),
-          Container(
-            height: 90,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.outlineVariant),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${enlace.respuesta.etiqueta}'
+                      '${enlace.respondidoEn == null ? '' : ' el ${Fechas.conHora(enlace.respondidoEn!)}'}',
+                      style: t.titleSmall?.copyWith(
+                        color: (enlace.respuesta == RespuestaCliente.aceptada ? k.exito : k.peligro).contenido,
+                      ),
+                    ),
+                    if (enlace.comentario.isNotEmpty) Text('"${enlace.comentario}"'),
+                    if (enlace.respuesta == RespuestaCliente.aceptada &&
+                        p.estado.puedeCambiarA(EstadoPresupuesto.aceptado))
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _aprobarDesdeEnlace,
+                          icon: const Icon(Icons.thumb_up_alt_rounded),
+                          label: const Text('Marcar la cotización como aprobada'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
-            child: Image.memory(firma.png, fit: BoxFit.contain, gaplessPlayback: true),
+          if (respondio) const SizedBox(height: 8),
+
+          // ---------------- Enlace web ----------------
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const IconoAzulejo(Icons.language_rounded),
+            title: const Text('Enlace para el cliente'),
+            subtitle: Text(
+              enlace == null
+                  ? 'Página web donde ve su cotización, la aprueba y sigue su trabajo'
+                  : 'Ya compartido, se actualiza al reenviar',
+            ),
           ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                key: const Key('enlace_enviar'),
+                onPressed: cerrada || _publicando ? null : () => _enlace(enviar: true),
+                icon: _publicando
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.send_rounded),
+                label: Text(enlace == null ? 'Enviar enlace' : 'Reenviar enlace'),
+              ),
+              OutlinedButton.icon(
+                onPressed: cerrada || _publicando ? null : () => _enlace(enviar: false),
+                icon: const Icon(Icons.link_rounded),
+                label: const Text('Copiar'),
+              ),
+              if (enlace != null && esAdmin)
+                TextButton.icon(
+                  onPressed: () async {
+                    final ok = await Avisos.confirmar(
+                      context,
+                      titulo: 'Desactivar enlace',
+                      mensaje: 'El cliente ya no podrá abrir la página de esta cotización.',
+                      aceptar: 'Desactivar',
+                      destructivo: true,
+                    );
+                    if (!ok) return;
+                    try {
+                      await ref.read(portalRepositorioProvider).eliminar(enlace);
+                    } catch (e) {
+                      if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
+                    }
+                  },
+                  icon: const Icon(Icons.link_off_rounded),
+                  label: const Text('Desactivar'),
+                ),
+            ],
+          ),
+          if (cerrada)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Disponible cuando la cotización está pendiente, enviada o aprobada.',
+                style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+              ),
+            ),
+          const SizedBox(height: 8),
+
+          // ---------------- Anticipo ----------------
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const IconoAzulejo(Icons.payments_rounded),
+            title: const Text('Pedir anticipo'),
+            subtitle: const Text('Por WhatsApp, con tu liga de pago o tu CLABE'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: p.clienteTelefono.length >= 10 && !cerrada ? _anticipo : null,
+          ),
+
+          // ---------------- Firma ----------------
+          if (firma == null)
+            ListTile(
+              key: const Key('firma_pedir'),
+              contentPadding: EdgeInsets.zero,
+              leading: const IconoAzulejo(Icons.draw_rounded),
+              title: const Text('Firma de conformidad'),
+              subtitle: const Text('El cliente firma en tu teléfono; sale en el PDF'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.push(Rutas.firma(p.id)),
+            )
+          else ...[
+            Row(
+              children: [
+                const Icon(Icons.verified_rounded),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Firmó ${firma.nombre}'
+                    '${firma.fecha == null ? '' : ' el ${Fechas.corta(firma.fecha!)}'}',
+                  ),
+                ),
+                if (esAdmin)
+                  IconButton(
+                    tooltip: 'Borrar firma',
+                    onPressed: () async {
+                      final ok = await Avisos.confirmar(
+                        context,
+                        titulo: 'Borrar firma',
+                        mensaje: 'Podrás pedir que firme de nuevo.',
+                        aceptar: 'Borrar',
+                        destructivo: true,
+                      );
+                      if (!ok) return;
+                      try {
+                        await ref.read(firmaRepositorioProvider).borrar(p.id);
+                      } catch (e) {
+                        if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
+                      }
+                    },
+                    icon: const Icon(Icons.delete_rounded),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Container(
+              height: 90,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: c.outlineVariant, width: 2),
+              ),
+              child: Image.memory(firma.png, fit: BoxFit.contain, gaplessPlayback: true),
+            ),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }

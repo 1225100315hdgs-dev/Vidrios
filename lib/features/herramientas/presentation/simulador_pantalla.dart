@@ -5,12 +5,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../core/theme/cristal_theme.dart';
+import '../../catalogo/presentation/muestra_vidrio.dart';
+import '../../catalogo/domain/catalogo.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/moderno.dart';
-import '../../../core/widgets/prisma.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/fondo_app.dart';
+import '../../../core/widgets/bloque.dart';
 import '../../../core/widgets/primary_button.dart';
 import 'foto_herramienta.dart';
 
@@ -56,9 +56,7 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
 
   /// Esquinas del vidrio en proporción de la foto (0..1), en orden:
   /// arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda.
-  List<Offset> _esquinas = const [
-    Offset(0.2, 0.2), Offset(0.8, 0.2), Offset(0.8, 0.8), Offset(0.2, 0.8),
-  ];
+  List<Offset> _esquinas = const [Offset(0.2, 0.2), Offset(0.8, 0.2), Offset(0.8, 0.8), Offset(0.2, 0.8)];
   AcabadoSimulado _acabado = AcabadoSimulado.esmerilado;
   MarcoAluminio _marco = MarcoAluminio.natural;
   double _intensidad = 0.8;
@@ -70,9 +68,7 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
     if (!mounted || f == null) return;
     setState(() {
       _foto = f;
-      _esquinas = const [
-        Offset(0.2, 0.2), Offset(0.8, 0.2), Offset(0.8, 0.8), Offset(0.2, 0.8),
-      ];
+      _esquinas = const [Offset(0.2, 0.2), Offset(0.8, 0.2), Offset(0.8, 0.8), Offset(0.2, 0.8)];
     });
   }
 
@@ -87,14 +83,16 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
       final datos = await img.toByteData(format: ui.ImageByteFormat.png);
       img.dispose();
       if (datos == null) return;
-      await SharePlus.instance.share(ShareParams(
-        files: [
-          XFile.fromData(datos.buffer.asUint8List(),
-              name: 'simulacion_${_acabado.name}.png', mimeType: 'image/png'),
-        ],
-        text: 'Así se vería con vidrio ${_acabado.etiqueta.toLowerCase()}'
-            '${_marco.color == null ? '' : ' y aluminio ${_marco.etiqueta.toLowerCase()}'}.',
-      ));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(datos.buffer.asUint8List(), name: 'simulacion_${_acabado.name}.png', mimeType: 'image/png'),
+          ],
+          text:
+              'Así se vería con vidrio ${_acabado.etiqueta.toLowerCase()}'
+              '${_marco.color == null ? '' : ' y aluminio ${_marco.etiqueta.toLowerCase()}'}.',
+        ),
+      );
     } catch (_) {
       if (mounted) Avisos.snack(context, 'No se pudo generar la imagen.', error: true);
     } finally {
@@ -105,7 +103,6 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('Simulador visual'),
         actions: [
@@ -117,7 +114,7 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
             ),
         ],
       ),
-      body: FondoCristal(
+      body: FondoApp(
         child: SafeArea(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
@@ -130,33 +127,39 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
 
   Widget _inicio() {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
     return Center(
       key: const ValueKey('inicio'),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
-        child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(20), children: [
-          GlassCard(
-            padding: const EdgeInsets.all(20),
-            child: Column(children: [
-              const HaloPrisma(Icons.auto_awesome_rounded),
-              const SizedBox(height: 16),
-              Text('¿Cómo se vería?', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              const LineaPrisma(ancho: 32),
-              const SizedBox(height: 8),
-              Text(
-                'Toma una foto de la ventana, el cancel o el espacio del cliente, '
-                'marca las 4 esquinas del vidrio y prueba esmerilado, polarizado, '
-                'espejo, templado o reflecta, con el color de aluminio.',
-                textAlign: TextAlign.center,
-                style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          children: [
+            // La misma vista con y sin el acabado: lo que hace el simulador.
+            ClipRRect(
+              borderRadius: BorderRadius.circular(34),
+              child: const SizedBox(
+                height: 270,
+                child: Row(
+                  children: [
+                    Expanded(child: _Ejemplo('Claro')),
+                    Expanded(child: _Ejemplo('Esmerilado')),
+                  ],
+                ),
               ),
-              const SizedBox(height: 20),
-              BotonesFoto(alElegir: _elegir),
-            ]),
-          ),
-        ]),
+            ),
+            const SizedBox(height: 24),
+            Text('¿Cómo se vería?', style: t.displaySmall),
+            const SizedBox(height: 10),
+            Text(
+              'Toma una foto de la ventana, el cancel o el espacio del cliente, '
+              'marca las 4 esquinas del vidrio y prueba esmerilado, polarizado, '
+              'espejo, templado o reflecta, con el color de aluminio.',
+              style: t.bodyLarge,
+            ),
+            const SizedBox(height: 22),
+            BotonesFoto(alElegir: _elegir),
+          ],
+        ),
       ),
     );
   }
@@ -164,154 +167,197 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
   Widget _editor() {
     final foto = _foto!;
     final t = Theme.of(context).textTheme;
-    return Column(key: const ValueKey('editor'), children: [
-      Expanded(
-        child: LayoutBuilder(builder: (context, caja) {
-          var w = caja.maxWidth - 32;
-          var h = w / foto.proporcion;
-          if (h > caja.maxHeight - 16) {
-            h = caja.maxHeight - 16;
-            w = h * foto.proporcion;
-          }
-          final tam = Size(w, h);
-          final puntos = [for (final e in _esquinas) Offset(e.dx * w, e.dy * h)];
-          return Center(
-            child: GestureDetector(
-              // Mantener presionado fuera de las esquinas muestra la foto original.
-              onLongPressStart: (_) => setState(() => _comparando = true),
-              onLongPressEnd: (_) => setState(() => _comparando = false),
-              child: SizedBox(
-                width: w,
-                height: h,
-                child: Stack(clipBehavior: Clip.none, children: [
-                  RepaintBoundary(
-                    key: _captura,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: SizedBox.fromSize(
-                        size: tam,
-                        child: Stack(fit: StackFit.expand, children: [
-                          Image.memory(foto.bytes, fit: BoxFit.fill, gaplessPlayback: true),
-                          if (!_comparando) ...[
-                            ClipPath(
-                              clipper: _Cuadrilatero(puntos),
-                              child: _Efecto(
-                                acabado: _acabado,
-                                intensidad: _intensidad,
-                                foto: foto,
-                                puntos: puntos,
+    return Column(
+      key: const ValueKey('editor'),
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, caja) {
+              var w = caja.maxWidth - 32;
+              var h = w / foto.proporcion;
+              if (h > caja.maxHeight - 16) {
+                h = caja.maxHeight - 16;
+                w = h * foto.proporcion;
+              }
+              final tam = Size(w, h);
+              final puntos = [for (final e in _esquinas) Offset(e.dx * w, e.dy * h)];
+              return Center(
+                child: GestureDetector(
+                  // Mantener presionado fuera de las esquinas muestra la foto original.
+                  onLongPressStart: (_) => setState(() => _comparando = true),
+                  onLongPressEnd: (_) => setState(() => _comparando = false),
+                  child: SizedBox(
+                    width: w,
+                    height: h,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        RepaintBoundary(
+                          key: _captura,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(26),
+                            child: SizedBox.fromSize(
+                              size: tam,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Image.memory(foto.bytes, fit: BoxFit.fill, gaplessPlayback: true),
+                                  if (!_comparando) ...[
+                                    ClipPath(
+                                      clipper: _Cuadrilatero(puntos),
+                                      child: _Efecto(
+                                        acabado: _acabado,
+                                        intensidad: _intensidad,
+                                        foto: foto,
+                                        puntos: puntos,
+                                      ),
+                                    ),
+                                    if (_marco.color != null)
+                                      CustomPaint(
+                                        painter: _MarcoPainter(
+                                          puntos,
+                                          _marco.color!,
+                                          grosor: (w / 70).clamp(4.0, 12.0),
+                                        ),
+                                      ),
+                                  ],
+                                ],
                               ),
                             ),
-                            if (_marco.color != null)
-                              CustomPaint(
-                                painter: _MarcoPainter(puntos, _marco.color!,
-                                    grosor: (w / 70).clamp(4.0, 12.0)),
+                          ),
+                        ),
+                        if (!_compartiendo && !_comparando)
+                          for (var i = 0; i < 4; i++)
+                            Positioned(
+                              left: puntos[i].dx - 22,
+                              top: puntos[i].dy - 22,
+                              child: GestureDetector(
+                                key: Key('simulador_esquina_$i'),
+                                onPanUpdate: (d) => setState(() {
+                                  final n = List.of(_esquinas);
+                                  n[i] = Offset(
+                                    (n[i].dx + d.delta.dx / w).clamp(0.0, 1.0),
+                                    (n[i].dy + d.delta.dy / h).clamp(0.0, 1.0),
+                                  );
+                                  _esquinas = n;
+                                }),
+                                child: const _Manija(),
                               ),
-                          ],
-                        ]),
-                      ),
+                            ),
+                      ],
                     ),
                   ),
-                  if (!_compartiendo && !_comparando)
-                    for (var i = 0; i < 4; i++)
-                      Positioned(
-                        left: puntos[i].dx - 22,
-                        top: puntos[i].dy - 22,
-                        child: GestureDetector(
-                          key: Key('simulador_esquina_$i'),
-                          onPanUpdate: (d) => setState(() {
-                            final n = List.of(_esquinas);
-                            n[i] = Offset(
-                              (n[i].dx + d.delta.dx / w).clamp(0.0, 1.0),
-                              (n[i].dy + d.delta.dy / h).clamp(0.0, 1.0),
-                            );
-                            _esquinas = n;
-                          }),
-                          child: const _Manija(),
-                        ),
-                      ),
-                ]),
-              ),
-            ),
-          );
-        }),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-        child: Text(
-          _comparando
-              ? 'Foto original'
-              : 'Arrastra las esquinas al borde del vidrio. Mantén presionada la foto para comparar.',
-          textAlign: TextAlign.center,
-          style: t.bodySmall,
+                ),
+              );
+            },
+          ),
         ),
-      ),
-      _controles(),
-    ]);
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: Text(
+            _comparando
+                ? 'Foto original'
+                : 'Arrastra las esquinas al borde del vidrio. Mantén presionada la foto para comparar.',
+            textAlign: TextAlign.center,
+            style: t.bodySmall,
+          ),
+        ),
+        _controles(),
+      ],
+    );
   }
 
   Widget _controles() {
     final t = Theme.of(context).textTheme;
-    return GlassCard(
-      margen: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-      desenfocar: true,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SizedBox(
-          height: 40,
-          child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final a in AcabadoSimulado.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  key: Key('acabado_${a.name}'),
-                  avatar: Icon(a.icono, size: 18),
-                  label: Text(a.etiqueta),
-                  selected: _acabado == a,
-                  onSelected: (_) => setState(() => _acabado = a),
-                ),
-              ),
-          ]),
-        ),
-        Row(children: [
-          Text('Intensidad', style: t.labelLarge),
-          Expanded(
-            child: Slider(
-              value: _intensidad,
-              min: 0.2,
-              max: 1,
-              onChanged: (v) => setState(() => _intensidad = v),
+    return Bloque(
+      margen: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+      radio: 30,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 46,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final a in AcabadoSimulado.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      key: Key('acabado_${a.name}'),
+                      avatar: Icon(a.icono, size: 18),
+                      label: Text(a.etiqueta),
+                      selected: _acabado == a,
+                      onSelected: (_) => setState(() => _acabado = a),
+                    ),
+                  ),
+              ],
             ),
           ),
-        ]),
-        SizedBox(
-          height: 36,
-          child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final m in MarcoAluminio.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  avatar: m.color == null
-                      ? const Icon(Icons.block_rounded, size: 16)
-                      : CircleAvatar(backgroundColor: m.color, radius: 8),
-                  label: Text(m.etiqueta),
-                  selected: _marco == m,
-                  onSelected: (_) => setState(() => _marco = m),
-                ),
+          Row(
+            children: [
+              Text('Intensidad', style: t.titleSmall),
+              Expanded(
+                child: Slider(value: _intensidad, min: 0.2, max: 1, onChanged: (v) => setState(() => _intensidad = v)),
               ),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        PrimaryButton(
-          key: const Key('simulador_compartir'),
-          texto: 'Enviar al cliente',
-          icono: Icons.share_rounded,
-          cargando: _compartiendo,
-          onPressed: _compartir,
-        ),
-      ]),
+            ],
+          ),
+          SizedBox(
+            height: 46,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final m in MarcoAluminio.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      avatar: m.color == null
+                          ? const Icon(Icons.block_rounded, size: 16)
+                          : CircleAvatar(backgroundColor: m.color, radius: 8),
+                      label: Text(m.etiqueta),
+                      selected: _marco == m,
+                      onSelected: (_) => setState(() => _marco = m),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          PrimaryButton(
+            key: const Key('simulador_compartir'),
+            texto: 'Enviar al cliente',
+            icono: Icons.share_rounded,
+            cargando: _compartiendo,
+            onPressed: _compartir,
+          ),
+        ],
+      ),
     );
   }
+}
+
+/// Ejemplo de la portada: la misma ventana con dos vidrios.
+class _Ejemplo extends StatelessWidget {
+  const _Ejemplo(this.nombre);
+  final String nombre;
+
+  @override
+  Widget build(BuildContext context) => MuestraVidrio(
+    material: MaterialCatalogo(
+      id: 'ejemplo_$nombre',
+      nombre: nombre,
+      categoria: 'Vidrio',
+      tipoVidrio: nombre,
+      grosorMm: 6,
+      precioCentavos: 0,
+      activo: true,
+      actualizadoEn: DateTime(2026),
+    ),
+    radio: 0,
+    hero: false,
+  );
 }
 
 /// Recorta al cuadrilátero de las 4 esquinas.
@@ -328,12 +374,7 @@ class _Cuadrilatero extends CustomClipper<Path> {
 
 /// Efecto del acabado dentro del vidrio.
 class _Efecto extends StatelessWidget {
-  const _Efecto({
-    required this.acabado,
-    required this.intensidad,
-    required this.foto,
-    required this.puntos,
-  });
+  const _Efecto({required this.acabado, required this.intensidad, required this.foto, required this.puntos});
 
   final AcabadoSimulado acabado;
   final double intensidad;
@@ -361,18 +402,26 @@ class _Efecto extends StatelessWidget {
       ),
     );
     return switch (acabado) {
-      AcabadoSimulado.esmerilado => Stack(fit: StackFit.expand, children: [
+      AcabadoSimulado.esmerilado => Stack(
+        fit: StackFit.expand,
+        children: [
           BackdropFilter(
             filter: ui.ImageFilter.blur(sigmaX: 14 * i, sigmaY: 14 * i),
             child: ColoredBox(color: Colors.white.withValues(alpha: 0.30 * i + 0.1)),
           ),
           brillo,
-        ]),
-      AcabadoSimulado.polarizado => Stack(fit: StackFit.expand, children: [
+        ],
+      ),
+      AcabadoSimulado.polarizado => Stack(
+        fit: StackFit.expand,
+        children: [
           ColoredBox(color: const Color(0xFF0E1A22).withValues(alpha: 0.35 + 0.5 * i)),
           brillo,
-        ]),
-      AcabadoSimulado.espejo => Stack(fit: StackFit.expand, children: [
+        ],
+      ),
+      AcabadoSimulado.espejo => Stack(
+        fit: StackFit.expand,
+        children: [
           // Reflejo invertido de la propia foto, desenfocado, bajo un baño plateado.
           Transform.flip(
             flipX: true,
@@ -395,16 +444,23 @@ class _Efecto extends StatelessWidget {
             ),
           ),
           brillo,
-        ]),
-      AcabadoSimulado.templado => Stack(fit: StackFit.expand, children: [
+        ],
+      ),
+      AcabadoSimulado.templado => Stack(
+        fit: StackFit.expand,
+        children: [
           ColoredBox(color: const Color(0xFFBFEFFF).withValues(alpha: 0.10 + 0.15 * i)),
           brillo,
           brillo,
-        ]),
-      AcabadoSimulado.bronce => Stack(fit: StackFit.expand, children: [
+        ],
+      ),
+      AcabadoSimulado.bronce => Stack(
+        fit: StackFit.expand,
+        children: [
           ColoredBox(color: const Color(0xFF7A5634).withValues(alpha: 0.3 + 0.4 * i)),
           brillo,
-        ]),
+        ],
+      ),
     };
   }
 }
@@ -446,29 +502,27 @@ class _MarcoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarcoPainter old) =>
-      old.p != p || old.color != color || old.grosor != grosor;
+  bool shouldRepaint(_MarcoPainter old) => old.p != p || old.color != color || old.grosor != grosor;
 }
 
-/// Manija circular de cada esquina (área táctil de 44 px).
+/// Manija de cada esquina: una ventanita encendida (área táctil de 44 px).
 class _Manija extends StatelessWidget {
   const _Manija();
 
   @override
   Widget build(BuildContext context) {
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     return SizedBox(
       width: 44,
       height: 44,
       child: Center(
         child: Container(
-          width: 24,
-          height: 24,
+          width: 26,
+          height: 26,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: k.accion.first,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black38)],
+            borderRadius: BorderRadius.circular(8),
+            color: k.luz,
+            border: Border.all(color: k.sobreLuz, width: 3),
           ),
         ),
       ),

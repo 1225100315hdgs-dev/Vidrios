@@ -6,11 +6,10 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/diseno.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/fondo_app.dart';
+import '../../../core/widgets/bloque.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import '../data/conversacion_vidrin.dart';
 import '../data/servicio_ia.dart';
@@ -34,8 +33,7 @@ class _AsistenteIAState extends ConsumerState<AsistenteIAPantalla> {
     super.initState();
     final p = widget.pregunta;
     if (p != null && p.trim().isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback(
-          (_) => ref.read(conversacionVidrinProvider.notifier).enviar(p));
+      WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(conversacionVidrinProvider.notifier).enviar(p));
     }
   }
 
@@ -43,13 +41,14 @@ class _AsistenteIAState extends ConsumerState<AsistenteIAPantalla> {
   Widget build(BuildContext context) {
     final conv = ref.watch(conversacionVidrinProvider);
     return Scaffold(
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: Row(children: [
-          VidrinAvatar(tamano: 36, estado: estadoDe(conv), flotar: false),
-          const SizedBox(width: 10),
-          const Text('Vidrín'),
-        ]),
+        title: Row(
+          children: [
+            VidrinAvatar(tamano: 40, estado: estadoDe(conv), flotar: false),
+            const SizedBox(width: 10),
+            const Text('Vidrín'),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Leer hoja de medidas',
@@ -59,20 +58,15 @@ class _AsistenteIAState extends ConsumerState<AsistenteIAPantalla> {
           if (conv.mensajes.isNotEmpty)
             IconButton(
               tooltip: 'Nueva conversación',
-              onPressed: conv.respondiendo
-                  ? null
-                  : () => ref.read(conversacionVidrinProvider.notifier).reiniciar(),
+              onPressed: conv.respondiendo ? null : () => ref.read(conversacionVidrinProvider.notifier).reiniciar(),
               icon: const Icon(Icons.add_comment_rounded),
             ),
         ],
       ),
-      body: FondoCristal(
+      body: FondoApp(
         child: SafeArea(
           child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: const ChatVidrin(),
-            ),
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: const ChatVidrin()),
           ),
         ),
       ),
@@ -81,9 +75,8 @@ class _AsistenteIAState extends ConsumerState<AsistenteIAPantalla> {
 }
 
 /// Cara de Vidrín según lo que está pasando en la conversación.
-EstadoVidrin estadoDe(ConversacionEstado c) => !c.respondiendo
-    ? EstadoVidrin.reposo
-    : (c.escribiendo ? EstadoVidrin.hablando : EstadoVidrin.pensando);
+EstadoVidrin estadoDe(ConversacionEstado c) =>
+    !c.respondiendo ? EstadoVidrin.reposo : (c.escribiendo ? EstadoVidrin.hablando : EstadoVidrin.pensando);
 
 /// El chat con Vidrín: saludo con sugerencias, mensajes y caja de texto.
 class ChatVidrin extends ConsumerStatefulWidget {
@@ -110,8 +103,11 @@ class _ChatVidrinState extends ConsumerState<ChatVidrin> {
   void _bajar() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
       }
     });
   }
@@ -131,106 +127,94 @@ class _ChatVidrinState extends ConsumerState<ChatVidrin> {
     final nombre = ref.watch(sesionActualProvider).nombre ?? '';
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
+    final k = FachadaTheme.of(context);
     final usos = ref.read(servicioIAProvider).usosHoy;
 
-    return Column(children: [
-      Expanded(
-        child: conv.mensajes.isEmpty
-            ? ListView(
-                padding: EdgeInsets.all(widget.compacto ? 12 : 16),
-                children: [
-                  _BurbujaVidrin(texto: PromptsIA.saludo(nombre), estado: EstadoVidrin.reposo),
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 40, bottom: 8, top: 4),
-                    child: Text('PRUEBA CON',
-                        style: t.labelSmall?.copyWith(color: c.onSurfaceVariant, letterSpacing: 1.1)),
-                  ),
-                  // Sugerencias en tarjetas de vidrio con su ícono de color.
-                  for (final (i, s) in PromptsIA.sugerencias.indexed)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8, left: 40),
-                      child: GlassCard(
-                        onTap: () => _enviar(s),
-                        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                        child: Row(children: [
-                          IconoTintado(
-                            const [
-                              Icons.lightbulb_rounded,
-                              Icons.calculate_rounded,
-                              Icons.chat_rounded,
-                              Icons.tips_and_updates_rounded,
-                            ][i % 4],
-                            tamano: 34,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(s, style: t.bodyMedium)),
-                          Icon(Icons.north_east_rounded, size: 18, color: c.onSurfaceVariant),
-                        ]),
+    return Column(
+      children: [
+        Expanded(
+          child: conv.mensajes.isEmpty
+              ? ListView(
+                  padding: EdgeInsets.all(widget.compacto ? 18 : 20),
+                  children: [
+                    _BurbujaVidrin(texto: PromptsIA.saludo(nombre), estado: EstadoVidrin.reposo),
+                    const SizedBox(height: 18),
+                    Text('Prueba con', style: t.titleLarge),
+                    const SizedBox(height: 6),
+                    for (final sugerencia in PromptsIA.sugerencias)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(sugerencia),
+                        trailing: const Icon(Icons.north_west_rounded, size: 20),
+                        onTap: () => _enviar(sugerencia),
                       ),
-                    ),
-                ],
-              )
-            : ListView.builder(
-                controller: _scroll,
-                padding: EdgeInsets.fromLTRB(12, 8, 12, widget.compacto ? 4 : 8),
-                itemCount: conv.mensajes.length,
-                itemBuilder: (_, i) {
-                  final m = conv.mensajes[i];
-                  final ultimo = i == conv.mensajes.length - 1;
-                  return m.deUsuario
-                      ? _BurbujaUsuario(texto: m.texto)
-                      : _BurbujaVidrin(
-                          texto: m.texto,
-                          error: m.error,
-                          estado: ultimo ? estadoDe(conv) : EstadoVidrin.reposo,
-                          animarAvatar: ultimo,
-                          acciones: !(ultimo && conv.respondiendo) && !m.error && m.texto.isNotEmpty,
-                        );
-                },
-              ),
-      ),
-      Padding(
-        padding: EdgeInsets.fromLTRB(10, 4, 10, widget.compacto ? 8 : 4),
-        child: GlassCard(
-          desenfocar: !widget.compacto,
-          padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
-          child: Row(children: [
-            Expanded(
-              child: TextField(
-                key: const Key('ia_pregunta'),
-                controller: _texto,
-                minLines: 1,
-                maxLines: 4,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'Escríbele a Vidrín…',
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
+                  ],
+                )
+              : ListView.builder(
+                  controller: _scroll,
+                  padding: EdgeInsets.fromLTRB(12, 8, 12, widget.compacto ? 4 : 8),
+                  itemCount: conv.mensajes.length,
+                  itemBuilder: (_, i) {
+                    final m = conv.mensajes[i];
+                    final ultimo = i == conv.mensajes.length - 1;
+                    return m.deUsuario
+                        ? _BurbujaUsuario(texto: m.texto)
+                        : _BurbujaVidrin(
+                            texto: m.texto,
+                            error: m.error,
+                            estado: ultimo ? estadoDe(conv) : EstadoVidrin.reposo,
+                            animarAvatar: ultimo,
+                            acciones: !(ultimo && conv.respondiendo) && !m.error && m.texto.isNotEmpty,
+                          );
+                  },
                 ),
-                onSubmitted: _enviar,
-              ),
-            ),
-            IconButton.filled(
-              key: const Key('ia_enviar'),
-              tooltip: 'Enviar',
-              onPressed: conv.respondiendo ? null : () => _enviar(_texto.text),
-              icon: const Icon(Icons.send_rounded),
-            ),
-          ]),
         ),
-      ),
-      if (!widget.compacto)
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(
-            'Vidrín puede equivocarse; revisa precios y medidas. Usos hoy: $usos de ${LimiteIA.porDia}.',
-            style: t.labelSmall?.copyWith(color: c.onSurfaceVariant),
+          padding: EdgeInsets.fromLTRB(14, 6, 14, widget.compacto ? 14 : 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('ia_pregunta'),
+                  controller: _texto,
+                  minLines: 1,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Escríbele a Vidrín',
+                    contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+                  ),
+                  onSubmitted: _enviar,
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                key: const Key('ia_enviar'),
+                tooltip: 'Enviar',
+                style: IconButton.styleFrom(
+                  fixedSize: const Size(56, 56),
+                  backgroundColor: k.tinta,
+                  foregroundColor: k.sobreTinta,
+                  disabledBackgroundColor: c.surfaceContainerHigh,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                ),
+                onPressed: conv.respondiendo ? null : () => _enviar(_texto.text),
+                icon: const Icon(Icons.arrow_upward_rounded, size: 26),
+              ),
+            ],
           ),
         ),
-    ]);
+        if (!widget.compacto)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
+            child: Text(
+              'Vidrín puede equivocarse; revisa precios y medidas. Usos hoy: $usos de ${LimiteIA.porDia}.',
+              style: t.labelSmall?.copyWith(color: c.onSurfaceVariant),
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -240,9 +224,7 @@ class _BurbujaUsuario extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
-    final sobre = c.brightness == Brightness.dark ? c.onSurface : c.onPrimary;
+    final k = FachadaTheme.of(context);
     return Align(
       alignment: Alignment.centerRight,
       child: ConstrainedBox(
@@ -251,18 +233,20 @@ class _BurbujaUsuario extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: LinearGradient(colors: k.encabezado),
+              color: k.muro,
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(18),
-                topRight: Radius.circular(18),
-                bottomLeft: Radius.circular(18),
-                bottomRight: Radius.circular(4),
+                topLeft: Radius.circular(24),
+                topRight: Radius.circular(24),
+                bottomLeft: Radius.circular(24),
+                bottomRight: Radius.circular(6),
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: SelectableText(texto,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: sobre)),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              child: SelectableText(
+                texto,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: k.sobreMuro, fontWeight: FontWeight.w500),
+              ),
             ),
           ),
         ),
@@ -289,52 +273,61 @@ class _BurbujaVidrin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        VidrinAvatar(tamano: 32, estado: estado, flotar: animarAvatar),
-        const SizedBox(width: 6),
-        Flexible(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
-            child: GlassCard(
-              radio: 18,
-              padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 8, bottom: 6),
-                  child: texto.isEmpty
-                      ? const _Puntos()
-                      : SelectableText(
-                          texto,
-                          style: t.bodyLarge?.copyWith(color: error ? k.peligro.contenido : null),
-                        ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          VidrinAvatar(tamano: 32, estado: estado, flotar: animarAvatar),
+          const SizedBox(width: 6),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+              child: Bloque(
+                radio: 24,
+                padding: const EdgeInsets.fromLTRB(18, 14, 8, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8, bottom: 6),
+                      child: texto.isEmpty
+                          ? const _Puntos()
+                          : SelectableText(
+                              texto,
+                              style: t.bodyLarge?.copyWith(color: error ? k.peligro.contenido : null),
+                            ),
+                    ),
+                    if (acciones)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            tooltip: 'Copiar',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.copy_rounded, size: 18),
+                            onPressed: () async {
+                              await Clipboard.setData(ClipboardData(text: texto));
+                              if (context.mounted) Avisos.snack(context, 'Copiado.');
+                            },
+                          ),
+                          IconButton(
+                            tooltip: 'Compartir',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.share_rounded, size: 18),
+                            onPressed: () => SharePlus.instance.share(ShareParams(text: texto)),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
-                if (acciones)
-                  Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    IconButton(
-                      tooltip: 'Copiar',
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      onPressed: () async {
-                        await Clipboard.setData(ClipboardData(text: texto));
-                        if (context.mounted) Avisos.snack(context, 'Copiado.');
-                      },
-                    ),
-                    IconButton(
-                      tooltip: 'Compartir',
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.share_rounded, size: 18),
-                      onPressed: () => SharePlus.instance.share(ShareParams(text: texto)),
-                    ),
-                  ]),
-              ]),
+              ),
             ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -348,8 +341,8 @@ class _Puntos extends StatefulWidget {
 }
 
 class _PuntosState extends State<_Puntos> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))
+    ..repeat();
 
   @override
   void dispose() {
@@ -364,20 +357,23 @@ class _PuntosState extends State<_Puntos> with SingleTickerProviderStateMixin {
       label: 'Vidrín está pensando',
       child: AnimatedBuilder(
         animation: _c,
-        builder: (_, _) => Row(mainAxisSize: MainAxisSize.min, children: [
-          for (var i = 0; i < 3; i++)
-            Container(
-              width: 8,
-              height: 8,
-              margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: color.withValues(
-                    alpha: 0.3 +
-                        0.7 * (((_c.value * 3 - i) % 3) < 1 ? 1 - ((_c.value * 3 - i) % 3) : 0.0)),
+        builder: (_, _) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color.withValues(
+                    alpha: 0.3 + 0.7 * (((_c.value * 3 - i) % 3) < 1 ? 1 - ((_c.value * 3 - i) % 3) : 0.0),
+                  ),
+                ),
               ),
-            ),
-        ]),
+          ],
+        ),
       ),
     );
   }

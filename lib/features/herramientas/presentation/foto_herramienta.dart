@@ -4,6 +4,9 @@ import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/botones.dart';
+import '../../../core/widgets/primary_button.dart';
+
 /// Foto elegida para una herramienta, con su tamaño real en pixeles.
 class FotoHerramienta {
   const FotoHerramienta(this.bytes, this.ancho, this.alto);
@@ -16,8 +19,7 @@ class FotoHerramienta {
   /// Abre la cámara o la galería. Null si el usuario cancela o la imagen no
   /// se puede leer.
   static Future<FotoHerramienta?> elegir(ImageSource origen) async {
-    final x = await ImagePicker()
-        .pickImage(source: origen, maxWidth: 2048, imageQuality: 88);
+    final x = await ImagePicker().pickImage(source: origen, maxWidth: 2048, imageQuality: 88);
     if (x == null) return null;
     final bytes = await x.readAsBytes();
     try {
@@ -40,23 +42,22 @@ class BotonesFoto extends StatelessWidget {
   final ValueChanged<ImageSource> alElegir;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(
-          child: FilledButton.icon(
-            key: const Key('foto_camara'),
-            onPressed: () => alElegir(ImageSource.camera),
-            icon: const Icon(Icons.photo_camera_rounded),
-            label: const Text('Tomar foto'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('foto_galeria'),
-            onPressed: () => alElegir(ImageSource.gallery),
-            icon: const Icon(Icons.photo_library_rounded),
-            label: const Text('Galería'),
-          ),
-        ),
-      ]);
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PrimaryButton(
+        key: const Key('foto_camara'),
+        onPressed: () => alElegir(ImageSource.camera),
+        icono: Icons.photo_camera_rounded,
+        texto: 'Tomar foto',
+      ),
+      const SizedBox(height: 10),
+      SecondaryButton(
+        key: const Key('foto_galeria'),
+        onPressed: () => alElegir(ImageSource.gallery),
+        icono: Icons.photo_library_rounded,
+        texto: 'Elegir de la galería',
+      ),
+    ],
+  );
 }

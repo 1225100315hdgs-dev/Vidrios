@@ -2,72 +2,68 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/cristal_theme.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/bloque.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/widgets/primary_button.dart';
 import 'burbuja_vidrin.dart';
 import 'vidrin_avatar.dart';
 
-/// Tarjeta de Vidrín en Inicio: abrir su ventana o leer una hoja de medidas.
+/// Vidrín al final de Inicio: preguntarle algo o leer una hoja de medidas.
 class AccesoIA extends StatelessWidget {
   const AccesoIA({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
     final t = Theme.of(context).textTheme;
-    final sobre = c.brightness == Brightness.dark ? c.onSurface : c.onPrimary;
-    return GlassCard(
+    return Bloque(
       key: const Key('inicio_ia'),
-      degradado: k.encabezado,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          const VidrinAvatar(tamano: 44),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Vidrín', style: t.titleMedium?.copyWith(color: sobre, fontWeight: FontWeight.w800)),
-              Text('Tu ayudante con inteligencia artificial',
-                  style: t.bodySmall?.copyWith(color: sobre.withValues(alpha: 0.9))),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: 10),
-        // Campo que abre el chat (se escribe ahí).
-        Material(
-          color: Colors.white.withValues(alpha: 0.22),
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => abrirVentanaVidrin(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(children: [
-                Expanded(
-                  child: Text('Pregúntale a Vidrín qué vidrio conviene o cuánto saldría…',
-                      style: t.bodyMedium?.copyWith(color: sobre.withValues(alpha: 0.9))),
+      pintura: Pintura.jacaranda,
+      radio: 32,
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+      child: Builder(
+        builder: (context) {
+          final c = Theme.of(context).colorScheme;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Pregúntale a Vidrín', style: t.headlineMedium?.copyWith(color: c.onSurface)),
+                  ),
+                  VidrinAvatar(tamano: 58, marco: c.onSurface),
+                ],
+              ),
+              const SizedBox(height: 14),
+              // Campo que abre el chat (se escribe ahí).
+              Material(
+                color: c.surfaceContainerHigh,
+                shape: const StadiumBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => abrirVentanaVidrin(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
+                    child: Text(
+                      'Qué vidrio conviene, cuánto saldría…',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.bodyLarge?.copyWith(color: c.onSurface),
+                    ),
+                  ),
                 ),
-                Icon(Icons.send_rounded, color: sobre, size: 20),
-              ]),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            key: const Key('inicio_ia_hoja'),
-            style: FilledButton.styleFrom(
-              backgroundColor: k.accion.first,
-              foregroundColor: k.sobreAccion,
-            ),
-            onPressed: () => context.push(Rutas.leerHojaIA),
-            icon: const Icon(Icons.document_scanner_rounded),
-            label: const Text('Leer hoja de medidas'),
-          ),
-        ),
-      ]),
+              ),
+              const SizedBox(height: 10),
+              PrimaryButton(
+                key: const Key('inicio_ia_hoja'),
+                texto: 'Leer hoja de medidas',
+                icono: Icons.document_scanner_rounded,
+                onPressed: () => context.push(Rutas.leerHojaIA),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

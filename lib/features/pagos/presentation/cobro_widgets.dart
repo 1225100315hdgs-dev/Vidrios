@@ -2,92 +2,95 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/fachada.dart';
 import '../../metas/domain/metas.dart';
 import '../data/pagos_repositorio.dart';
 import '../domain/pago.dart';
 
 /// Piezas visuales compartidas de Cobros y de las tarjetas de pago: tablero
 /// de lo cobrado, etiquetas de estado, opciones grandes para tocar, tarjeta
-/// de transferencia, barra de lo pagado y la burbuja de WhatsApp.
+/// de transferencia, avance de lo pagado y la burbuja de WhatsApp.
 
-/// Texto e íconos que se leen bien sobre el degradado del encabezado.
-Color sobreEncabezado(BuildContext context) {
-  final c = Theme.of(context).colorScheme;
-  return c.brightness == Brightness.dark ? c.onSurface : c.onPrimary;
-}
-
-/// Tablero de arriba en Cobros: cobrado en el mes, por revisar y por cobrar.
+/// Tablero de arriba en Cobros: lo cobrado en el mes en letra de barda y, en
+/// el guardapolvo, lo que falta por revisar y por cobrar.
 class TarjetaResumenCobros extends ConsumerWidget {
   const TarjetaResumenCobros({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final k = CristalTheme.of(context);
     final t = Theme.of(context).textTheme;
-    final sobre = sobreEncabezado(context);
+    final b = Theme.of(context).brightness;
     final ahora = DateTime.now();
     final pagos = ref.watch(pagosTodosProvider).value ?? const <AvisoPago>[];
     final r = ResumenCobros.calcular(pagos, ahora);
-    return GlassCard(
+    const pintura = Pintura.nopal;
+    final tinta = pintura.tinta(b), tintaZoclo = pintura.tintaZoclo(b);
+    return ClipRRect(
       key: const Key('cobros_resumen'),
-      degradado: k.encabezado,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      borderRadius: BorderRadius.circular(32),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(Icons.account_balance_wallet_rounded, color: sobre, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Cobrado en ${Metas.nombreMes(ahora)}',
-                  style: t.labelLarge?.copyWith(color: sobre.withValues(alpha: 0.85)),
-                ),
+          ColoredBox(
+            color: pintura.muro(b),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Cobrado en ${Metas.nombreMes(ahora)}', style: t.titleMedium?.copyWith(color: tinta)),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: r.cobradoMesCentavos.toDouble()),
+                      duration: const Duration(milliseconds: 700),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, v, _) =>
+                          Text(Dinero.formatear(v.round()), style: t.displayMedium?.copyWith(color: tinta)),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    r.pagosMes == 1 ? '1 pago confirmado este mes' : '${r.pagosMes} pagos confirmados este mes',
+                    style: t.bodyMedium?.copyWith(color: tinta),
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: r.cobradoMesCentavos.toDouble()),
-            duration: const Duration(milliseconds: 700),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, _) => Text(
-              Dinero.formatear(v.round()),
-              style: t.displaySmall?.copyWith(color: sobre, fontWeight: FontWeight.w800),
             ),
           ),
-          Text(
-            r.pagosMes == 1 ? '1 pago confirmado este mes' : '${r.pagosMes} pagos confirmados este mes',
-            style: t.bodySmall?.copyWith(color: sobre.withValues(alpha: 0.85)),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _Dato(
-                  icono: Icons.hourglass_top_rounded,
-                  titulo: 'Por revisar',
-                  valor: Dinero.formatear(r.porRevisarCentavos),
-                  detalle: r.porRevisar == 1 ? '1 aviso' : '${r.porRevisar} avisos',
-                  sobre: sobre,
-                ),
+          ColoredBox(
+            color: pintura.zoclo(b),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _Dato(
+                      titulo: 'Por revisar',
+                      valor: Dinero.formatear(r.porRevisarCentavos),
+                      detalle: r.porRevisar == 1 ? '1 aviso' : '${r.porRevisar} avisos',
+                      tinta: tintaZoclo,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _Dato(
+                      titulo: 'Por cobrar',
+                      valor: Dinero.formatear(r.porCobrarCentavos),
+                      detalle: 'Resto de anticipos',
+                      tinta: tintaZoclo,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _Dato(
-                  icono: Icons.schedule_send_rounded,
-                  titulo: 'Por cobrar',
-                  valor: Dinero.formatear(r.porCobrarCentavos),
-                  detalle: 'Resto de anticipos',
-                  sobre: sobre,
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),
@@ -96,61 +99,29 @@ class TarjetaResumenCobros extends ConsumerWidget {
 }
 
 class _Dato extends StatelessWidget {
-  const _Dato({
-    required this.icono,
-    required this.titulo,
-    required this.valor,
-    required this.detalle,
-    required this.sobre,
-  });
-  final IconData icono;
+  const _Dato({required this.titulo, required this.valor, required this.detalle, required this.tinta});
   final String titulo;
   final String valor;
   final String detalle;
-  final Color sobre;
+  final Color tinta;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: sobre.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: sobre.withValues(alpha: 0.18)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icono, size: 16, color: sobre),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  titulo,
-                  style: t.labelMedium?.copyWith(color: sobre),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              valor,
-              style: t.titleMedium?.copyWith(color: sobre, fontWeight: FontWeight.w800),
-            ),
-          ),
-          Text(
-            detalle,
-            style: t.labelSmall?.copyWith(color: sobre.withValues(alpha: 0.8)),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(titulo, style: t.labelLarge?.copyWith(color: tinta)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(valor, style: t.headlineSmall?.copyWith(color: tinta)),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(detalle, style: t.bodySmall?.copyWith(color: tinta)),
+        ),
+      ],
     );
   }
 }
@@ -163,7 +134,7 @@ class EtiquetaEstado extends StatelessWidget {
   final Tono tono;
 
   static Tono tonoDe(BuildContext context, EstadoPago e) {
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     return switch (e) {
       EstadoPago.avisado => k.advertencia,
       EstadoPago.confirmado => k.exito,
@@ -174,7 +145,7 @@ class EtiquetaEstado extends StatelessWidget {
   static IconData iconoDe(EstadoPago e) => switch (e) {
     EstadoPago.avisado => Icons.hourglass_top_rounded,
     EstadoPago.confirmado => Icons.verified_rounded,
-    EstadoPago.rechazado => Icons.error_outline_rounded,
+    EstadoPago.rechazado => Icons.error_rounded,
   };
 
   factory EtiquetaEstado.pago(BuildContext context, EstadoPago e) =>
@@ -184,16 +155,20 @@ class EtiquetaEstado extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: tono.fondo, borderRadius: BorderRadius.circular(20)),
+      padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
+      decoration: ShapeDecoration(color: tono.fondo, shape: const StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icono, size: 14, color: tono.contenido),
-          const SizedBox(width: 4),
-          Text(
-            texto,
-            style: t.labelMedium?.copyWith(color: tono.contenido, fontWeight: FontWeight.w700),
+          Icon(icono, size: 15, color: tono.contenido),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              texto,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.labelMedium?.copyWith(color: tono.contenido, fontWeight: FontWeight.w700, height: 1.15),
+            ),
           ),
         ],
       ),
@@ -208,12 +183,12 @@ class EtiquetaPago extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     final (tono, icono) = switch (situacion) {
       SituacionPago.porRevisar => (k.advertencia, Icons.hourglass_top_rounded),
       SituacionPago.anticipo => (k.info, Icons.pie_chart_rounded),
       SituacionPago.pagado => (k.exito, Icons.verified_rounded),
-      SituacionPago.rechazado => (k.peligro, Icons.error_outline_rounded),
+      SituacionPago.rechazado => (k.peligro, Icons.error_rounded),
     };
     return EtiquetaEstado(
       key: Key('etiqueta_pago_${situacion.name}'),
@@ -225,7 +200,7 @@ class EtiquetaPago extends StatelessWidget {
 }
 
 /// Opción grande para tocar (recoger/instalación, anticipo/total, tarjeta/
-/// transferencia). Se marca con borde de color y palomita.
+/// transferencia). La elegida se pinta de tinta.
 class OpcionTarjeta extends StatelessWidget {
   const OpcionTarjeta({
     super.key,
@@ -244,40 +219,35 @@ class OpcionTarjeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final k = FachadaTheme.of(context);
     final t = Theme.of(context).textTheme;
+    final tinta = seleccionada ? k.sobreTinta : c.onSurface;
     return Semantics(
       selected: seleccionada,
       button: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            color: seleccionada ? c.primary.withValues(alpha: 0.12) : c.surfaceContainerHighest.withValues(alpha: 0.4),
-            border: Border.all(color: seleccionada ? c.primary : c.outlineVariant, width: seleccionada ? 2 : 1),
-          ),
-          child: Row(
-            children: [
-              Icon(icono, color: seleccionada ? c.primary : c.onSurfaceVariant),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(titulo, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    if (subtitulo != null) Text(subtitulo!, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-                  ],
+      child: Material(
+        color: seleccionada ? k.tinta : c.surfaceContainer,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
+            child: Row(
+              children: [
+                Icon(icono, color: tinta),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(titulo, style: t.titleSmall?.copyWith(color: tinta)),
+                      if (subtitulo != null) Text(subtitulo!, style: t.bodySmall?.copyWith(color: tinta)),
+                    ],
+                  ),
                 ),
-              ),
-              AnimatedOpacity(
-                duration: const Duration(milliseconds: 200),
-                opacity: seleccionada ? 1 : 0,
-                child: Icon(Icons.check_circle_rounded, color: c.primary, size: 20),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -412,35 +382,32 @@ class TarjetaClabe extends StatelessWidget {
     return AnimatedContainer(
       key: const Key('tarjeta_clabe'),
       duration: const Duration(milliseconds: 350),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: b?.colores ?? const [Color(0xFF0F2A44), Color(0xFF155E75)],
-        ),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 16, offset: const Offset(0, 8))],
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), color: b?.colores.first ?? AppPalette.tinta),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
           Positioned.fill(
-            child: IgnorePointer(child: CustomPaint(painter: _FondoTarjeta(b?.estilo ?? EstiloTarjeta.ondas))),
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _FondoTarjeta(
+                  b?.estilo ?? EstiloTarjeta.ondas,
+                  b?.colores.last ?? Pintura.obsidiana.muro(Brightness.light),
+                ),
+              ),
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+            padding: const EdgeInsets.fromLTRB(22, 16, 10, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.account_balance_rounded, color: tinta, size: 20),
-                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         titulo,
                         key: const Key('tarjeta_clabe_banco'),
-                        style: t.titleSmall?.copyWith(color: tinta, fontWeight: FontWeight.w700),
+                        style: t.headlineSmall?.copyWith(color: tinta),
                       ),
                     ),
                     IconButton(
@@ -455,40 +422,18 @@ class TarjetaClabe extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                // Chip y pago sin contacto, como en una tarjeta física.
-                Row(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(5),
-                        gradient: const LinearGradient(colors: [Color(0xFFF5D77A), Color(0xFFC9A227)]),
-                      ),
-                      child: CustomPaint(painter: _ChipTarjeta()),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(Icons.contactless_rounded, color: tinta.withValues(alpha: 0.8), size: 20),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text('CLABE', style: t.labelSmall?.copyWith(color: tinta.withValues(alpha: 0.7), letterSpacing: 1.2)),
+                const SizedBox(height: 22),
+                Text('CLABE', style: t.labelMedium?.copyWith(color: tinta)),
+                const SizedBox(height: 2),
                 SelectableText(
                   clabe.isEmpty ? '— — —' : clabeAgrupada(clabe),
-                  style: t.titleLarge?.copyWith(
-                    color: tinta,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                  style: t.headlineSmall?.copyWith(color: tinta, letterSpacing: 0.8),
                 ),
                 // El texto completo, para buscar o copiar sin espacios.
-                if (clabe.isNotEmpty)
-                  Text('CLABE: $clabe', style: t.labelSmall?.copyWith(color: tinta.withValues(alpha: 0.6))),
-                const SizedBox(height: 8),
+                if (clabe.isNotEmpty) Text('CLABE: $clabe', style: t.bodySmall?.copyWith(color: tinta)),
+                const SizedBox(height: 14),
                 Wrap(
-                  spacing: 16,
+                  spacing: 22,
                   runSpacing: 4,
                   children: [
                     if (titular.isNotEmpty) _Campo('A nombre de', titular),
@@ -504,18 +449,20 @@ class TarjetaClabe extends StatelessWidget {
   }
 }
 
-/// Dibujo de fondo de la tarjeta según [EstiloTarjeta], en blanco muy suave.
+/// Dibujo de fondo de la tarjeta según [EstiloTarjeta], plano y con el
+/// segundo color del banco.
 class _FondoTarjeta extends CustomPainter {
-  _FondoTarjeta(this.estilo);
+  _FondoTarjeta(this.estilo, this.color);
   final EstiloTarjeta estilo;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size s) {
-    final relleno = Paint()..color = Colors.white.withValues(alpha: 0.08);
+    final relleno = Paint()..color = color.withValues(alpha: 0.42);
     final trazo = Paint()
-      ..color = Colors.white.withValues(alpha: 0.10)
+      ..color = color.withValues(alpha: 0.55)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
+      ..strokeWidth = 5;
     switch (estilo) {
       case EstiloTarjeta.ondas:
         for (var i = 0; i < 3; i++) {
@@ -591,32 +538,7 @@ class _FondoTarjeta extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FondoTarjeta old) => old.estilo != estilo;
-}
-
-/// Las líneas del chip dorado.
-class _ChipTarjeta extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final p = Paint()
-      ..color = const Color(0xFF8A6D1B).withValues(alpha: 0.6)
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke;
-    canvas
-      ..drawLine(Offset(0, s.height / 2), Offset(s.width, s.height / 2), p)
-      ..drawLine(Offset(s.width / 3, 0), Offset(s.width / 3, s.height), p)
-      ..drawLine(Offset(s.width * 2 / 3, 0), Offset(s.width * 2 / 3, s.height), p)
-      ..drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(s.width / 2, s.height / 2), width: s.width * 0.3, height: s.height * 0.5),
-          const Radius.circular(2),
-        ),
-        p,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_ChipTarjeta old) => false;
+  bool shouldRepaint(_FondoTarjeta old) => old.estilo != estilo || old.color != color;
 }
 
 class _Campo extends StatelessWidget {
@@ -631,11 +553,8 @@ class _Campo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(etiqueta, style: t.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
-        Text(
-          valor,
-          style: t.bodyMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
-        ),
+        Text(etiqueta, style: t.labelMedium?.copyWith(color: Colors.white)),
+        Text(valor, style: t.titleSmall?.copyWith(color: Colors.white)),
       ],
     );
   }
@@ -652,42 +571,21 @@ class BarraPagado extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    final k = CristalTheme.of(context);
     final fraccion = totalCentavos <= 0 ? 0.0 : (pagadoCentavos / totalCentavos).clamp(0.0, 1.0);
     final resta = (totalCentavos - pagadoCentavos).clamp(0, totalCentavos);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        HileraVentanas(valor: fraccion, alto: 22),
+        const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(
-              child: Text(
-                '$etiqueta ${Dinero.formatear(pagadoCentavos)}',
-                style: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-            Text('de ${Dinero.formatear(totalCentavos)}', style: t.labelMedium?.copyWith(color: c.onSurfaceVariant)),
+            Expanded(child: Text('$etiqueta ${Dinero.formatear(pagadoCentavos)}', style: t.titleSmall)),
+            Text('de ${Dinero.formatear(totalCentavos)}', style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
           ],
         ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: fraccion),
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, _) => LinearProgressIndicator(
-              value: v,
-              minHeight: 10,
-              color: resta == 0 ? k.exito.contenido : c.primary,
-              backgroundColor: c.surfaceContainerHighest,
-            ),
-          ),
-        ),
-        if (resta > 0) ...[
-          const SizedBox(height: 4),
-          Text('Resta ${Dinero.formatear(resta)}', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-        ],
+        if (resta > 0)
+          Text('Resta ${Dinero.formatear(resta)}', style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
       ],
     );
   }
@@ -708,18 +606,15 @@ class BurbujaWhatsApp extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: Container(
         constraints: const BoxConstraints(maxWidth: 460),
-        padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
+        padding: const EdgeInsets.fromLTRB(18, 14, 16, 10),
         decoration: BoxDecoration(
           color: fondo,
           borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(14),
-            topRight: Radius.circular(4),
-            bottomLeft: Radius.circular(14),
-            bottomRight: Radius.circular(14),
+            topLeft: Radius.circular(24),
+            topRight: Radius.circular(6),
+            bottomLeft: Radius.circular(24),
+            bottomRight: Radius.circular(24),
           ),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 4, offset: const Offset(0, 1)),
-          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,

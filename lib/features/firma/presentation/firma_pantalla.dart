@@ -5,15 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../presupuestos/presentation/casa_cotizacion.dart';
+import '../../../core/widgets/portada.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/fondo_app.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../core/theme/cristal_theme.dart';
-import '../../../core/widgets/prisma.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../data/firma_repositorio.dart';
 
@@ -48,10 +48,11 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
     final grabador = ui.PictureRecorder();
     final canvas = Canvas(grabador);
     canvas.scale(escala);
-    _FirmaPainter.dibujar(canvas, _trazos, const Color(0xFF0B2447));
-    final img = await grabador
-        .endRecording()
-        .toImage((_lienzo.width * escala).ceil(), (_lienzo.height * escala).ceil());
+    _FirmaPainter.dibujar(canvas, _trazos, AppPalette.tinta);
+    final img = await grabador.endRecording().toImage(
+      (_lienzo.width * escala).ceil(),
+      (_lienzo.height * escala).ceil(),
+    );
     final datos = await img.toByteData(format: ui.ImageByteFormat.png);
     img.dispose();
     return datos!.buffer.asUint8List();
@@ -89,18 +90,17 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
     }
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('Firma del cliente'),
         actions: [
           IconButton(
             tooltip: 'Borrar y volver a firmar',
             onPressed: _trazos.isEmpty ? null : () => setState(_trazos.clear),
-            icon: const Icon(Icons.cleaning_services_rounded),
+            icon: const Icon(Icons.replay_rounded),
           ),
         ],
       ),
-      body: FondoCristal(
+      body: FondoApp(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -108,82 +108,71 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
               child: ListView(
                 // Sin desplazamiento: así los trazos de la firma no mueven la pantalla.
                 physics: const NeverScrollableScrollPhysics(),
-                padding: Espacios.lista(context, const EdgeInsets.all(16)),
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 20)),
                 children: [
-                if (p != null)
-                  // Resumen de lo que se firma: folio y total grandes.
-                  GlassCard(
-                    degradado: CristalTheme.of(context).encabezado,
-                    padding: const EdgeInsets.all(18),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Cotización ${p.folio}',
-                          style: t.labelLarge?.copyWith(color: Colors.white.withValues(alpha: 0.9))),
-                      const SizedBox(height: 4),
-                      Text(Dinero.formatear(p.totalCentavos),
-                          style: t.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 6),
-                      const LineaPrisma(ancho: 30),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Acepto la cotización ${p.folio} por ${Dinero.formatear(p.totalCentavos)} '
-                        'con las medidas, materiales y condiciones descritas.',
-                        style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.92)),
-                      ),
-                    ]),
+                  if (p != null)
+                    // Resumen de lo que se firma: el total en grande.
+                    Portada(
+                      icono: Icons.draw_rounded,
+                      pintura: CasaCotizacion.pintura(p),
+                      titulo: Dinero.formatear(p.totalCentavos),
+                      subtitulo:
+                          'Acepto la cotización ${p.folio} por ${Dinero.formatear(p.totalCentavos)} '
+                          'con las medidas, materiales y condiciones descritas.',
+                    ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: _nombre,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(labelText: 'Nombre de quien firma'),
                   ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _nombre,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Nombre de quien firma'),
-                ),
-                const SizedBox(height: 12),
-                Row(children: [
-                  const LineaPrisma(ancho: 3, alto: 14, vertical: true),
-                  const SizedBox(width: 8),
-                  Text('FIRMA AQUÍ', style: t.labelMedium?.copyWith(letterSpacing: 1.1)),
-                ]),
-                const SizedBox(height: 8),
-                AspectRatio(
-                  aspectRatio: 2.4,
-                  child: LayoutBuilder(builder: (context, caja) {
-                    _lienzo = caja.biggest;
-                    return ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border.all(color: prismaColores.first.withValues(alpha: 0.7), width: 1.5),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [BoxShadow(color: prismaColores.first.withValues(alpha: 0.25), blurRadius: 18)],
-                        ),
-                        child: GestureDetector(
-                          key: const Key('firma_lienzo'),
-                          onPanStart: (d) => setState(() => _trazos.add([d.localPosition])),
-                          onPanUpdate: (d) => setState(() => _trazos.last.add(d.localPosition)),
-                          child: CustomPaint(
-                            painter: _FirmaPainter(List.of(_trazos.map(List.of))),
-                            child: _vacia
-                                ? Center(
-                                    child: Text('Firma con el dedo',
-                                        style: t.bodyLarge?.copyWith(color: Colors.black38)),
-                                  )
-                                : const SizedBox.expand(),
+                  const SizedBox(height: 18),
+                  Text('Firma aquí', style: t.titleLarge),
+                  const SizedBox(height: 8),
+                  AspectRatio(
+                    aspectRatio: 2.4,
+                    child: LayoutBuilder(
+                      builder: (context, caja) {
+                        _lienzo = caja.biggest;
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(26),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppPalette.cal,
+                              border: Border.all(color: AppPalette.tinta, width: 3.5),
+                              borderRadius: BorderRadius.circular(26),
+                            ),
+                            child: GestureDetector(
+                              key: const Key('firma_lienzo'),
+                              onPanStart: (d) => setState(() => _trazos.add([d.localPosition])),
+                              onPanUpdate: (d) => setState(() => _trazos.last.add(d.localPosition)),
+                              child: CustomPaint(
+                                painter: _FirmaPainter(List.of(_trazos.map(List.of))),
+                                child: _vacia
+                                    ? Center(
+                                        child: Text(
+                                          'Firma con el dedo',
+                                          style: t.bodyLarge?.copyWith(color: Colors.black38),
+                                        ),
+                                      )
+                                    : const SizedBox.expand(),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 16),
-                PrimaryButton(
-                  key: const Key('firma_guardar'),
-                  texto: 'Guardar firma',
-                  icono: Icons.draw_rounded,
-                  cargando: _guardando,
-                  onPressed: _guardar,
-                ),
-              ]),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  PrimaryButton(
+                    key: const Key('firma_guardar'),
+                    texto: 'Guardar firma',
+                    icono: Icons.check_rounded,
+                    cargando: _guardando,
+                    onPressed: _guardar,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -217,7 +206,7 @@ class _FirmaPainter extends CustomPainter {
   }
 
   @override
-  void paint(Canvas canvas, Size size) => dibujar(canvas, trazos, const Color(0xFF0B2447));
+  void paint(Canvas canvas, Size size) => dibujar(canvas, trazos, AppPalette.tinta);
 
   @override
   bool shouldRepaint(_FirmaPainter old) => true;

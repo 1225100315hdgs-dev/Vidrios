@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../catalogo/presentation/muestra_vidrio.dart';
+import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/diseno.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/contacto.dart';
@@ -35,24 +39,10 @@ class _ClienteCatalogoState extends ConsumerState<ClienteCatalogo> {
     final materiales = ref.watch(materialesActivosProvider);
     final accesorios = ref.watch(accesoriosActivosProvider).value ?? const <Accesorio>[];
 
-    void pedir(String producto) => Contacto.whatsApp(config.telefono,
-        mensaje: 'Hola, me interesa $producto. Mis medidas son: ');
+    void pedir(String producto) =>
+        Contacto.whatsApp(config.telefono, mensaje: 'Hola, me interesa $producto. Mis medidas son: ');
 
-    Widget fila(String nombre, String detalle, int precio, String unidad) => ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(nombre),
-          subtitle: detalle.isEmpty ? null : Text(detalle, maxLines: 2, overflow: TextOverflow.ellipsis),
-          trailing: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(Dinero.formatear(ClienteAppRepositorio.precioPublico(precio, config)),
-                  style: t.titleSmall),
-              Text('por $unidad', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-            ],
-          ),
-          onTap: config.telefono.isEmpty ? null : () => pedir(nombre),
-        );
+    String publico(int precio) => Dinero.formatear(ClienteAppRepositorio.precioPublico(precio, config));
 
     return materiales.when(
       loading: () => const ListaEsqueleto(),
@@ -60,11 +50,11 @@ class _ClienteCatalogoState extends ConsumerState<ClienteCatalogo> {
       data: (lista) {
         final vidrios = [
           for (final m in lista)
-            if (_coincide('${m.etiqueta} ${m.categoria} ${m.tipoVidrio}')) m
+            if (_coincide('${m.etiqueta} ${m.categoria} ${m.tipoVidrio}')) m,
         ];
         final extras = [
           for (final a in accesorios)
-            if (_coincide('${a.nombre} ${a.categoria}')) a
+            if (_coincide('${a.nombre} ${a.categoria}')) a,
         ];
         if (lista.isEmpty && accesorios.isEmpty) {
           return const EstadoVacio(
@@ -73,41 +63,103 @@ class _ClienteCatalogoState extends ConsumerState<ClienteCatalogo> {
             mensaje: 'La vidriería todavía no publica sus productos.',
           );
         }
-        return ListView(
+        final ancho = MediaQuery.sizeOf(context).width;
+        return CustomScrollView(
           key: const Key('cliente_catalogo'),
-          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
-          children: [
-            TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded),
-                hintText: 'Buscar vidrio o accesorio',
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              sliver: SliverList.list(
+                children: [
+                  BarraBusqueda(
+                    pista: 'Buscar vidrio o accesorio',
+                    onChanged: (v) => setState(() => _buscar = v.trim()),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Precios de referencia${config.aplicaIva ? ' con IVA' : ''}. Tu cotización final '
+                    'depende de las medidas, la mano de obra y los accesorios.'
+                    '${config.telefono.isEmpty ? '' : ' Toca un producto para pedir cotización.'}',
+                    style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+                  ),
+                  if (vidrios.isEmpty && extras.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Text('Nada coincide con "$_buscar".', style: t.titleMedium),
+                    ),
+                ],
               ),
-              onChanged: (v) => setState(() => _buscar = v.trim()),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Precios de referencia${config.aplicaIva ? ' con IVA' : ''}. Tu cotización final '
-              'depende de las medidas, la mano de obra y los accesorios.'
-              '${config.telefono.isEmpty ? '' : ' Toca un producto para pedir cotización.'}',
-              style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-            ),
-            if (vidrios.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text('Vidrios y materiales', style: t.titleMedium),
-              for (final m in vidrios)
-                fila(m.etiqueta, m.descripcion.isNotEmpty ? m.descripcion : m.categoria,
-                    m.precioCentavos, m.unidad.etiqueta),
-            ],
-            if (extras.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text('Accesorios', style: t.titleMedium),
-              for (final a in extras) fila(a.nombre, a.categoria, a.precioCentavos, a.unidad.etiqueta),
-            ],
-            if (vidrios.isEmpty && extras.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 24),
-                child: Text('Nada coincide con "$_buscar".', textAlign: TextAlign.center),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: ancho >= 700 ? 3 : 2,
+                  mainAxisSpacing: 22,
+                  crossAxisSpacing: 14,
+                  childAspectRatio: 0.72,
+                ),
+                itemCount: vidrios.length,
+                itemBuilder: (context, i) {
+                  final m = vidrios[i];
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: config.telefono.isEmpty ? null : () => pedir(m.etiqueta),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: SizedBox.expand(child: MuestraVidrio(material: m, hero: false)),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(m.etiqueta, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleMedium),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(publico(m.precioCentavos), style: t.headlineSmall),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text('por ${m.unidad.etiqueta}', style: t.bodySmall),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
+            ),
+            if (extras.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 34, 20, 0),
+                sliver: SliverList.list(
+                  children: [
+                    const TituloSeccion('Accesorios'),
+                    const SizedBox(height: 6),
+                    for (final a in extras)
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                        onTap: config.telefono.isEmpty ? null : () => pedir(a.nombre),
+                        leading: IconoAzulejo(Icons.hardware_rounded, pintura: Pintura.para(a.nombre), tamano: 48),
+                        title: Text(a.nombre),
+                        subtitle: Text(a.categoria),
+                        trailing: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(publico(a.precioCentavos), style: t.titleLarge),
+                            Text('por ${a.unidad.etiqueta}', style: t.bodySmall),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            SliverToBoxAdapter(child: SizedBox(height: Espacios.finalDeLista(context, extra: 24))),
           ],
         );
       },
