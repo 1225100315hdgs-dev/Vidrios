@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errores/fallo.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/shimmer.dart';
 import '../domain/procesador_foto.dart';
@@ -60,51 +61,51 @@ class _FotosMedidaState extends ConsumerState<FotosMedida> {
   }
 
   Future<void> _quitar(String id) async {
-    final ok = await Avisos.confirmar(context,
-        titulo: 'Quitar foto',
-        mensaje: 'La foto ya no aparecerá en esta cotización.',
-        aceptar: 'Quitar',
-        destructivo: true);
+    final ok = await Avisos.confirmar(
+      context,
+      titulo: 'Quitar foto',
+      mensaje: 'La foto ya no aparecerá en esta cotización.',
+      aceptar: 'Quitar',
+      destructivo: true,
+    );
     if (ok) widget.onCambio!([...widget.fotos]..remove(id));
   }
 
-  void _ver(int inicial) => Navigator.of(context).push(MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) =>
-            _VisorFotos(fotos: widget.fotos, inicial: inicial, titulo: widget.titulo),
-      ));
+  void _ver(int inicial) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _VisorFotos(fotos: widget.fotos, inicial: inicial, titulo: widget.titulo),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final lleno = widget.fotos.length >= widget.maximo;
-    Widget agregar(IconData icono, String texto, ImageSource origen, Key key) =>
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: Material(
-            color: c.primaryContainer,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              key: key,
-              borderRadius: BorderRadius.circular(14),
-              onTap: _procesando || lleno ? null : () => _agregar(origen),
-              child: SizedBox(
-                width: 84,
-                height: 84,
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(icono, color: c.onPrimaryContainer),
-                  const SizedBox(height: 4),
-                  Text(texto,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelSmall
-                          ?.copyWith(color: c.onPrimaryContainer)),
-                ]),
-              ),
+    Widget agregar(IconData icono, String texto, ImageSource origen, Key key) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: c.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: key,
+          onTap: _procesando || lleno ? null : () => _agregar(origen),
+          child: SizedBox(
+            width: 92,
+            height: 84,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icono, color: c.onSurface, size: 26),
+                const SizedBox(height: 5),
+                Text(texto, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelMedium),
+              ],
             ),
           ),
-        );
+        ),
+      ),
+    );
 
     return SizedBox(
       height: 84,
@@ -112,45 +113,49 @@ class _FotosMedidaState extends ConsumerState<FotosMedida> {
         scrollDirection: Axis.horizontal,
         children: [
           if (_editable && !lleno) ...[
-            agregar(Icons.photo_camera_rounded, 'Tomar foto', ImageSource.camera,
-                const Key('foto_medida_camara')),
-            agregar(Icons.photo_library_rounded, 'Galería', ImageSource.gallery,
-                const Key('foto_medida_galeria')),
+            agregar(Icons.photo_camera_rounded, 'Tomar foto', ImageSource.camera, const Key('foto_medida_camara')),
+            agregar(Icons.photo_library_rounded, 'Galería', ImageSource.gallery, const Key('foto_medida_galeria')),
           ],
           if (_procesando)
             const Padding(
               padding: EdgeInsets.only(right: 8),
-              child: Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: 14)),
+              child: Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: 20)),
             ),
           for (var i = 0; i < widget.fotos.length; i++)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Stack(children: [
-                _Miniatura(id: widget.fotos[i], onTap: () => _ver(i)),
-                if (_editable)
-                  Positioned(
-                    right: 2,
-                    top: 2,
-                    child: Material(
-                      color: c.surface.withValues(alpha: 0.85),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
+              child: Stack(
+                children: [
+                  _Miniatura(id: widget.fotos[i], onTap: () => _ver(i)),
+                  if (_editable)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: () => _quitar(widget.fotos[i]),
                         child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(Icons.close_rounded,
-                              size: 16, color: c.onSurface, semanticLabel: 'Quitar foto'),
+                          padding: const EdgeInsets.fromLTRB(14, 6, 6, 14),
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(color: AppPalette.tinta, borderRadius: BorderRadius.circular(9)),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 17,
+                              color: AppPalette.cal,
+                              semanticLabel: 'Quitar foto',
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ]),
+                ],
+              ),
             ),
           if (!_editable && widget.fotos.isEmpty)
             Center(
-              child: Text('Sin fotos',
-                  style: TextStyle(color: c.onSurfaceVariant)),
+              child: Text('Sin fotos', style: TextStyle(color: c.onSurfaceVariant)),
             ),
         ],
       ),
@@ -175,18 +180,17 @@ class _Miniatura extends ConsumerWidget {
         child: Hero(
           tag: 'foto_medida_$id',
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             child: SizedBox(
               width: 84,
               height: 84,
               child: switch (mini) {
-                AsyncData(:final value?) =>
-                  Image.memory(base64Decode(value), fit: BoxFit.cover, gaplessPlayback: true),
-                AsyncLoading() =>
-                  const Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: 14)),
+                AsyncData(:final value?) => Image.memory(base64Decode(value), fit: BoxFit.cover, gaplessPlayback: true),
+                AsyncLoading() => const Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: 20)),
                 _ => ColoredBox(
-                    color: c.surfaceContainerHighest,
-                    child: Icon(Icons.broken_image_rounded, color: c.onSurfaceVariant)),
+                  color: c.surfaceContainerHighest,
+                  child: Icon(Icons.broken_image_rounded, color: c.onSurfaceVariant),
+                ),
               },
             ),
           ),
@@ -232,8 +236,7 @@ class _FotoGrande extends ConsumerWidget {
               maxScale: 5,
               child: Hero(
                 tag: 'foto_medida_$id',
-                child: Image.memory(base64Decode(datos),
-                    fit: BoxFit.contain, gaplessPlayback: true),
+                child: Image.memory(base64Decode(datos), fit: BoxFit.contain, gaplessPlayback: true),
               ),
             ),
     );

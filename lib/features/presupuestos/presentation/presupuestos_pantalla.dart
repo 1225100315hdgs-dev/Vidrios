@@ -1,27 +1,24 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/fachada.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/utilidades/validadores.dart';
-import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/glass_card.dart';
-import '../../../core/widgets/moderno.dart';
+import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/portada.dart';
 import '../../../core/widgets/theme_toggle_button.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../clientes/presentation/clientes_pantalla.dart';
 import '../data/presupuestos_repositorio.dart';
 import '../domain/presupuesto.dart';
-import 'estado_chip.dart';
+import 'casa_cotizacion.dart';
 import '../../pagos/data/pagos_repositorio.dart';
 import '../../pagos/domain/pago.dart';
 import '../../pagos/presentation/cobro_widgets.dart';
@@ -93,32 +90,21 @@ class _PresupuestosPantallaState extends State<PresupuestosPantalla> with Single
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        toolbarHeight: 68,
-        title: const TituloPestana('Cotizaciones', subtitulo: 'Tus presupuestos y clientes'),
-        actions: const [ThemeToggleButton(), SizedBox(width: 4)],
+        toolbarHeight: 78,
+        title: const TituloPestana('Cotizaciones'),
+        actions: const [ThemeToggleButton(), SizedBox(width: 10)],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
+          preferredSize: const Size.fromHeight(62),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: GlassCard(
-              padding: const EdgeInsets.all(4),
-              radio: 16,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Bloque(
+              padding: const EdgeInsets.all(5),
+              radio: 27,
               child: TabBar(
                 controller: _tabs,
-                dividerHeight: 0,
-                indicatorSize: TabBarIndicatorSize.tab,
-                labelColor: Theme.of(context).colorScheme.onPrimary,
-                unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                labelStyle: const TextStyle(fontWeight: FontWeight.w700),
-                indicator: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  gradient: LinearGradient(
-                    colors: [Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.tertiary],
-                  ),
-                ),
                 tabs: const [
-                  Tab(height: 40, text: 'Cotizaciones'),
-                  Tab(height: 40, text: 'Clientes'),
+                  Tab(height: 44, text: 'Cotizaciones'),
+                  Tab(height: 44, text: 'Clientes'),
                 ],
               ),
             ),
@@ -173,12 +159,13 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
             padding: const EdgeInsets.only(bottom: 16),
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text('Filtrar por cliente', style: Theme.of(ctx).textTheme.titleLarge),
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+                child: Text('Filtrar por cliente', style: Theme.of(ctx).textTheme.headlineSmall),
               ),
               for (final c in clientes)
                 ListTile(
-                  leading: const IconoTintado(Icons.person_rounded),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+                  leading: AvatarIniciales(c.value),
                   title: Text(c.value),
                   onTap: () => Navigator.pop(ctx, c),
                 ),
@@ -199,31 +186,11 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
     }
     Widget separado(Widget w) => Padding(padding: const EdgeInsets.only(right: 8), child: w);
     return SizedBox(
-      height: 52,
+      height: 58,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+        padding: const EdgeInsets.fromLTRB(20, 7, 12, 7),
         children: [
-          separado(
-            FilterChip(
-              avatar: const Icon(Icons.date_range_rounded, size: 18),
-              label: Text(_rango == null ? 'Fecha' : '${Fechas.corta(_rango!.start)} – ${Fechas.corta(_rango!.end)}'),
-              selected: _rango != null,
-              showCheckmark: false,
-              onSelected: (_) => _elegirRango(),
-              onDeleted: _rango == null ? null : () => setState(() => _rango = null),
-            ),
-          ),
-          separado(
-            FilterChip(
-              avatar: const Icon(Icons.person_search_rounded, size: 18),
-              label: Text(_cliente?.nombre ?? 'Cliente'),
-              selected: _cliente != null,
-              showCheckmark: false,
-              onSelected: (_) => _elegirCliente(todos),
-              onDeleted: _cliente == null ? null : () => setState(() => _cliente = null),
-            ),
-          ),
           separado(
             _Pildora(
               texto: 'Todas',
@@ -240,10 +207,30 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
                   texto: e.etiqueta,
                   cuenta: cuentas[e] ?? 0,
                   activa: _estado == e,
-                  colores: coloresEstado(e),
+                  luz: CasaCotizacion.luz(e),
                   alTocar: () => setState(() => _estado = _estado == e ? null : e),
                 ),
               ),
+          separado(
+            FilterChip(
+              avatar: const Icon(Icons.date_range_rounded, size: 18),
+              label: Text(
+                _rango == null ? 'Fecha' : '${Fechas.cercana(_rango!.start)} a ${Fechas.cercana(_rango!.end)}',
+              ),
+              selected: _rango != null,
+              onSelected: (_) => _elegirRango(),
+              onDeleted: _rango == null ? null : () => setState(() => _rango = null),
+            ),
+          ),
+          separado(
+            FilterChip(
+              avatar: const Icon(Icons.person_search_rounded, size: 18),
+              label: Text(_cliente?.nombre ?? 'Cliente'),
+              selected: _cliente != null,
+              onSelected: (_) => _elegirCliente(todos),
+              onDeleted: _cliente == null ? null : () => setState(() => _cliente = null),
+            ),
+          ),
         ],
       ),
     );
@@ -258,15 +245,14 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
       hasta: _rango?.end,
       clienteId: _cliente?.id,
     );
-    final c = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
+    final b = Theme.of(context).brightness;
     final todos = ref.watch(presupuestosProvider);
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
             child: BarraBusqueda(
               key: const Key('presupuestos_buscar'),
               pista: 'Buscar por folio o cliente',
@@ -281,9 +267,9 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
               data: (todos) {
                 if (todos.isEmpty) {
                   return EstadoVacio(
-                    icono: Icons.request_quote_rounded,
+                    icono: Icons.add_rounded,
                     titulo: 'Aún no tienes presupuestos. ¡Crea el primero!',
-                    mensaje: 'En un par de minutos tendrás tu primera cotización en PDF.',
+                    mensaje: 'Cada cotización será una casa de tu calle. Cuando la aprueben, se le prende la luz.',
                     accion: PrimaryButton(
                       expandido: false,
                       onPressed: () => context.push(Rutas.presupuestoNuevo),
@@ -300,14 +286,15 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
                     mensaje: 'Quita algún filtro para ver más resultados.',
                   );
                 }
-                return ListView.separated(
-                  padding: EdgeInsets.fromLTRB(16, 4, 16, Espacios.finalDeLista(context, extra: 96)),
+                // La calle: casas pegadas, de lado a lado de la pantalla.
+                return ListView.builder(
+                  padding: EdgeInsets.only(top: 2, bottom: Espacios.finalDeLista(context, extra: 24)),
                   itemCount: lista.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, i) {
-                    final p = lista[i];
-                    return EntradaEscalonada(indice: i, child: _TarjetaCotizacion(p));
-                  },
+                  itemBuilder: (context, i) => _Casa(
+                    lista[i],
+                    detras: i == 0 ? null : CasaCotizacion.pintura(lista[i - 1]).zoclo(b),
+                    ultima: i == lista.length - 1,
+                  ),
                 );
               },
             ),
@@ -318,49 +305,41 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
   }
 }
 
-/// Píldora de filtro con su número (Todas 12, Enviada 4…).
+/// Píldora de filtro con su número (Todas 12, Enviada 4…) y la luz del
+/// estado.
 class _Pildora extends StatelessWidget {
-  const _Pildora({
-    required this.texto,
-    required this.cuenta,
-    required this.activa,
-    required this.alTocar,
-    this.colores,
-  });
+  const _Pildora({required this.texto, required this.cuenta, required this.activa, required this.alTocar, this.luz});
 
   final String texto;
   final int cuenta;
   final bool activa;
   final VoidCallback alTocar;
-  final List<Color>? colores;
+  final LuzVentana? luz;
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    final color = colores?.first ?? c.primary;
+    final k = FachadaTheme.of(context);
+    final color = activa ? k.sobreTinta : c.onSurface;
     return Semantics(
       selected: activa,
       button: true,
       label: '$texto, $cuenta',
       excludeSemantics: true,
-      child: InkWell(
-        key: Key('filtro_$texto'),
-        borderRadius: BorderRadius.circular(20),
-        onTap: alTocar,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: activa ? c.primary : color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: activa ? c.primary : color.withValues(alpha: 0.35)),
-          ),
-          child: Text(
-            '$texto $cuenta',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: activa ? c.onPrimary : c.onSurface,
-              fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+      child: Material(
+        color: activa ? k.tinta : c.surfaceContainerHigh,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('filtro_$texto'),
+          onTap: alTocar,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                if (luz != null) ...[PuntoLuz(estado: luz!, marco: color, tam: 14), const SizedBox(width: 8)],
+                Text('$texto $cuenta', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color)),
+              ],
             ),
           ),
         ),
@@ -369,88 +348,24 @@ class _Pildora extends StatelessWidget {
   }
 }
 
-/// Tarjeta de cotización: iniciales del color del estado, cliente, total,
-/// folio y una barrita que dice qué tan avanzada va.
-class _TarjetaCotizacion extends ConsumerWidget {
-  const _TarjetaCotizacion(this.p);
+/// Una casa de la lista: al abrirla, sus ventanas crecen hasta el detalle.
+class _Casa extends ConsumerWidget {
+  const _Casa(this.p, {required this.detras, required this.ultima});
   final Presupuesto p;
+  final Color? detras;
+  final bool ultima;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // El pago se refleja aquí en cuanto el cliente avisa o se confirma.
     final pago = SituacionPago.de(ref.watch(pagoEnListaProvider(p.id)));
-    final c = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-    final estado = p.estadoEfectivo();
-    final colores = coloresEstado(estado);
-    final tono = EstadoChip.tono(estado, CristalTheme.of(context));
-    return GlassCard(
-      padding: const EdgeInsets.all(14),
+    return CasaEnCalle(
+      p,
+      volar: true,
+      detras: detras,
+      ultima: ultima,
+      nota: pago == null ? null : EtiquetaPago(pago),
       onTap: () => context.push(Rutas.presupuesto(p.id)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              HeroSuave(
-                etiqueta: 'cotizacion_${p.id}',
-                child: AvatarIniciales(p.clienteNombre, tamano: 44, colores: colores),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p.clienteNombre.trim().isEmpty ? 'Sin nombre' : p.clienteNombre,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.titleSmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${p.folio} · ${Fechas.corta(p.fecha)} · ${p.tipoTrabajo.etiqueta}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                Dinero.formatear(p.totalCentavos),
-                style: t.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: avanceEstado(estado),
-                    minHeight: 6,
-                    color: tono.contenido,
-                    backgroundColor: c.surfaceContainerHighest,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              EstadoChip(estado),
-            ],
-          ),
-          if (pago != null) ...[
-            const SizedBox(height: 8),
-            EtiquetaPago(pago),
-          ],
-        ],
-      ),
     );
   }
 }

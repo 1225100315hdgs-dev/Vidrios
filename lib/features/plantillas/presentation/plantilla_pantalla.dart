@@ -3,37 +3,59 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/selector.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/widgets/barra_total.dart';
+import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/diseno.dart';
-import '../../../core/widgets/espacios.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/preferencias/preferencias.dart';
-import '../../../core/theme/cristal_theme.dart';
-import '../../../core/widgets/glass_card.dart';
-import '../../../core/widgets/prisma.dart';
+import '../../../core/theme/fachada_theme.dart';
+import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/fachada.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import '../../catalogo/domain/catalogo.dart';
 import '../../catalogo/presentation/producto_rapido.dart';
 import '../../presupuestos/domain/presupuesto.dart';
+import '../../presupuestos/presentation/casa_cotizacion.dart';
 import '../domain/plantilla.dart';
-import '../../../core/widgets/moderno.dart';
+import '../../../core/widgets/portada.dart';
 
-/// Icono de cada plantilla (solo interfaz).
-IconData iconoPlantilla(PlantillaTrabajo p) => switch (p.tipo) {
-      TipoTrabajo.ventanas => Icons.window_outlined,
-      TipoTrabajo.canceles => Icons.shower_outlined,
-      TipoTrabajo.puertas => Icons.door_front_door_outlined,
-      TipoTrabajo.espejos => Icons.crop_portrait,
-      TipoTrabajo.divisiones => Icons.view_column_outlined,
-      _ => Icons.category_outlined,
-    };
+/// Pared de cada tipo de trabajo (solo interfaz).
+Pintura pinturaPlantilla(PlantillaTrabajo p) => switch (p.tipo) {
+  TipoTrabajo.ventanas => Pintura.bugambilia,
+  TipoTrabajo.canceles => Pintura.anil,
+  TipoTrabajo.puertas => Pintura.oxido,
+  TipoTrabajo.espejos => Pintura.cantera,
+  TipoTrabajo.divisiones => Pintura.nopal,
+  _ => Pintura.jacaranda,
+};
+
+/// Muro chico con la pieza típica de la plantilla.
+class _MuestraPlantilla extends StatelessWidget {
+  const _MuestraPlantilla(this.p);
+  final PlantillaTrabajo p;
+
+  @override
+  Widget build(BuildContext context) {
+    double medida(String clave, double sino) =>
+        p.parametros.where((x) => x.clave == clave).firstOrNull?.defecto ?? sino;
+    return MuroPieza(
+      pintura: pinturaPlantilla(p),
+      estado: LuzVentana.encendida,
+      ancho: 78,
+      alto: 78,
+      vanos: [CasaCotizacion.vano(medida('ancho', 120), medida('alto', 100), p.tipo)],
+    );
+  }
+}
 
 /// Hoja inferior para elegir una plantilla. Devuelve los elementos ya
 /// armados o null si se cancela.
-Future<List<ElementoPresupuesto>?> elegirPlantilla(
-    BuildContext context, ParametrosCalculo parametros) async {
+Future<List<ElementoPresupuesto>?> elegirPlantilla(BuildContext context, ParametrosCalculo parametros) async {
   final p = await showModalBottomSheet<PlantillaTrabajo>(
     context: context,
     showDragHandle: true,
@@ -41,22 +63,40 @@ Future<List<ElementoPresupuesto>?> elegirPlantilla(
     builder: (ctx) => SafeArea(
       child: ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
         children: [
-          Text('Usar una plantilla', style: Theme.of(ctx).textTheme.titleLarge),
-          const SizedBox(height: 4),
+          Text('Usar una plantilla', style: Theme.of(ctx).textTheme.headlineMedium),
+          const SizedBox(height: 6),
           const Text('Escribe las medidas del hueco y la app calcula los cortes.'),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           for (final pl in Plantillas.todas)
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                key: Key('plantilla_${pl.id}'),
-                leading: CircleAvatar(child: Icon(iconoPlantilla(pl))),
-                title: Text(pl.nombre),
-                subtitle: Text(pl.descripcion),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(ctx).pop(pl),
+            InkWell(
+              key: Key('plantilla_${pl.id}'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => Navigator.of(ctx).pop(pl),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    _MuestraPlantilla(pl),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(pl.nombre, style: Theme.of(ctx).textTheme.titleMedium),
+                          Text(
+                            pl.descripcion,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(ctx).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
               ),
             ),
         ],
@@ -66,7 +106,8 @@ Future<List<ElementoPresupuesto>?> elegirPlantilla(
   if (p == null || !context.mounted) return null;
   return Navigator.of(context).push<List<ElementoPresupuesto>>(
     MaterialPageRoute(
-        builder: (_) => PlantillaPantalla(plantilla: p, parametros: parametros)),
+      builder: (_) => PlantillaPantalla(plantilla: p, parametros: parametros),
+    ),
   );
 }
 
@@ -80,8 +121,7 @@ Future<List<ElementoPresupuesto>?> elegirPlantilla(
 ///   para la próxima vez, porque dependen de la línea de aluminio del taller.
 /// - «Cuántas iguales» multiplica vidrios y accesorios de una sola vez.
 class PlantillaPantalla extends ConsumerStatefulWidget {
-  const PlantillaPantalla(
-      {super.key, required this.plantilla, required this.parametros});
+  const PlantillaPantalla({super.key, required this.plantilla, required this.parametros});
 
   final PlantillaTrabajo plantilla;
   final ParametrosCalculo parametros;
@@ -94,8 +134,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
   static const _medidasHueco = {'ancho', 'alto'};
 
   late final Map<String, TextEditingController> _valores = {
-    for (final p in widget.plantilla.parametros)
-      p.clave: TextEditingController(text: Numero.paraCampo(p.defecto)),
+    for (final p in widget.plantilla.parametros) p.clave: TextEditingController(text: Numero.paraCampo(p.defecto)),
   };
   final _precioM2 = TextEditingController(text: '0.00');
   final _tarifa = TextEditingController(text: '0.00');
@@ -121,12 +160,11 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
 
   /// Parámetros que no son el hueco ni un selector: holguras del marco.
   List<ParametroPlantilla> get _holguras => [
-        for (final prm in _p.parametros)
-          if (!_medidasHueco.contains(prm.clave) && !_esSelector(prm)) prm,
-      ];
+    for (final prm in _p.parametros)
+      if (!_medidasHueco.contains(prm.clave) && !_esSelector(prm)) prm,
+  ];
 
-  static bool _esSelector(ParametroPlantilla p) =>
-      p.entero && p.maximo - p.minimo <= 4 && p.minimo >= 1;
+  static bool _esSelector(ParametroPlantilla p) => p.entero && p.maximo - p.minimo <= 4 && p.minimo >= 1;
 
   @override
   void initState() {
@@ -156,22 +194,16 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
 
   @override
   void dispose() {
-    for (final c in [
-      ..._valores.values,
-      _precioM2,
-      _tarifa,
-      _precioPulido,
-      _precioPerforacion
-    ]) {
+    for (final c in [..._valores.values, _precioM2, _tarifa, _precioPulido, _precioPerforacion]) {
       c.dispose();
     }
     super.dispose();
   }
 
   Map<String, double> get _v => {
-        for (final e in _valores.entries)
-          if (Numero.desdeTexto(e.value.text) case final x?) e.key: x,
-      };
+    for (final e in _valores.entries)
+      if (Numero.desdeTexto(e.value.text) case final x?) e.key: x,
+  };
 
   bool get _usaPulido => _piezasSeguras.any((x) => x.pulirCantos);
   bool get _usaPerforaciones => _piezasSeguras.any((x) => x.perforaciones > 0);
@@ -188,8 +220,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
     if (_sugeridos || catalogo.isEmpty) return;
     _sugeridos = true;
     for (final rol in _p.accesorios) {
-      _accesorios[rol.clave] =
-          catalogo.where((a) => a.categoria == rol.categoria).firstOrNull;
+      _accesorios[rol.clave] = catalogo.where((a) => a.categoria == rol.categoria).firstOrNull;
     }
   }
 
@@ -204,10 +235,12 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
       if (_medidasHueco.contains(prm.clave)) continue;
       final x = v[prm.clave];
       if (x == null) continue;
-      partes.add('${prm.etiqueta.toLowerCase()} ${prm.sufijo == 'cm' ? Numero.medida(x) : Numero.corto(x)}${prm.sufijo.isEmpty ? '' : ' ${prm.sufijo}'}');
+      partes.add(
+        '${prm.etiqueta.toLowerCase()} ${prm.sufijo == 'cm' ? Numero.medida(x) : Numero.corto(x)}${prm.sufijo.isEmpty ? '' : ' ${prm.sufijo}'}',
+      );
     }
     if (_iguales > 1) partes.add('$_iguales iguales');
-    return partes.join(' · ');
+    return partes.join(', ');
   }
 
   /// Arma los elementos del presupuesto. Los accesorios del conjunto van en
@@ -247,7 +280,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
       final cantidad = pz.cantidad * _iguales;
       final e = ElementoPresupuesto(
         id: '${base + i}',
-        nombre: piezas.length == 1 ? _p.nombre : '${_p.nombre} · ${pz.nombre}',
+        nombre: piezas.length == 1 ? _p.nombre : '${_p.nombre}, ${pz.nombre}',
         materialId: _material?.id,
         materialNombre: (_material ?? _vidrioManual)?.nombre ?? '',
         tipoVidrio: (_material ?? _vidrioManual)?.tipoVidrio ?? '',
@@ -266,34 +299,36 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
         precioPerforacionCentavos: pz.perforaciones > 0 ? perf! : 0,
         observaciones: _nota,
       );
-      errores.addAll(CalculadoraPresupuesto.validarElemento(e.calculo, widget.parametros)
-          .map((x) => '${pz.nombre}: $x'));
+      errores.addAll(
+        CalculadoraPresupuesto.validarElemento(e.calculo, widget.parametros).map((x) => '${pz.nombre}: $x'),
+      );
       elementos.add(e);
     }
     return (elementos, errores);
   }
 
-  Widget _numero(TextEditingController c, String etiqueta,
-          {String? sufijo, String? prefijo, String? ayuda, Key? key}) =>
-      TextField(
-        key: key,
-        controller: c,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(
-            labelText: etiqueta,
-            suffixText: sufijo,
-            prefixText: prefijo,
-            helperText: ayuda),
-        onChanged: (_) => setState(() {}),
-      );
+  Widget _numero(
+    TextEditingController c,
+    String etiqueta, {
+    String? sufijo,
+    String? prefijo,
+    String? ayuda,
+    Key? key,
+  }) => TextField(
+    key: key,
+    controller: c,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(labelText: etiqueta, suffixText: sufijo, prefixText: prefijo, helperText: ayuda),
+    onChanged: (_) => setState(() {}),
+  );
 
   Widget _campoParametro(ParametroPlantilla prm) => _numero(
-        _valores[prm.clave]!,
-        prm.etiqueta,
-        key: Key('plantilla_param_${prm.clave}'),
-        sufijo: prm.sufijo.isEmpty ? null : prm.sufijo,
-        ayuda: prm.ayuda,
-      );
+    _valores[prm.clave]!,
+    prm.etiqueta,
+    key: Key('plantilla_param_${prm.clave}'),
+    sufijo: prm.sufijo.isEmpty ? null : prm.sufijo,
+    ayuda: prm.ayuda,
+  );
 
   /// Número entero chico (hojas): se elige con un toque.
   Widget _selector(ParametroPlantilla prm) {
@@ -301,442 +336,459 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(prm.etiqueta, style: Theme.of(context).textTheme.labelLarge),
+        Text(prm.etiqueta, style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, children: [
-          for (var n = prm.minimo.round(); n <= prm.maximo.round(); n++)
-            ChoiceChip(
-              key: Key('plantilla_${prm.clave}_$n'),
-              label: Text('$n'),
-              selected: actual == n,
-              onSelected: (_) => setState(() => _valores[prm.clave]!.text = '$n'),
-            ),
-        ]),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (var n = prm.minimo.round(); n <= prm.maximo.round(); n++)
+              ChoiceChip(
+                key: Key('plantilla_${prm.clave}_$n'),
+                label: Text('$n'),
+                selected: actual == n,
+                onSelected: (_) => setState(() => _valores[prm.clave]!.text = '$n'),
+              ),
+          ],
+        ),
       ],
     );
   }
 
   Widget _contadorIguales() {
     final t = Theme.of(context).textTheme;
-    return Row(children: [
-      const IconoTintado(Icons.copy_all_rounded),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('¿Cuántas iguales?', style: t.titleSmall),
-          Text('Multiplica vidrios y accesorios', style: t.bodySmall),
-        ]),
-      ),
-      IconButton.filledTonal(
-        key: const Key('plantilla_iguales_menos'),
-        tooltip: 'Una menos',
-        onPressed: _iguales > 1 ? () => setState(() => _iguales--) : null,
-        icon: const Icon(Icons.remove_rounded),
-      ),
-      SizedBox(
-        width: 40,
-        child: Text('$_iguales',
+    return Row(
+      children: [
+        const IconoAzulejo(Icons.copy_all_rounded),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('¿Cuántas iguales?', style: t.titleSmall),
+              Text('Multiplica vidrios y accesorios', style: t.bodySmall),
+            ],
+          ),
+        ),
+        BotonIcono(
+          key: const Key('plantilla_iguales_menos'),
+          tooltip: 'Una menos',
+          onPressed: _iguales > 1 ? () => setState(() => _iguales--) : null,
+          icono: Icons.remove_rounded,
+        ),
+        SizedBox(
+          width: 48,
+          child: Text(
+            '$_iguales',
             key: const Key('plantilla_iguales'),
             textAlign: TextAlign.center,
-            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-      ),
-      IconButton.filledTonal(
-        key: const Key('plantilla_iguales_mas'),
-        tooltip: 'Una más',
-        onPressed: _iguales < 99 ? () => setState(() => _iguales++) : null,
-        icon: const Icon(Icons.add_rounded),
-      ),
-    ]);
+            style: t.headlineMedium,
+          ),
+        ),
+        BotonIcono(
+          key: const Key('plantilla_iguales_mas'),
+          tooltip: 'Una más',
+          onPressed: _iguales < 99 ? () => setState(() => _iguales++) : null,
+          icono: Icons.add_rounded,
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final vidrios = (ref.watch(materialesActivosProvider).value ?? const [])
-        .where((m) => m.esVidrio)
-        .toList();
+    final vidrios = (ref.watch(materialesActivosProvider).value ?? const []).where((m) => m.esVidrio).toList();
     final catalogo = ref.watch(accesoriosActivosProvider).value ?? const <Accesorio>[];
     _sugerirAccesorios(catalogo);
 
     final (elementos, errores) = _armar();
     const calc = CalculadoraPresupuesto();
     final subtotal = errores.isEmpty
-        ? elementos.fold<int>(
-            0, (s, e) => s + calc.calcularElemento(e.calculo, widget.parametros).subtotal)
+        ? elementos.fold<int>(0, (s, e) => s + calc.calcularElemento(e.calculo, widget.parametros).subtotal)
         : null;
     final piezas = _piezasSeguras;
     final esquema = Theme.of(context).colorScheme;
     final v = _v;
-    final hojas = v['hojas']?.round() ??
-        piezas.fold<int>(0, (s, pz) => s + pz.cantidad).clamp(1, 6);
+    final hojas = v['hojas']?.round() ?? piezas.fold<int>(0, (s, pz) => s + pz.cantidad).clamp(1, 6);
     final m2 = piezas.fold<double>(0, (s, pz) => s + pz.anchoCm * pz.altoCm / 10000 * pz.cantidad) * _iguales;
     final vidriosTotal = piezas.fold<int>(0, (s, pz) => s + pz.cantidad) * _iguales;
-    final selectores = [for (final prm in _p.parametros) if (_esSelector(prm)) prm];
+    final selectores = [
+      for (final prm in _p.parametros)
+        if (_esSelector(prm)) prm,
+    ];
     final holguras = _holguras;
-    final hueco = [for (final prm in _p.parametros) if (_medidasHueco.contains(prm.clave)) prm];
+    final hueco = [
+      for (final prm in _p.parametros)
+        if (_medidasHueco.contains(prm.clave)) prm,
+    ];
+    final pintura = pinturaPlantilla(_p);
+    final b = Theme.of(context).brightness;
+    final t = Theme.of(context).textTheme;
+    Widget margen(Widget w) => Padding(padding: const EdgeInsets.fromLTRB(20, 32, 20, 0), child: w);
 
     return Scaffold(
-      appBar: AppBar(title: Text(_p.nombre)),
+      appBar: BarraMuro(pintura: pintura),
       body: ListView(
-        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 140)),
+        padding: const EdgeInsets.only(bottom: 28),
         children: [
-          EncabezadoHero(
-            icono: iconoPlantilla(_p),
-            titulo: _p.nombre,
-            subtitulo: _p.descripcion,
-            datos: [
-              DatoHero('$vidriosTotal', vidriosTotal == 1 ? 'vidrio' : 'vidrios'),
-              DatoHero(Numero.area(m2).replaceAll(' m²', ''), 'm²'),
-              DatoHero(subtotal == null ? '—' : Dinero.formatear(subtotal), 'subtotal'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // El hueco a escala: cambia con cada medida.
-          GlassCard(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-            child: VistaHueco(
-              key: const Key('plantilla_vista'),
-              anchoCm: v['ancho'],
-              altoCm: v['alto'],
-              hojas: hojas,
-              corrediza: _p.id.contains('corrediz'),
-              cortes: [
-                for (final pz in piezas)
-                  '${pz.cantidad * _iguales} × ${Numero.medida(pz.anchoCm)} × ${Numero.medida(pz.altoCm)} cm',
-              ],
+          // El hueco a escala en su pared: cambia con cada medida.
+          ColoredBox(
+            color: pintura.muro(b),
+            child: SobreMuro(
+              fondo: pintura.muro(b),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 4, 22, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(_p.nombre, style: t.displaySmall?.copyWith(color: pintura.tinta(b))),
+                    const SizedBox(height: 6),
+                    Text(
+                      _p.descripcion,
+                      style: t.titleSmall?.copyWith(color: pintura.tinta(b), fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 14),
+                    VistaHueco(
+                      key: const Key('plantilla_vista'),
+                      anchoCm: v['ancho'],
+                      altoCm: v['alto'],
+                      hojas: hojas,
+                      corrediza: _p.id.contains('corrediz'),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 16),
-          Seccion(
-            titulo: 'Medidas del hueco',
-            icono: Icons.straighten_rounded,
-            child: Column(children: [
-              if (hueco.length == 2)
-                Row(children: [
-                  Expanded(child: _campoParametro(hueco.firstWhere((p) => p.clave == 'ancho'))),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Icon(Icons.close, size: 18),
-                  ),
-                  Expanded(child: _campoParametro(hueco.firstWhere((p) => p.clave == 'alto'))),
-                ])
-              else
-                for (final prm in hueco)
-                  Padding(padding: const EdgeInsets.only(bottom: 12), child: _campoParametro(prm)),
-              for (final prm in selectores) ...[
-                const SizedBox(height: 14),
-                _selector(prm),
-              ],
-              const SizedBox(height: 14),
-              _contadorIguales(),
-              if (holguras.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Theme(
-                  data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    key: const Key('plantilla_holguras'),
-                    tilePadding: EdgeInsets.zero,
-                    childrenPadding: EdgeInsets.zero,
-                    leading: const IconoTintado(Icons.tune_rounded),
-                    title: const Text('Holguras del marco'),
-                    subtitle: Text(
-                      [
-                        for (final prm in holguras)
-                          '${prm.etiqueta} ${_valores[prm.clave]!.text}${prm.sufijo.isEmpty ? '' : ' ${prm.sufijo}'}',
-                      ].join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    children: [
-                      for (final prm in holguras)
-                        Padding(padding: const EdgeInsets.only(bottom: 12), child: _campoParametro(prm)),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text('Se recuerdan para la próxima vez.',
-                            style: Theme.of(context).textTheme.bodySmall),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                  ),
-                ),
-              ],
-            ]),
-          ),
-          const SizedBox(height: 12),
-          Seccion(
-            titulo: 'Cortes de vidrio',
-            icono: Icons.content_cut_rounded,
-            child: piezas.isEmpty
-                ? Text('Revisa las medidas para ver los cortes.',
-                    style: TextStyle(color: esquema.error))
-                : Column(children: [
-                    for (final pz in piezas)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const IconoTintado(Icons.straighten),
-                        title: Text(pz.nombre),
-                        subtitle: Text([
-                          if (pz.pulirCantos) 'canto pulido',
-                          if (pz.perforaciones > 0) '${pz.perforaciones} perforaciones c/u',
-                        ].join(' · ')),
-                        trailing: Text(
-                          '${pz.cantidad * _iguales} × ${Numero.medida(pz.anchoCm)} × '
-                          '${Numero.medida(pz.altoCm)} cm',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                  ]),
-          ),
-          const SizedBox(height: 12),
-          Seccion(
-            titulo: 'Vidrio y mano de obra',
-            icono: Icons.window_rounded,
-            child: Column(children: [
-              DropdownButtonFormField<String?>(
-                key: ValueKey('plantilla_material_${vidrios.length}_${_material?.id}'),
-                initialValue:
-                    vidrios.any((m) => m.id == _material?.id) ? _material?.id : null,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                    labelText: 'Vidrio del catálogo',
-                    prefixIcon: Icon(Icons.window_outlined)),
-                items: [
-                  const DropdownMenuItem<String?>(
-                      value: null, child: Text('Captura manual')),
-                  for (final m in vidrios)
-                    DropdownMenuItem<String?>(
-                      value: m.id,
-                      child: Text('${m.etiqueta} · ${Dinero.formatear(m.precioCentavos)}/m²',
-                          overflow: TextOverflow.ellipsis),
-                    ),
+          ColoredBox(
+            color: pintura.zoclo(b),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 16),
+              child: Row(
+                children: [
+                  _DatoZoclo('$vidriosTotal', vidriosTotal == 1 ? 'vidrio' : 'vidrios', pintura.tintaZoclo(b)),
+                  _DatoZoclo(Numero.area(m2).replaceAll(' m²', ''), 'm²', pintura.tintaZoclo(b)),
+                  _DatoZoclo(subtotal == null ? '—' : Dinero.formatear(subtotal), 'subtotal', pintura.tintaZoclo(b)),
                 ],
-                onChanged: (id) => setState(() {
-                  _vidrioManual = null;
-                  _material = id == null ? null : vidrios.firstWhere((m) => m.id == id);
-                  if (_material != null) {
-                    _precioM2.text = Dinero.aTextoPlano(_material!.precioCentavos);
-                  }
-                }),
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  key: const Key('plantilla_nuevo_producto'),
-                  onPressed: () async {
-                    final r = await altaRapidaVidrio(context);
-                    if (r == null || !mounted) return;
-                    setState(() {
-                      _material = r.enCatalogo ? r.material : null;
-                      _vidrioManual = r.enCatalogo ? null : r.material;
-                      _precioM2.text = Dinero.aTextoPlano(r.material.precioCentavos);
-                    });
-                  },
-                  icon: const Icon(Icons.add_circle_outline),
-                  label: const Text('¿No está? Agregar producto nuevo'),
-                ),
-              ),
-              _numero(_precioM2, 'Precio del vidrio por m²',
-                  prefijo: r'$ ', key: const Key('plantilla_precio')),
-              const SizedBox(height: 12),
-              SegmentedButton<ModoManoObra>(
-                segments: [
-                  for (final m in ModoManoObra.values)
-                    ButtonSegment(value: m, label: Text(m.etiqueta)),
-                ],
-                selected: {_modo},
-                onSelectionChanged: (s) => setState(() => _modo = s.first),
-              ),
-              const SizedBox(height: 12),
-              _numero(_tarifa, 'Mano de obra', prefijo: r'$ ',
-                  ayuda: _modo == ModoManoObra.fijo
-                      ? 'Se cobra una sola vez por todo el trabajo'
-                      : null),
-              if (_usaPulido) ...[
-                const SizedBox(height: 12),
-                _numero(_precioPulido, 'Pulido por metro lineal', prefijo: r'$ '),
-              ],
-              if (_usaPerforaciones) ...[
-                const SizedBox(height: 12),
-                _numero(_precioPerforacion, 'Precio por perforación', prefijo: r'$ '),
-              ],
-            ]),
+            ),
           ),
-          if (_p.accesorios.isNotEmpty) ...[
-            const SizedBox(height: 12),
+          margen(
             Seccion(
-              titulo: 'Accesorios',
-              icono: Icons.hardware_rounded,
-              child: Column(children: [
-                if (catalogo.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: Text('No hay accesorios en el catálogo; puedes agregarlos '
-                        'después en cada pieza.'),
-                  ),
-                for (final rol in _p.accesorios)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: DropdownButtonFormField<String?>(
-                      key: ValueKey('rol_${rol.clave}_${catalogo.length}'),
-                      initialValue: _accesorios[rol.clave]?.id,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: rol.etiqueta,
-                        suffixText: '× ${(_p.cantidadesAccesorios(_v)[rol.clave] ?? 0) * _iguales}',
+              titulo: 'Medidas del hueco',
+              icono: Icons.straighten_rounded,
+              child: Column(
+                children: [
+                  if (hueco.length == 2)
+                    Row(
+                      children: [
+                        Expanded(child: _campoParametro(hueco.firstWhere((p) => p.clave == 'ancho'))),
+                        const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('×')),
+                        Expanded(child: _campoParametro(hueco.firstWhere((p) => p.clave == 'alto'))),
+                      ],
+                    )
+                  else
+                    for (final prm in hueco)
+                      Padding(padding: const EdgeInsets.only(bottom: 12), child: _campoParametro(prm)),
+                  for (final prm in selectores) ...[const SizedBox(height: 14), _selector(prm)],
+                  const SizedBox(height: 14),
+                  _contadorIguales(),
+                  if (holguras.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Theme(
+                      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                      child: ExpansionTile(
+                        key: const Key('plantilla_holguras'),
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: EdgeInsets.zero,
+                        leading: const IconoAzulejo(Icons.tune_rounded),
+                        title: const Text('Holguras del marco'),
+                        subtitle: Text(
+                          [
+                            for (final prm in holguras)
+                              '${prm.etiqueta} ${_valores[prm.clave]!.text}${prm.sufijo.isEmpty ? '' : ' ${prm.sufijo}'}',
+                          ].join(', '),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        children: [
+                          for (final prm in holguras)
+                            Padding(padding: const EdgeInsets.only(bottom: 12), child: _campoParametro(prm)),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Se recuerdan para la próxima vez.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                       ),
-                      items: [
-                        const DropdownMenuItem<String?>(
-                            value: null, child: Text('Sin accesorio')),
-                        for (final a in catalogo)
-                          DropdownMenuItem<String?>(
-                            value: a.id,
-                            child: Text('${a.nombre} · ${Dinero.formatear(a.precioCentavos)}',
-                                overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          margen(
+            Seccion(
+              titulo: 'Cortes de vidrio',
+              icono: Icons.content_cut_rounded,
+              child: piezas.isEmpty
+                  ? Text('Revisa las medidas para ver los cortes.', style: TextStyle(color: esquema.error))
+                  : Column(
+                      children: [
+                        for (final pz in piezas)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const IconoAzulejo(Icons.straighten_rounded),
+                            title: Text(pz.nombre),
+                            subtitle: Text(
+                              [
+                                if (pz.pulirCantos) 'canto pulido',
+                                if (pz.perforaciones > 0) '${pz.perforaciones} perforaciones c/u',
+                              ].join(', '),
+                            ),
+                            trailing: Text(
+                              '${pz.cantidad * _iguales} × ${Numero.medida(pz.anchoCm)} × '
+                              '${Numero.medida(pz.altoCm)} cm',
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
                           ),
                       ],
-                      onChanged: (id) => setState(() => _accesorios[rol.clave] =
-                          id == null ? null : catalogo.firstWhere((a) => a.id == id)),
+                    ),
+            ),
+          ),
+          margen(
+            Seccion(
+              titulo: 'Vidrio y mano de obra',
+              icono: Icons.window_rounded,
+              child: Column(
+                children: [
+                  DropdownButtonFormField<String?>(
+                    borderRadius: BorderRadius.circular(22),
+                    key: ValueKey('plantilla_material_${vidrios.length}_${_material?.id}'),
+                    initialValue: vidrios.any((m) => m.id == _material?.id) ? _material?.id : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Vidrio del catálogo',
+                      prefixIcon: Icon(Icons.window_rounded),
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(value: null, child: Text('Captura manual')),
+                      for (final m in vidrios)
+                        DropdownMenuItem<String?>(
+                          value: m.id,
+                          child: Text(
+                            '${m.etiqueta}, ${Dinero.formatear(m.precioCentavos)}/m²',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (id) => setState(() {
+                      _vidrioManual = null;
+                      _material = id == null ? null : vidrios.firstWhere((m) => m.id == id);
+                      if (_material != null) {
+                        _precioM2.text = Dinero.aTextoPlano(_material!.precioCentavos);
+                      }
+                    }),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      key: const Key('plantilla_nuevo_producto'),
+                      onPressed: () async {
+                        final r = await altaRapidaVidrio(context);
+                        if (r == null || !mounted) return;
+                        setState(() {
+                          _material = r.enCatalogo ? r.material : null;
+                          _vidrioManual = r.enCatalogo ? null : r.material;
+                          _precioM2.text = Dinero.aTextoPlano(r.material.precioCentavos);
+                        });
+                      },
+                      icon: const Icon(Icons.add_circle_rounded),
+                      label: const Text('¿No está? Agregar producto nuevo'),
                     ),
                   ),
-              ]),
-            ),
-          ],
-          if (errores.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            GlassCard(
-              key: const Key('plantilla_errores'),
-              degradado: [esquema.errorContainer, esquema.errorContainer],
-              child: Row(children: [
-                Icon(Icons.info_outline_rounded, color: esquema.onErrorContainer),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(errores.join('\n'),
-                      style: TextStyle(color: esquema.onErrorContainer)),
-                ),
-              ]),
-            ),
-          ],
-        ],
-      ),
-      // Barra flotante redondeada con el total, como en Nueva cotización.
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: GlassCard(
-          desenfocar: true,
-          radio: 22,
-          padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-          child: Row(children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$vidriosTotal ${vidriosTotal == 1 ? 'vidrio' : 'vidrios'} · ${Numero.area(m2)}',
-                    style: Theme.of(context).textTheme.labelSmall,
+                  _numero(_precioM2, 'Precio del vidrio por m²', prefijo: r'$ ', key: const Key('plantilla_precio')),
+                  const SizedBox(height: 12),
+                  Selector<ModoManoObra>(
+                    opciones: {for (final m in ModoManoObra.values) m: m.etiqueta},
+                    valor: _modo,
+                    alCambiar: (m) => setState(() => _modo = m),
                   ),
-                  Text(
-                    subtotal == null ? '—' : Dinero.formatear(subtotal),
-                    key: const Key('plantilla_subtotal'),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                  const SizedBox(height: 12),
+                  _numero(
+                    _tarifa,
+                    'Mano de obra',
+                    prefijo: r'$ ',
+                    ayuda: _modo == ModoManoObra.fijo ? 'Se cobra una sola vez por todo el trabajo' : null,
                   ),
+                  if (_usaPulido) ...[
+                    const SizedBox(height: 12),
+                    _numero(_precioPulido, 'Pulido por metro lineal', prefijo: r'$ '),
+                  ],
+                  if (_usaPerforaciones) ...[
+                    const SizedBox(height: 12),
+                    _numero(_precioPerforacion, 'Precio por perforación', prefijo: r'$ '),
+                  ],
                 ],
               ),
             ),
-            PrimaryButton(
-              key: const Key('plantilla_agregar'),
-              expandido: false,
-              onPressed: errores.isEmpty
-                  ? () async {
-                      final nav = Navigator.of(context);
-                      await _recordarHolguras();
-                      nav.pop(elementos);
-                    }
-                  : null,
-              icono: Icons.add_rounded,
-              texto: 'Agregar ${elementos.length} '
-                  '${elementos.length == 1 ? 'pieza' : 'piezas'}',
+          ),
+          if (_p.accesorios.isNotEmpty)
+            margen(
+              Seccion(
+                titulo: 'Accesorios',
+                icono: Icons.hardware_rounded,
+                child: Column(
+                  children: [
+                    if (catalogo.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          'No hay accesorios en el catálogo; puedes agregarlos '
+                          'después en cada pieza.',
+                        ),
+                      ),
+                    for (final rol in _p.accesorios)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: DropdownButtonFormField<String?>(
+                          borderRadius: BorderRadius.circular(22),
+                          key: ValueKey('rol_${rol.clave}_${catalogo.length}'),
+                          initialValue: _accesorios[rol.clave]?.id,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: rol.etiqueta,
+                            suffixText: '× ${(_p.cantidadesAccesorios(_v)[rol.clave] ?? 0) * _iguales}',
+                          ),
+                          items: [
+                            const DropdownMenuItem<String?>(value: null, child: Text('Sin accesorio')),
+                            for (final a in catalogo)
+                              DropdownMenuItem<String?>(
+                                value: a.id,
+                                child: Text(
+                                  '${a.nombre}, ${Dinero.formatear(a.precioCentavos)}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (id) => setState(
+                            () => _accesorios[rol.clave] = id == null ? null : catalogo.firstWhere((a) => a.id == id),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
-          ]),
+          if (errores.isNotEmpty)
+            margen(
+              Bloque(
+                key: const Key('plantilla_errores'),
+                color: esquema.errorContainer,
+                child: Row(
+                  children: [
+                    Icon(Icons.info_rounded, color: esquema.onErrorContainer),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(errores.join('\n'), style: t.titleSmall?.copyWith(color: esquema.onErrorContainer)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+      bottomNavigationBar: BarraTotal(
+        etiqueta: '$vidriosTotal ${vidriosTotal == 1 ? 'vidrio' : 'vidrios'}, ${Numero.area(m2)}',
+        valor: subtotal == null ? '—' : Dinero.formatear(subtotal),
+        claveValor: const Key('plantilla_subtotal'),
+        boton: PrimaryButton(
+          key: const Key('plantilla_agregar'),
+          enBarra: true,
+          expandido: false,
+          onPressed: errores.isEmpty
+              ? () async {
+                  final nav = Navigator.of(context);
+                  await _recordarHolguras();
+                  nav.pop(elementos);
+                }
+              : null,
+          icono: Icons.add_rounded,
+          texto:
+              'Agregar ${elementos.length} '
+              '${elementos.length == 1 ? 'pieza' : 'piezas'}',
         ),
       ),
     );
   }
-
 }
 
-/// El hueco dibujado a escala con sus hojas: flechas en las corredizas, cotas
-/// de ancho y alto, y los cortes debajo.
+/// Cifra en el guardapolvo con su unidad.
+class _DatoZoclo extends StatelessWidget {
+  const _DatoZoclo(this.valor, this.etiqueta, this.tinta);
+  final String valor;
+  final String etiqueta;
+  final Color tinta;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(valor, style: t.headlineSmall?.copyWith(color: tinta)),
+          ),
+          Text(etiqueta, style: t.bodySmall?.copyWith(color: tinta)),
+        ],
+      ),
+    );
+  }
+}
+
+/// El hueco dibujado a escala con sus hojas encendidas: flechas en las
+/// corredizas y cotas de ancho y alto, como en un plano.
 class VistaHueco extends StatelessWidget {
-  const VistaHueco({
-    super.key,
-    required this.anchoCm,
-    required this.altoCm,
-    this.hojas = 1,
-    this.corrediza = false,
-    this.cortes = const [],
-  });
+  const VistaHueco({super.key, required this.anchoCm, required this.altoCm, this.hojas = 1, this.corrediza = false});
 
   final double? anchoCm;
   final double? altoCm;
   final int hojas;
   final bool corrediza;
-  final List<String> cortes;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     final valido = (anchoCm ?? 0) > 0 && (altoCm ?? 0) > 0;
     return Semantics(
       label: valido
           ? 'Hueco de ${Numero.medida(anchoCm!)} por ${Numero.medida(altoCm!)} centímetros, '
-              '$hojas ${hojas == 1 ? 'hoja' : 'hojas'}'
+                '$hojas ${hojas == 1 ? 'hoja' : 'hojas'}'
           : 'Escribe ancho y alto del hueco',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 170,
-            child: valido
-                ? CustomPaint(
-                    painter: _PintorHueco(
-                      ancho: anchoCm!,
-                      alto: altoCm!,
-                      hojas: hojas.clamp(1, 6),
-                      corrediza: corrediza,
-                      marco: c.onSurfaceVariant,
-                      vidrio: k.vidrio,
-                      texto: c.onSurface,
-                      estiloTexto: t.labelSmall ?? const TextStyle(fontSize: 11),
-                    ),
-                  )
-                : Center(child: Text('Escribe ancho y alto del hueco', style: t.bodyMedium)),
-          ),
-          if (cortes.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final x in cortes)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      gradient: degradadoPrisma(opacidad: 0.18),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.content_cut_rounded, size: 14, color: c.primary),
-                      const SizedBox(width: 4),
-                      Text(x, style: t.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    ]),
-                  ),
-              ],
-            ),
-          ],
-        ],
+      child: SizedBox(
+        height: 232,
+        child: valido
+            ? CustomPaint(
+                painter: _PintorHueco(
+                  ancho: anchoCm!,
+                  alto: altoCm!,
+                  hojas: hojas.clamp(1, 6),
+                  corrediza: corrediza,
+                  marco: c.onSurface,
+                  luz: k.luz,
+                  flechas: k.sobreLuz,
+                  estilo: t.titleMedium ?? const TextStyle(fontSize: 16),
+                ),
+              )
+            : Center(
+                child: Text('Escribe ancho y alto del hueco', style: t.titleSmall?.copyWith(color: c.onSurface)),
+              ),
       ),
     );
   }
@@ -749,9 +801,9 @@ class _PintorHueco extends CustomPainter {
     required this.hojas,
     required this.corrediza,
     required this.marco,
-    required this.vidrio,
-    required this.texto,
-    required this.estiloTexto,
+    required this.luz,
+    required this.flechas,
+    required this.estilo,
   });
 
   final double ancho;
@@ -759,107 +811,82 @@ class _PintorHueco extends CustomPainter {
   final int hojas;
   final bool corrediza;
   final Color marco;
-  final Color vidrio;
-  final Color texto;
-  final TextStyle estiloTexto;
+  final Color luz;
+  final Color flechas;
+  final TextStyle estilo;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Espacio para las cotas: abajo y a la derecha.
-    const margenCota = 22.0;
-    final disponible = Size(size.width - margenCota - 8, size.height - margenCota);
-    final escala = math.min(disponible.width / ancho, disponible.height / alto);
-    final w = ancho * escala;
-    final h = alto * escala;
-    final origen = Offset((size.width - margenCota - w) / 2, (disponible.height - h) / 2);
-    final rect = origen & Size(w, h);
+    // Espacio para las cotas: arriba y a la izquierda. La pieza se apoya
+    // abajo, en el guardapolvo.
+    const cota = 40.0;
+    final area = Size(size.width - cota * 1.4, size.height - cota);
+    final escala = math.min(area.width / ancho, area.height / alto);
+    final w = ancho * escala, h = alto * escala;
+    final r = Rect.fromLTWH(cota + (size.width - cota * 1.4 - w) / 2, size.height - h, w, h);
 
-    // Marco.
-    final r = RRect.fromRectAndRadius(rect, const Radius.circular(4));
-    canvas.drawRRect(
-        r,
-        Paint()
-          ..color = marco.withValues(alpha: 0.85)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3);
-
-    // Hojas: vidrio con reflejo y canto de prisma.
-    final interior = rect.deflate(4);
-    final anchoHoja = interior.width / hojas;
-    for (var i = 0; i < hojas; i++) {
-      final hoja = Rect.fromLTWH(interior.left + i * anchoHoja, interior.top, anchoHoja, interior.height)
-          .deflate(1.5);
-      canvas.drawRect(
-          hoja,
-          Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                prismaColores[0].withValues(alpha: 0.30),
-                vidrio,
-                prismaColores[2].withValues(alpha: 0.18),
-              ],
-            ).createShader(hoja));
-      canvas.drawRect(
-          hoja,
-          Paint()
-            ..color = marco.withValues(alpha: 0.55)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2);
-      // Reflejo diagonal.
-      final reflejo = Path()
-        ..moveTo(hoja.left + hoja.width * 0.2, hoja.top)
-        ..lineTo(hoja.left + hoja.width * 0.38, hoja.top)
-        ..lineTo(hoja.left, hoja.top + hoja.height * 0.45)
-        ..lineTo(hoja.left, hoja.top + hoja.height * 0.25)
-        ..close();
-      canvas.drawPath(reflejo, Paint()..color = Colors.white.withValues(alpha: 0.10));
-      if (corrediza && hojas > 1) {
-        _flecha(canvas, hoja.center, math.min(hoja.width * 0.32, 22), i.isEven);
+    final tinta = Paint()..color = marco;
+    const g = 5.0;
+    canvas.drawRect(r, tinta);
+    final anchoHoja = (r.width - g * (hojas + 1)) / hojas;
+    if (anchoHoja > 0) {
+      for (var i = 0; i < hojas; i++) {
+        final hoja = Rect.fromLTRB(
+          r.left + g + i * (anchoHoja + g),
+          r.top + g,
+          r.left + g + i * (anchoHoja + g) + anchoHoja,
+          r.bottom - g,
+        );
+        canvas.drawRect(hoja, Paint()..color = luz);
+        if (corrediza && hojas > 1) _flecha(canvas, hoja.center, math.min(hoja.width * 0.42, 34), i.isEven);
       }
     }
 
     // Cotas.
-    final cota = Paint()
-      ..color = texto.withValues(alpha: 0.6)
-      ..strokeWidth = 1;
-    final yCota = rect.bottom + 10;
-    canvas.drawLine(Offset(rect.left, yCota), Offset(rect.right, yCota), cota);
-    canvas.drawLine(Offset(rect.left, yCota - 4), Offset(rect.left, yCota + 4), cota);
-    canvas.drawLine(Offset(rect.right, yCota - 4), Offset(rect.right, yCota + 4), cota);
-    _texto(canvas, '${Numero.medida(ancho)} cm', Offset(rect.center.dx, yCota + 7), centrado: true);
-    final xCota = rect.right + 10;
-    canvas.drawLine(Offset(xCota, rect.top), Offset(xCota, rect.bottom), cota);
-    canvas.drawLine(Offset(xCota - 4, rect.top), Offset(xCota + 4, rect.top), cota);
-    canvas.drawLine(Offset(xCota - 4, rect.bottom), Offset(xCota + 4, rect.bottom), cota);
-    canvas.save();
-    canvas.translate(xCota + 6, rect.center.dy);
-    canvas.rotate(-math.pi / 2);
-    _texto(canvas, '${Numero.medida(alto)} cm', Offset.zero, centrado: true);
+    final linea = Paint()
+      ..color = marco
+      ..strokeWidth = 1.8;
+    final y = r.top - 11, x = r.left - 11;
+    canvas
+      ..drawLine(Offset(r.left, y), Offset(r.right, y), linea)
+      ..drawLine(Offset(r.left, y - 5), Offset(r.left, y + 5), linea)
+      ..drawLine(Offset(r.right, y - 5), Offset(r.right, y + 5), linea)
+      ..drawLine(Offset(x, r.top), Offset(x, r.bottom), linea)
+      ..drawLine(Offset(x - 5, r.top), Offset(x + 5, r.top), linea)
+      ..drawLine(Offset(x - 5, r.bottom), Offset(x + 5, r.bottom), linea);
+    _texto(canvas, '${Numero.medida(ancho)} cm', Offset(r.center.dx, y - 27));
+    canvas
+      ..save()
+      ..translate(x - 27, r.center.dy)
+      ..rotate(-math.pi / 2);
+    _texto(canvas, '${Numero.medida(alto)} cm', Offset.zero);
     canvas.restore();
   }
 
   void _flecha(Canvas canvas, Offset centro, double largo, bool derecha) {
     final p = Paint()
-      ..color = texto.withValues(alpha: 0.75)
-      ..strokeWidth = 2
+      ..color = flechas
+      ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
     final dir = derecha ? 1.0 : -1.0;
     final a = centro.translate(-largo / 2 * dir, 0);
     final b = centro.translate(largo / 2 * dir, 0);
-    canvas.drawLine(a, b, p);
-    canvas.drawLine(b, b.translate(-6 * dir, -5), p);
-    canvas.drawLine(b, b.translate(-6 * dir, 5), p);
+    canvas
+      ..drawLine(a, b, p)
+      ..drawLine(b, b.translate(-8 * dir, -7), p)
+      ..drawLine(b, b.translate(-8 * dir, 7), p);
   }
 
-  void _texto(Canvas canvas, String s, Offset pos, {bool centrado = false}) {
+  void _texto(Canvas canvas, String s, Offset pos) {
     final tp = TextPainter(
-      text: TextSpan(text: s, style: estiloTexto.copyWith(color: texto, fontWeight: FontWeight.w700)),
+      text: TextSpan(
+        text: s,
+        style: estilo.copyWith(color: marco),
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
-    tp.paint(canvas, centrado ? pos.translate(-tp.width / 2, 0) : pos);
+    tp.paint(canvas, pos.translate(-tp.width / 2, 0));
   }
 
   @override
@@ -869,6 +896,5 @@ class _PintorHueco extends CustomPainter {
       old.hojas != hojas ||
       old.corrediza != corrediza ||
       old.marco != marco ||
-      old.vidrio != vidrio ||
-      old.texto != texto;
+      old.luz != luz;
 }
