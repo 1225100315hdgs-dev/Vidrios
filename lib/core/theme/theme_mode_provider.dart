@@ -28,7 +28,7 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeMo
 
 /// Nombre del modo para la interfaz.
 String etiquetaModo(ThemeMode m) => switch (m) {
-  ThemeMode.system => 'Sistema',
+  ThemeMode.system => 'Automático',
   ThemeMode.light => 'Claro',
   ThemeMode.dark => 'Oscuro',
 };

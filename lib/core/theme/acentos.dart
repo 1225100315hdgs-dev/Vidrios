@@ -14,7 +14,11 @@ enum Acento {
   oceano('oceano', 'Océano', Color(0xFF0891B2), Color(0xFF6366F1), Color(0xFF22D3EE), Color(0xFF818CF8)),
   rubi('rubi', 'Rubí', Color(0xFFDC2626), Color(0xFFDB2777), Color(0xFFF87171), Color(0xFFF472B6)),
   medianoche('medianoche', 'Medianoche', Color(0xFF4F46E5), Color(0xFF0EA5E9), Color(0xFF818CF8), Color(0xFF38BDF8)),
-  aurora('aurora', 'Aurora', Color(0xFF0D9488), Color(0xFFA855F7), Color(0xFF2DD4BF), Color(0xFFC084FC));
+  aurora('aurora', 'Aurora', Color(0xFF0D9488), Color(0xFFA855F7), Color(0xFF2DD4BF), Color(0xFFC084FC)),
+  menta('menta', 'Menta', Color(0xFF0D9488), Color(0xFF16A34A), Color(0xFF5EEAD4), Color(0xFF86EFAC)),
+  coral('coral', 'Coral', Color(0xFFE85D5D), Color(0xFFF59E0B), Color(0xFFFF8A80), Color(0xFFFFC078)),
+  lavanda('lavanda', 'Lavanda', Color(0xFF7C5CE0), Color(0xFF3B82F6), Color(0xFFC4B5FD), Color(0xFF93C5FD)),
+  grafito('grafito', 'Grafito', Color(0xFF475569), Color(0xFF64748B), Color(0xFFCBD5E1), Color(0xFF94A3B8));
 
   const Acento(this.id, this.nombre, this.semilla, this.secundario, this.brillante, this.brillanteSecundario);
 
@@ -28,6 +32,10 @@ enum Acento {
   /// Colores vivos que se usan sobre el fondo azul noche (modo oscuro).
   final Color brillante;
   final Color brillanteSecundario;
+
+  /// Colores que cualquiera puede usar desde Ajustes › Apariencia. Los
+  /// demás se ganan como premio.
+  static const gratis = [cristal, menta, coral, lavanda, grafito];
 
   static Acento desdeId(String? id) => Acento.values.firstWhere((a) => a.id == id, orElse: () => Acento.cristal);
 }

@@ -16,7 +16,6 @@ import '../../ia/data/conversacion_vidrin.dart';
 import '../../ia/presentation/burbuja_vidrin.dart';
 import '../../ia/presentation/vidrin_avatar.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/theme_mode_provider.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
@@ -27,6 +26,7 @@ import '../../../core/widgets/theme_toggle_button.dart';
 import '../../auth/data/auth_repositorio.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../configuracion/domain/configuracion_negocio.dart';
+import 'apariencia.dart';
 
 /// Ajustes: perfil, tema, datos del negocio y logotipo, moneda, IVA,
 /// reglas de cobro, notificaciones, galería, usuarios y cuenta.
@@ -45,7 +45,6 @@ class MasPantalla extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(sesionActualProvider);
-    final modo = ref.watch(themeModeProvider);
     final config = ref.watch(configuracionActualProvider);
     final c = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
@@ -82,28 +81,7 @@ class MasPantalla extends ConsumerWidget {
           entra(Seccion(
             titulo: 'Apariencia',
             icono: Icons.palette_rounded,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SegmentedButton<ThemeMode>(
-                  key: const Key('selector_tema'),
-                  segments: [
-                    for (final (m, icono) in [
-                      (ThemeMode.system, Icons.brightness_auto_rounded),
-                      (ThemeMode.light, Icons.light_mode_rounded),
-                      (ThemeMode.dark, Icons.dark_mode_rounded),
-                    ])
-                      ButtonSegment(
-                          value: m, icon: Icon(icono), label: Text(etiquetaModo(m))),
-                  ],
-                  selected: {modo},
-                  onSelectionChanged: (sel) =>
-                      ref.read(themeModeProvider.notifier).cambiar(sel.first),
-                ),
-                const SizedBox(height: 6),
-                Text('Se recuerda en este teléfono.', style: t.bodySmall),
-              ],
-            ),
+            child: const SeccionApariencia(),
           )),
           const SizedBox(height: 16),
           entra(CuadriculaMosaicos(hijos: [

@@ -199,9 +199,9 @@ class Premios {
     return null;
   }
 
-  /// Colores que ya se pueden usar.
+  /// Colores que ya se pueden usar: los gratuitos y los ganados.
   static List<Acento> coloresDisponibles(Set<String> abiertos) => [
-    Acento.cristal,
+    ...Acento.gratis,
     for (final p in catalogo)
       if (p.acento != null && abiertos.contains(p.id)) p.acento!,
   ];
@@ -216,4 +216,7 @@ class Premios {
   /// Trofeos ganados, del más nuevo al más viejo.
   static List<String> trofeos(Set<String> abiertos) =>
       abiertos.where((id) => id.startsWith('trofeo_')).toList()..sort((a, b) => b.compareTo(a));
+
+  /// Premio que desbloquea un color (null si es gratis).
+  static Premio? premioDeColor(Acento a) => catalogo.where((p) => p.acento == a).firstOrNull;
 }

@@ -128,7 +128,9 @@ void main() {
     for (final l in ['fieles', 'ticket', 'mes20', 'cierres25', 'racha30', 'cien']) {
       expect(Premios.catalogo.where((x) => x.logroId == l), hasLength(1), reason: l);
     }
-    expect(Premios.coloresDisponibles({'color_rubi', 'color_aurora'}), [Acento.cristal, Acento.aurora, Acento.rubi]);
+    expect(Premios.coloresDisponibles({'color_rubi', 'color_aurora'}), [...Acento.gratis, Acento.aurora, Acento.rubi]);
+    expect(Premios.premioDeColor(Acento.menta), isNull);
+    expect(Premios.premioDeColor(Acento.rubi)!.logroId, 'cien');
     expect(Premios.accesoriosDisponibles({'vidrin_medalla'}), [AccesorioVidrin.ninguno, AccesorioVidrin.medalla]);
   });
 
@@ -177,7 +179,7 @@ void main() {
       final abiertos = {'color_esmeralda', 'trofeo_2026-12'};
       expect(Premios.porAbrir(logros, abiertos, ahora).map((p) => p.id), ['vidrin_corona']);
       expect(Premios.estado(Premios.catalogo.first, [l('primera', false)], abiertos), EstadoPremio.abierto);
-      expect(Premios.coloresDisponibles(abiertos), [Acento.cristal, Acento.esmeralda]);
+      expect(Premios.coloresDisponibles(abiertos), [...Acento.gratis, Acento.esmeralda]);
       expect(Premios.trofeos(abiertos), ['trofeo_2026-12']);
       expect(Premios.nombreTrofeo('trofeo_2026-12'), 'diciembre 2026');
     });
