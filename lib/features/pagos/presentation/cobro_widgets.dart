@@ -201,6 +201,29 @@ class EtiquetaEstado extends StatelessWidget {
   }
 }
 
+/// Etiqueta de cómo va el pago en las listas de cotizaciones.
+class EtiquetaPago extends StatelessWidget {
+  const EtiquetaPago(this.situacion, {super.key});
+  final SituacionPago situacion;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = CristalTheme.of(context);
+    final (tono, icono) = switch (situacion) {
+      SituacionPago.porRevisar => (k.advertencia, Icons.hourglass_top_rounded),
+      SituacionPago.anticipo => (k.info, Icons.pie_chart_rounded),
+      SituacionPago.pagado => (k.exito, Icons.verified_rounded),
+      SituacionPago.rechazado => (k.peligro, Icons.error_outline_rounded),
+    };
+    return EtiquetaEstado(
+      key: Key('etiqueta_pago_${situacion.name}'),
+      texto: situacion.etiqueta,
+      icono: icono,
+      tono: tono,
+    );
+  }
+}
+
 /// Opción grande para tocar (recoger/instalación, anticipo/total, tarjeta/
 /// transferencia). Se marca con borde de color y palomita.
 class OpcionTarjeta extends StatelessWidget {

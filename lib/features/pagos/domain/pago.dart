@@ -149,3 +149,56 @@ class ResumenCobros {
     );
   }
 }
+
+/// Cómo va el pago de una cotización, para la etiqueta de las listas.
+enum SituacionPago {
+  porRevisar('Pago por revisar'),
+  anticipo('Anticipo pagado'),
+  pagado('Pagado'),
+  rechazado('Pago no encontrado');
+
+  const SituacionPago(this.etiqueta);
+  final String etiqueta;
+
+  static SituacionPago? de(AvisoPago? a) {
+    if (a == null) return null;
+    return switch (a.estado) {
+      EstadoPago.avisado => porRevisar,
+      EstadoPago.rechazado => rechazado,
+      EstadoPago.confirmado => a.restaCentavos == 0 ? pagado : anticipo,
+    };
+  }
+}
+
+/// Un pago que cambió desde la última vez que se vio (para avisar al
+/// momento: al administrador cuando el cliente paga y al cliente cuando se
+/// confirma). [antes] es null si el pago es nuevo.
+class CambioPago {
+  const CambioPago(this.aviso, this.antes);
+  final AvisoPago aviso;
+  final EstadoPago? antes;
+}
+
+class CambiosPago {
+  CambiosPago._();
+
+  /// Huella de un pago: cambia si cambia el estado o el monto.
+  static String huella(AvisoPago a) => '${a.estado.valor}|${a.montoCentavos}';
+
+  /// Compara con lo ya visto (id → huella). Devuelve los pagos nuevos o con
+  /// otro estado/monto, y el mapa actualizado para guardarlo.
+  static (List<CambioPago>, Map<String, String>) detectar(Map<String, String> vistos, Iterable<AvisoPago> actuales) {
+    final cambios = <CambioPago>[];
+    final nuevo = <String, String>{};
+    for (final a in actuales) {
+      final h = huella(a);
+      nuevo[a.presupuestoId] = h;
+      final previo = vistos[a.presupuestoId];
+      if (previo == h) continue;
+      final antes = previo == null ? null : EstadoPago.desde(previo.split('|').first);
+      cambios.add(CambioPago(a, antes));
+    }
+    return (cambios, nuevo);
+  }
+}
+

@@ -21,6 +21,9 @@ import '../../clientes/presentation/clientes_pantalla.dart';
 import '../data/presupuestos_repositorio.dart';
 import '../domain/presupuesto.dart';
 import 'estado_chip.dart';
+import '../../pagos/data/pagos_repositorio.dart';
+import '../../pagos/domain/pago.dart';
+import '../../pagos/presentation/cobro_widgets.dart';
 
 /// Filtro del historial (puro, probado en test/features/presupuestos_test.dart).
 class FiltroPresupuestos {
@@ -366,12 +369,14 @@ class _Pildora extends StatelessWidget {
 
 /// Tarjeta de cotización: iniciales del color del estado, cliente, total,
 /// folio y una barrita que dice qué tan avanzada va.
-class _TarjetaCotizacion extends StatelessWidget {
+class _TarjetaCotizacion extends ConsumerWidget {
   const _TarjetaCotizacion(this.p);
   final Presupuesto p;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // El pago se refleja aquí en cuanto el cliente avisa o se confirma.
+    final pago = SituacionPago.de(ref.watch(pagoEnListaProvider(p.id)));
     final c = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
     final estado = p.estadoEfectivo();
@@ -435,6 +440,10 @@ class _TarjetaCotizacion extends StatelessWidget {
               EstadoChip(estado),
             ],
           ),
+          if (pago != null) ...[
+            const SizedBox(height: 8),
+            EtiquetaPago(pago),
+          ],
         ],
       ),
     );

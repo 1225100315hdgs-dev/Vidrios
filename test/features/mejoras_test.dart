@@ -255,6 +255,27 @@ void main() {
       expect(r.porCobrarCentavos, 350000);
     });
 
+    test('detecta al momento los pagos nuevos o que cambiaron', () {
+      final avisado = pago('7', 150000, EstadoPago.avisado, ahora);
+      var (cambios, vistos) = CambiosPago.detectar({}, [avisado]);
+      expect(cambios.single.antes, isNull);
+      // Sin cambios no se vuelve a avisar.
+      (cambios, vistos) = CambiosPago.detectar(vistos, [avisado]);
+      expect(cambios, isEmpty);
+      // La vidriería lo confirma: el cliente se entera.
+      (cambios, vistos) = CambiosPago.detectar(vistos, [pago('7', 150000, EstadoPago.confirmado, ahora)]);
+      expect(cambios.single.aviso.estado, EstadoPago.confirmado);
+      expect(cambios.single.antes, EstadoPago.avisado);
+    });
+
+    test('etiqueta del pago en las listas', () {
+      expect(SituacionPago.de(null), isNull);
+      expect(SituacionPago.de(pago('1', 150000, EstadoPago.avisado, ahora)), SituacionPago.porRevisar);
+      expect(SituacionPago.de(pago('1', 150000, EstadoPago.confirmado, ahora)), SituacionPago.anticipo);
+      expect(SituacionPago.de(pago('1', 300000, EstadoPago.confirmado, ahora)), SituacionPago.pagado);
+      expect(SituacionPago.de(pago('1', 300000, EstadoPago.rechazado, ahora)), SituacionPago.rechazado);
+    });
+
     test('la tarjeta toma el banco por la CLABE o por el nombre', () {
       expect(BancoMx.de(clabe: '012180001234567891')!.nombre, 'BBVA');
       expect(BancoMx.de(clabe: '072 180 00123456789 1')!.nombre, 'Banorte');

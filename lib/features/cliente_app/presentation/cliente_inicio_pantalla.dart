@@ -21,6 +21,9 @@ import '../../puntos/domain/puntos.dart';
 import '../../trabajo/presentation/linea_trabajo.dart';
 import '../data/cliente_app_repositorio.dart';
 import 'cliente_catalogo.dart';
+import '../../pagos/data/pagos_repositorio.dart';
+import '../../pagos/domain/pago.dart';
+import '../../pagos/presentation/cobro_widgets.dart';
 
 /// App del cliente: sus cotizaciones, el avance de sus trabajos y sus puntos.
 class ClienteInicioPantalla extends ConsumerStatefulWidget {
@@ -157,12 +160,27 @@ class _Cotizaciones extends StatelessWidget {
                   Text(Dinero.formatear(p.totalCentavos), style: t.titleMedium),
                   const SizedBox(height: 6),
                   EstadoChip(p.estadoEfectivo()),
+                  // El pago se refleja aquí en cuanto la vidriería lo confirma.
+                  if (p.estado == EstadoPresupuesto.aceptado) _PagoDe(p.id),
                 ]),
               ]),
             ),
           ),
       ],
     );
+  }
+}
+
+class _PagoDe extends ConsumerWidget {
+  const _PagoDe(this.id);
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final aviso = ref.watch(misPagosProvider).value?.where((a) => a.presupuestoId == id).firstOrNull;
+    final s = SituacionPago.de(aviso);
+    if (s == null) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.only(top: 6), child: EtiquetaPago(s));
   }
 }
 

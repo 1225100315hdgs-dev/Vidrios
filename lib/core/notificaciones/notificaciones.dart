@@ -245,6 +245,20 @@ class Notificaciones {
   }
 
   /// Notificación inmediata para comprobar que todo funciona.
+  /// Aviso al momento de un pago (el cliente avisó que pagó, o se confirmó su
+  /// pago). Se muestra con la app abierta o en segundo plano; tocarlo abre la
+  /// cotización. Gratis: lo genera el teléfono al ver el cambio en Firestore.
+  Future<void> avisoPago({required String titulo, required String cuerpo, required String presupuestoId}) async {
+    if (!_listo) return;
+    await _plugin.show(
+      id: 700000 + presupuestoId.hashCode.abs() % 99999,
+      title: titulo,
+      body: cuerpo,
+      notificationDetails: _detalles(canalAvisos, 'Avisos'),
+      payload: presupuestoId,
+    );
+  }
+
   Future<bool> probar() async {
     if (!_listo) return false;
     await _plugin.show(

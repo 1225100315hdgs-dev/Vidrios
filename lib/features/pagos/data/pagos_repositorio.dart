@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../../core/firebase/bitacora.dart';
 import '../../../core/firebase/rutas_firestore.dart';
 import '../../../core/firebase/sin_conexion.dart';
 import '../../../core/sesion/sesion.dart';
+import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../domain/pago.dart';
 
@@ -49,6 +52,36 @@ class PagosRepositorio {
         .pagos(_n)
         .snapshots()
         .map((s) => [for (final d in s.docs) AvisoPago.desdeMapa(d.id, d.data())]);
+  }
+
+  /// Los pagos de varias cotizaciones (el cliente solo puede leerlos uno por
+  /// uno). Emite la lista cada vez que cambia cualquiera.
+  Stream<List<AvisoPago>> varios(List<String> ids) {
+    if (ids.isEmpty) return Stream.value(const []);
+    late final StreamController<List<AvisoPago>> control;
+    final ultimos = <String, AvisoPago?>{};
+    final subs = <StreamSubscription<AvisoPago?>>[];
+    control = StreamController<List<AvisoPago>>(
+      onListen: () {
+        for (final id in ids) {
+          subs.add(observar(id).listen((a) {
+            ultimos[id] = a;
+            if (ultimos.length == ids.length) {
+              control.add([for (final v in ultimos.values) ?v]);
+            }
+          }, onError: (Object _) {
+            // Sin permiso o sin red para uno: se cuenta como sin pago.
+            ultimos[id] = null;
+          }));
+        }
+      },
+      onCancel: () async {
+        for (final s in subs) {
+          await s.cancel();
+        }
+      },
+    );
+    return control.stream;
   }
 
   static String? validar(Presupuesto p, int montoCentavos) {
@@ -150,3 +183,20 @@ final pagosPorRevisarProvider = StreamProvider<List<AvisoPago>>(
 
 final pagosTodosProvider = StreamProvider<List<AvisoPago>>(
     (ref) => ref.watch(pagosRepositorioProvider).todos());
+
+/// Pagos de las cotizaciones aceptadas del cliente que tiene la sesión.
+final misPagosProvider = StreamProvider<List<AvisoPago>>((ref) {
+  final lista = ref.watch(presupuestosProvider).value ?? const <Presupuesto>[];
+  final ids = [
+    for (final p in lista)
+      if (p.estado == EstadoPresupuesto.aceptado) p.id,
+  ]..sort();
+  return ref.watch(pagosRepositorioProvider).varios(ids);
+});
+
+/// El pago de una cotización tomado de la lista del administrador (sin
+/// abrir un listener por tarjeta).
+final pagoEnListaProvider = Provider.family<AvisoPago?, String>((ref, id) {
+  final todos = ref.watch(pagosTodosProvider).value ?? const <AvisoPago>[];
+  return todos.where((a) => a.presupuestoId == id).firstOrNull;
+});
