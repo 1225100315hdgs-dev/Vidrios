@@ -144,6 +144,17 @@ class Nivel {
   }
 }
 
+/// Qué tan difícil es un logro: cambia el color de su insignia.
+enum Rareza {
+  comun('Común'),
+  raro('Raro'),
+  epico('Épico'),
+  legendario('Legendario');
+
+  const Rareza(this.nombre);
+  final String nombre;
+}
+
 /// Un logro (insignia). [actual]/[objetivo] para la barrita de avance.
 class Logro {
   const Logro(this.id, this.titulo, this.descripcion, this.actual, this.objetivo);
@@ -157,6 +168,16 @@ class Logro {
   bool get logrado => actual >= objetivo;
   double get fraccion => (actual / objetivo).clamp(0.0, 1.0);
 
+  /// Venta que cuenta como "grande" para el logro del mismo nombre.
+  static const ventaGrandeCentavos = 1000000;
+
+  Rareza get rareza => switch (id) {
+        'primera' || 'reto' || 'venta' || 'racha3' => Rareza.comun,
+        'diez' || 'clientes' || 'fieles' || 'ticket' => Rareza.raro,
+        'racha7' || 'cierres' || 'meta' || 'mes20' || 'cincuenta' => Rareza.epico,
+        _ => Rareza.legendario,
+      };
+
   static List<Logro> calcular(Iterable<Presupuesto> lista, ProgresoMeta meta, DateTime ahora) {
     final hechas = lista.where((p) => p.estado != EstadoPresupuesto.borrador).length;
     final aprobadas = Metas.aprobadas(lista).length;
@@ -166,6 +187,15 @@ class Logro {
         if (p.clienteId.isNotEmpty) p.clienteId
     }.length;
     final hoy = Metas.cotizacionesHoy(lista, ahora);
+    final porCliente = <String, int>{};
+    var delMes = 0;
+    for (final p in lista) {
+      if (p.estado == EstadoPresupuesto.borrador) continue;
+      if (p.clienteId.isNotEmpty) porCliente[p.clienteId] = (porCliente[p.clienteId] ?? 0) + 1;
+      if (p.fecha.year == ahora.year && p.fecha.month == ahora.month) delMes++;
+    }
+    final fiel = porCliente.values.fold(0, (a, b) => a > b ? a : b);
+    final ventaGrande = Metas.aprobadas(lista).any((p) => p.totalCentavos >= ventaGrandeCentavos);
     return [
       Logro('primera', 'Primer paso', 'Envía tu primera cotización', hechas, 1),
       Logro('reto', 'Reto del día', 'Haz ${Metas.retoDiario} cotizaciones hoy', hoy, Metas.retoDiario),
@@ -178,6 +208,12 @@ class Logro {
       Logro('meta', 'Meta cumplida', 'Alcanza tu meta de ventas del mes',
           meta.cumplida ? 1 : 0, 1),
       Logro('cincuenta', 'Maestro cotizador', 'Llega a 50 cotizaciones', hechas, 50),
+      Logro('fieles', 'Cliente fiel', 'Cotiza 3 veces a un mismo cliente', fiel, 3),
+      Logro('ticket', 'Venta grande', 'Que te aprueben una cotización de \$10,000 o más', ventaGrande ? 1 : 0, 1),
+      Logro('mes20', 'Mes productivo', 'Haz 20 cotizaciones en un mes', delMes, 20),
+      Logro('cierres25', 'Vendedor estrella', 'Logra 25 cotizaciones aprobadas', aprobadas, 25),
+      Logro('racha30', 'Imparable', 'Cotiza 30 días seguidos', racha, 30),
+      Logro('cien', 'Centenario', 'Llega a 100 cotizaciones', hechas, 100),
     ];
   }
 }

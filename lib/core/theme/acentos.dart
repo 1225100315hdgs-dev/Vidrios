@@ -10,7 +10,11 @@ enum Acento {
   esmeralda('esmeralda', 'Esmeralda', Color(0xFF10B981), Color(0xFF84CC16), Color(0xFF34D399), Color(0xFFA3E635)),
   atardecer('atardecer', 'Atardecer', Color(0xFFF97316), Color(0xFFF43F5E), Color(0xFFFB923C), Color(0xFFFB7185)),
   violeta('violeta', 'Violeta', Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFA78BFA), Color(0xFFF472B6)),
-  oro('oro', 'Oro', Color(0xFFEAB308), Color(0xFFF59E0B), Color(0xFFFACC15), Color(0xFFFBBF24));
+  oro('oro', 'Oro', Color(0xFFEAB308), Color(0xFFF59E0B), Color(0xFFFACC15), Color(0xFFFBBF24)),
+  oceano('oceano', 'Océano', Color(0xFF0891B2), Color(0xFF6366F1), Color(0xFF22D3EE), Color(0xFF818CF8)),
+  rubi('rubi', 'Rubí', Color(0xFFDC2626), Color(0xFFDB2777), Color(0xFFF87171), Color(0xFFF472B6)),
+  medianoche('medianoche', 'Medianoche', Color(0xFF4F46E5), Color(0xFF0EA5E9), Color(0xFF818CF8), Color(0xFF38BDF8)),
+  aurora('aurora', 'Aurora', Color(0xFF0D9488), Color(0xFFA855F7), Color(0xFF2DD4BF), Color(0xFFC084FC));
 
   const Acento(this.id, this.nombre, this.semilla, this.secundario, this.brillante, this.brillanteSecundario);
 
@@ -33,7 +37,11 @@ enum AccesorioVidrin {
   ninguno('ninguno', 'Sin accesorio'),
   casco('casco', 'Casco de obra'),
   lentes('lentes', 'Lentes de sol'),
-  corona('corona', 'Corona');
+  corona('corona', 'Corona'),
+  gorra('gorra', 'Gorra'),
+  mono('mono', 'Moño'),
+  audifonos('audifonos', 'Audífonos'),
+  medalla('medalla', 'Medalla');
 
   const AccesorioVidrin(this.id, this.nombre);
   final String id;

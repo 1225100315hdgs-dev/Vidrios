@@ -247,7 +247,7 @@ class _VidrinPainter extends CustomPainter {
       );
   }
 
-  /// Premios: casco de obra, lentes de sol o corona.
+  /// Premios: casco, lentes, corona, gorra, moño, audífonos o medalla.
   void _accesorio(Canvas canvas, double s) {
     switch (accesorio) {
       case AccesorioVidrin.ninguno:
@@ -305,6 +305,87 @@ class _VidrinPainter extends CustomPainter {
               ..color = const Color(0xFFB45309),
           )
           ..drawCircle(Offset(s * 0.5, s * 0.06), s * 0.03, Paint()..color = const Color(0xFFF43F5E));
+      case AccesorioVidrin.gorra:
+        final copa = Path()
+          ..moveTo(s * 0.2, s * 0.19)
+          ..quadraticBezierTo(s * 0.22, -s * 0.05, s * 0.5, -s * 0.05)
+          ..quadraticBezierTo(s * 0.78, -s * 0.05, s * 0.8, s * 0.19)
+          ..close();
+        canvas
+          ..drawRRect(
+            RRect.fromRectAndRadius(Rect.fromLTWH(-s * 0.02, s * 0.14, s * 0.5, s * 0.08), Radius.circular(s * 0.04)),
+            Paint()..color = const Color(0xFF1D4ED8),
+          )
+          ..drawPath(copa, Paint()..color = const Color(0xFF2563EB))
+          ..drawLine(
+            Offset(s * 0.5, -s * 0.04),
+            Offset(s * 0.5, s * 0.18),
+            Paint()
+              ..color = Colors.white.withValues(alpha: 0.35)
+              ..strokeWidth = s * 0.015,
+          )
+          ..drawCircle(Offset(s * 0.5, -s * 0.05), s * 0.025, Paint()..color = const Color(0xFF1D4ED8));
+      case AccesorioVidrin.mono:
+        final rojo = Paint()..color = const Color(0xFFE11D48);
+        final centro = Offset(s * 0.5, s * 0.82);
+        canvas
+          ..drawPath(
+            Path()
+              ..moveTo(centro.dx, centro.dy)
+              ..lineTo(centro.dx - s * 0.15, centro.dy - s * 0.07)
+              ..lineTo(centro.dx - s * 0.15, centro.dy + s * 0.07)
+              ..close(),
+            rojo,
+          )
+          ..drawPath(
+            Path()
+              ..moveTo(centro.dx, centro.dy)
+              ..lineTo(centro.dx + s * 0.15, centro.dy - s * 0.07)
+              ..lineTo(centro.dx + s * 0.15, centro.dy + s * 0.07)
+              ..close(),
+            rojo,
+          )
+          ..drawRRect(
+            RRect.fromRectAndRadius(Rect.fromCenter(center: centro, width: s * 0.07, height: s * 0.08),
+                Radius.circular(s * 0.02)),
+            Paint()..color = const Color(0xFF9F1239),
+          );
+      case AccesorioVidrin.audifonos:
+        canvas.drawArc(
+          Rect.fromLTWH(s * 0.1, -s * 0.04, s * 0.8, s * 0.9),
+          math.pi * 1.05,
+          math.pi * 0.9,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = s * 0.05
+            ..strokeCap = StrokeCap.round
+            ..color = const Color(0xFF1F2937),
+        );
+        for (final x in [s * 0.02, s * 0.84]) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(Rect.fromLTWH(x, s * 0.34, s * 0.14, s * 0.24), Radius.circular(s * 0.06)),
+            Paint()..color = const Color(0xFF7C3AED),
+          );
+        }
+      case AccesorioVidrin.medalla:
+        Paint cinta(Color color) => Paint()
+          ..color = color
+          ..strokeWidth = s * 0.05
+          ..strokeCap = StrokeCap.round;
+        canvas
+          ..drawLine(Offset(s * 0.4, s * 0.74), Offset(s * 0.5, s * 0.86), cinta(const Color(0xFF2563EB)))
+          ..drawLine(Offset(s * 0.6, s * 0.74), Offset(s * 0.5, s * 0.86), cinta(const Color(0xFFDC2626)))
+          ..drawCircle(Offset(s * 0.5, s * 0.9), s * 0.075, Paint()..color = const Color(0xFFFBBF24))
+          ..drawCircle(
+            Offset(s * 0.5, s * 0.9),
+            s * 0.075,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = s * 0.015
+              ..color = const Color(0xFFB45309),
+          )
+          ..drawCircle(Offset(s * 0.5, s * 0.9), s * 0.03, Paint()..color = const Color(0xFFFDE68A));
     }
   }
 

@@ -491,7 +491,21 @@ IconData iconoLogro(String id) => switch (id) {
   'racha7' => Icons.whatshot_rounded,
   'cierres' => Icons.emoji_events_rounded,
   'meta' => Icons.flag_rounded,
+  'fieles' => Icons.favorite_rounded,
+  'ticket' => Icons.diamond_rounded,
+  'mes20' => Icons.calendar_month_rounded,
+  'cierres25' => Icons.star_rounded,
+  'racha30' => Icons.all_inclusive_rounded,
+  'cien' => Icons.workspace_premium_rounded,
   _ => Icons.military_tech_rounded,
+};
+
+/// Color de la insignia según qué tan difícil es el logro.
+List<Color> coloresRareza(Rareza r) => switch (r) {
+  Rareza.comun => const [Color(0xFF64748B), Color(0xFF94A3B8)],
+  Rareza.raro => const [Color(0xFF0284C7), Color(0xFF38BDF8)],
+  Rareza.epico => const [Color(0xFF7C3AED), Color(0xFFC084FC)],
+  Rareza.legendario => const [Color(0xFFD97706), Color(0xFFFCD34D)],
 };
 
 /// Pantalla de metas: meta del mes, nivel, racha, reto y logros.
@@ -610,15 +624,55 @@ class MetasPantalla extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Logros (${r.logrados}/${r.logros.length})', style: t.titleMedium),
-              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: Text('Logros', style: t.titleMedium)),
+                  Text(
+                    '${r.logrados} de ${r.logros.length}',
+                    style: t.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  key: const Key('logros_coleccion'),
+                  value: r.logros.isEmpty ? 0 : r.logrados / r.logros.length,
+                  minHeight: 8,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  for (final rz in Rareza.values)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(colors: coloresRareza(rz)),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(rz.nombre, style: t.labelSmall),
+                      ],
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: columnas,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: 1.05,
+                childAspectRatio: 0.82,
                 children: [for (final l in r.logros) _LogroCelda(l)],
               ),
               const SizedBox(height: 20),
@@ -639,24 +693,50 @@ class _LogroCelda extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
+    final colores = coloresRareza(l.rareza);
+    final tinta = Theme.of(context).brightness == Brightness.dark ? colores.last : colores.first;
     return GlassCard(
       key: Key('logro_${l.id}'),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: l.logrado ? LinearGradient(colors: k.encabezado) : null,
-              color: l.logrado ? null : c.surfaceContainerHighest,
-            ),
-            child: Icon(
-              l.logrado ? iconoLogro(l.id) : Icons.lock_outline_rounded,
-              color: l.logrado ? Colors.white : c.onSurfaceVariant,
+          SizedBox(
+            width: 52,
+            height: 52,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Anillo de avance alrededor de la insignia.
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: l.fraccion,
+                    strokeWidth: 3.5,
+                    strokeCap: StrokeCap.round,
+                    color: tinta,
+                    backgroundColor: c.surfaceContainerHighest,
+                  ),
+                ),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: l.logrado
+                        ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colores)
+                        : null,
+                    color: l.logrado ? null : c.surfaceContainerHighest,
+                    boxShadow: l.logrado
+                        ? [BoxShadow(color: colores.last.withValues(alpha: 0.45), blurRadius: 14)]
+                        : null,
+                  ),
+                  child: Icon(
+                    l.logrado ? iconoLogro(l.id) : Icons.lock_outline_rounded,
+                    size: 22,
+                    color: l.logrado ? Colors.white : c.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 6),
@@ -675,20 +755,23 @@ class _LogroCelda extends StatelessWidget {
             style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
           ),
           const Spacer(),
-          if (!l.logrado)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(value: l.fraccion, minHeight: 5),
-            )
-          else
-            Text('¡Logrado!', style: t.labelSmall?.copyWith(color: c.primary)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: tinta.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              l.logrado ? '${l.rareza.nombre} · ¡Logrado!' : '${l.rareza.nombre} · ${l.actual.clamp(0, l.objetivo)}/${l.objetivo}',
+              style: t.labelSmall?.copyWith(color: tinta, fontWeight: FontWeight.w700),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Avance de nivel del cliente (en su pestaña de Puntos).
 class NivelClienteTarjeta extends StatelessWidget {
   const NivelClienteTarjeta({super.key, required this.ganados});
   final int ganados;

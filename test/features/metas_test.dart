@@ -106,6 +106,32 @@ void main() {
     });
   });
 
+  test('logros nuevos: cliente fiel, mes productivo, venta grande y rareza', () {
+    final hoy = DateTime(2026, 12, 16);
+    final lista = [
+      for (var i = 0; i < 3; i++) p('f$i', EstadoPresupuesto.enviado, hoy),
+      p('otro', EstadoPresupuesto.enviado, hoy, cliente: 'c2'),
+      p('b', EstadoPresupuesto.borrador, hoy, cliente: 'c3'),
+    ];
+    final logros = Logro.calcular(lista, ProgresoMeta.calcular(lista, 0, hoy), hoy);
+    Logro de(String id) => logros.firstWhere((l) => l.id == id);
+    expect(de('fieles').logrado, isTrue);
+    expect(de('mes20').actual, 4);
+    expect(de('ticket').logrado, isFalse);
+    expect(de('cien').objetivo, 100);
+    expect(de('primera').rareza, Rareza.comun);
+    expect(de('ticket').rareza, Rareza.raro);
+    expect(de('cien').rareza, Rareza.legendario);
+    // Cada logro nuevo tiene su premio y los ids no se repiten.
+    final ids = Premios.catalogo.map((x) => x.id).toList();
+    expect(ids.toSet().length, ids.length);
+    for (final l in ['fieles', 'ticket', 'mes20', 'cierres25', 'racha30', 'cien']) {
+      expect(Premios.catalogo.where((x) => x.logroId == l), hasLength(1), reason: l);
+    }
+    expect(Premios.coloresDisponibles({'color_rubi', 'color_aurora'}), [Acento.cristal, Acento.aurora, Acento.rubi]);
+    expect(Premios.accesoriosDisponibles({'vidrin_medalla'}), [AccesorioVidrin.ninguno, AccesorioVidrin.medalla]);
+  });
+
   testWidgets('se pone la meta y la pantalla muestra logros', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
