@@ -5,6 +5,7 @@ import '../../../core/sesion/sesion.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../domain/metas.dart';
+import '../domain/premios.dart';
 
 /// Meta de ventas del mes, en centavos. Se guarda en este teléfono (por
 /// negocio); 0 = sin meta.
@@ -34,8 +35,7 @@ class MetaMensualNotifier extends Notifier<int> {
   }
 }
 
-final metaMensualProvider =
-    NotifierProvider<MetaMensualNotifier, int>(MetaMensualNotifier.new);
+final metaMensualProvider = NotifierProvider<MetaMensualNotifier, int>(MetaMensualNotifier.new);
 
 /// Todo lo de metas, calculado de las cotizaciones.
 class ResumenMetas {
@@ -59,5 +59,44 @@ final resumenMetasProvider = Provider<ResumenMetas>((ref) {
     Metas.cotizacionesHoy(lista, ahora),
     Nivel.de(Nivel.experiencia(lista)),
     Logro.calcular(lista, meta, ahora),
+  );
+});
+
+/// Premios ya abiertos (ids), guardados en este teléfono por negocio.
+class PremiosAbiertosNotifier extends Notifier<Set<String>> {
+  String get _clave => 'premios_abiertos_${ref.read(sesionActualProvider).negocioId ?? ''}';
+
+  @override
+  Set<String> build() {
+    ref.watch(sesionActualProvider);
+    return {...?ref.watch(preferenciasProvider)?.getStringList(_clave)};
+  }
+
+  Future<void> abrir(String id) async {
+    if (state.contains(id)) return;
+    state = {...state, id};
+    await ref.read(preferenciasProvider)?.setStringList(_clave, state.toList());
+  }
+}
+
+final premiosAbiertosProvider = NotifierProvider<PremiosAbiertosNotifier, Set<String>>(PremiosAbiertosNotifier.new);
+
+/// Premios: los que faltan por abrir, el siguiente por ganar y lo abierto.
+class ResumenPremios {
+  const ResumenPremios(this.porAbrir, this.siguiente, this.abiertos, this.logros);
+  final List<Premio> porAbrir;
+  final ({Premio premio, Logro logro})? siguiente;
+  final Set<String> abiertos;
+  final List<Logro> logros;
+}
+
+final resumenPremiosProvider = Provider<ResumenPremios>((ref) {
+  final logros = ref.watch(resumenMetasProvider).logros;
+  final abiertos = ref.watch(premiosAbiertosProvider);
+  return ResumenPremios(
+    Premios.porAbrir(logros, abiertos, DateTime.now()),
+    Premios.siguiente(logros, abiertos),
+    abiertos,
+    logros,
   );
 });

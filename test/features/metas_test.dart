@@ -7,7 +7,10 @@ import 'package:vidrio_presupuestos/core/preferencias/preferencias.dart';
 import 'package:vidrio_presupuestos/core/sesion/sesion.dart';
 import 'package:vidrio_presupuestos/core/theme/app_theme.dart';
 import 'package:vidrio_presupuestos/features/metas/data/metas_provider.dart';
+import 'package:vidrio_presupuestos/core/theme/acentos.dart';
 import 'package:vidrio_presupuestos/features/metas/domain/metas.dart';
+import 'package:vidrio_presupuestos/features/metas/domain/premios.dart';
+import 'package:vidrio_presupuestos/features/metas/presentation/premios_widgets.dart';
 import 'package:vidrio_presupuestos/features/metas/presentation/metas_widgets.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/data/presupuestos_repositorio.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dart';
@@ -23,8 +26,7 @@ void main() {
     precioM2Centavos: 100000,
   );
 
-  Presupuesto p(String id, EstadoPresupuesto estado, DateTime fecha,
-          {String cliente = 'c1', DateTime? aprobada}) =>
+  Presupuesto p(String id, EstadoPresupuesto estado, DateTime fecha, {String cliente = 'c1', DateTime? aprobada}) =>
       Presupuesto(
         id: id,
         folio: 'VP-$id',
@@ -36,8 +38,7 @@ void main() {
         elementos: const [pieza],
         parametros: const ParametrosCalculo(),
         historial: [
-          if (aprobada != null)
-            CambioEstado(estado: EstadoPresupuesto.aceptado, fecha: aprobada, usuarioNombre: 'Ana'),
+          if (aprobada != null) CambioEstado(estado: EstadoPresupuesto.aceptado, fecha: aprobada, usuarioNombre: 'Ana'),
         ],
         creadoPor: 'u1',
         actualizadoEn: fecha,
@@ -109,21 +110,22 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final ahora = DateTime.now();
-    final lista = [
-      p('a', EstadoPresupuesto.aceptado, ahora, aprobada: ahora),
-    ];
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        preferenciasProvider.overrideWithValue(prefs),
-        sesionActualProvider.overrideWithValue(const Sesion(
-            estado: EstadoSesion.activa, uid: 'u1', negocioId: 'n1', rol: Rol.administrador)),
-        presupuestosProvider.overrideWith((ref) => Stream.value(lista)),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: const Scaffold(body: SingleChildScrollView(child: MetaTarjeta())),
+    final lista = [p('a', EstadoPresupuesto.aceptado, ahora, aprobada: ahora)];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          preferenciasProvider.overrideWithValue(prefs),
+          sesionActualProvider.overrideWithValue(
+            const Sesion(estado: EstadoSesion.activa, uid: 'u1', negocioId: 'n1', rol: Rol.administrador),
+          ),
+          presupuestosProvider.overrideWith((ref) => Stream.value(lista)),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(body: SingleChildScrollView(child: MetaTarjeta())),
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     expect(find.text('Poner meta'), findsOneWidget);
     await tester.tap(find.byKey(const Key('meta_poner')));
@@ -134,5 +136,57 @@ void main() {
     expect(prefs.getInt('meta_mensual_n1'), 500000);
     expect(find.textContaining('de \$'), findsWidgets);
     expect(find.textContaining('Nivel 1'), findsOneWidget);
+  });
+
+  group('Premios', () {
+    Logro l(String id, bool hecho) => Logro(id, id, 'Haz $id', hecho ? 1 : 0, 1);
+    final ahora = DateTime(2026, 12, 16);
+
+    test('se ganan con los logros y el trofeo con la meta del mes', () {
+      final logros = [l('primera', true), l('diez', false), l('meta', true)];
+      final abrir = Premios.porAbrir(logros, {}, ahora).map((p) => p.id).toList();
+      expect(abrir, ['color_esmeralda', 'vidrin_corona', 'trofeo_2026-12']);
+      expect(Premios.siguiente(logros, {})!.premio.id, 'vidrin_casco');
+      // Abiertos ya no se vuelven a ofrecer y quedan para siempre.
+      final abiertos = {'color_esmeralda', 'trofeo_2026-12'};
+      expect(Premios.porAbrir(logros, abiertos, ahora).map((p) => p.id), ['vidrin_corona']);
+      expect(Premios.estado(Premios.catalogo.first, [l('primera', false)], abiertos), EstadoPremio.abierto);
+      expect(Premios.coloresDisponibles(abiertos), [Acento.cristal, Acento.esmeralda]);
+      expect(Premios.trofeos(abiertos), ['trofeo_2026-12']);
+      expect(Premios.nombreTrofeo('trofeo_2026-12'), 'diciembre 2026');
+    });
+  });
+
+  testWidgets('el cofre se abre, guarda el premio y lo usa', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final ahora = DateTime.now();
+    final lista = [p('a', EstadoPresupuesto.aceptado, ahora, aprobada: ahora)];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          preferenciasProvider.overrideWithValue(prefs),
+          sesionActualProvider.overrideWithValue(
+            const Sesion(estado: EstadoSesion.activa, uid: 'u1', negocioId: 'n1', rol: Rol.administrador),
+          ),
+          presupuestosProvider.overrideWith((ref) => Stream.value(lista)),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(body: SingleChildScrollView(child: PremioPendienteTarjeta())),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('¡Ganaste un premio!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('premio_abrir')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cofre_abrir')));
+    await tester.pumpAndSettle();
+    expect(find.text('Color Esmeralda'), findsOneWidget);
+    expect(prefs.getStringList('premios_abiertos_n1'), contains('color_esmeralda'));
+    await tester.tap(find.byKey(const Key('premio_usar')));
+    await tester.pumpAndSettle();
+    expect(prefs.getString(AcentoNotifier.clave), 'esmeralda');
   });
 }
