@@ -1,11 +1,13 @@
-# Ficha de distribución — Vidrio Presupuestos
+# Ficha de distribución — Vidrín Cotiza
+
+> Nombre anterior: Vidrio Presupuestos (así aparece en Uptodown y AppGallery hasta subir la versión 1.0.3).
 
 Sirve para AppGallery Connect y para la entrega de la
 Unidad IV. Describe **solo funciones que la app ya tiene**.
 
 | Campo | Contenido |
 |---|---|
-| Título | Vidrio Presupuestos |
+| Título | Vidrín Cotiza |
 | Versión | 1.0.2 (compilación 3) |
 | Identificador | `com.tunegocio.vidrio_presupuestos` |
 | Plataforma | Android 7.0 (API 24) o superior |
@@ -37,7 +39,7 @@ En teléfonos sin servicios de Google (HMS), el asistente con IA (Vidrín, inclu
 
 ## Descripción completa
 ```
-Vidrio Presupuestos ayuda a vidrierías y talleres de aluminio a cotizar rápido y con precios exactos, para que el cliente no espere.
+Vidrín Cotiza ayuda a vidrierías y talleres de aluminio a cotizar rápido y con precios exactos, para que el cliente no espere.
 
 • Cotización en una sola pantalla: elige el vidrio, escribe varias medidas a la vez y ve el total al momento.
 • Cotiza con tu voz: dicta cliente, medidas y vidrio, y Vidrín arma la cotización por ti.

@@ -93,7 +93,7 @@ class _SplashPantallaState extends ConsumerState<SplashPantalla>
                               ),
                       ),
                       const SizedBox(height: 24),
-                      Text('Vidrio Presupuestos',
+                      Text('Vidrín Cotiza',
                           textAlign: TextAlign.center,
                           style: t.headlineMedium?.copyWith(color: sobreDegradado)),
                       const SizedBox(height: 6),

@@ -19,7 +19,7 @@ class LegalPantalla extends StatelessWidget {
     ('Responsable',
         '${DatosLegales.responsable}, con domicilio en ${DatosLegales.domicilio}, '
             'es responsable del tratamiento de los datos personales que se '
-            'recaban en la aplicación Vidrio Presupuestos.'),
+            'recaban en la aplicación Vidrín Cotiza.'),
     ('Datos que se recaban',
         'De los usuarios de la app: nombre, correo electrónico y la vidriería '
             'a la que pertenecen. De los clientes de cada vidriería: nombre, '
@@ -48,7 +48,7 @@ class LegalPantalla extends StatelessWidget {
 
   static const _terminos = [
     ('Objeto',
-        'Vidrio Presupuestos es una herramienta para que vidrierías elaboren '
+        'Vidrín Cotiza es una herramienta para que vidrierías elaboren '
             'presupuestos, administren clientes y den seguimiento a sus ventas.'),
     ('Cuentas',
         'Quien registra una vidriería es su administrador y responde por las '

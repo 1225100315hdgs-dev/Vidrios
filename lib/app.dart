@@ -16,7 +16,7 @@ class VidrioApp extends ConsumerWidget {
     // La moneda elegida en Ajustes se aplica a todos los importes.
     Dinero.moneda = Moneda.desdeCodigo(ref.watch(configuracionActualProvider).moneda);
     return MaterialApp.router(
-      title: 'Vidrio Presupuestos',
+      title: 'Vidrín Cotiza',
       debugShowCheckedModeBanner: false,
       // Color y accesorio de Vidrín que se ganaron como premio.
       theme: AppTheme.tema(

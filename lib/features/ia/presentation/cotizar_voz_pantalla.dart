@@ -62,7 +62,7 @@ class _CotizarVozState extends ConsumerState<CotizarVozPantalla> {
       if (!await g.permiso()) {
         if (mounted) {
           setState(() => _error = 'Necesito el permiso del micrófono para escucharte. '
-              'Puedes darlo en Ajustes del teléfono > Apps > Vidrio Presupuestos > Permisos.');
+              'Puedes darlo en Ajustes del teléfono > Apps > Vidrín Cotiza > Permisos.');
         }
         return;
       }

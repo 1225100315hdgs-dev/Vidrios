@@ -27,9 +27,9 @@ Future<void> mostrarInvitacion(BuildContext context, Invitacion inv) {
   final texto = esCliente
       ? 'Hola${(inv.clienteNombre ?? '').isEmpty ? '' : ' ${inv.clienteNombre}'}, en '
           '${inv.negocioNombre} ya puedes ver tus cotizaciones, aceptarlas y seguir tu '
-          'trabajo desde la app Vidrio Presupuestos. Instálala, elige "Tengo un código '
+          'trabajo desde la app Vidrín Cotiza. Instálala, elige "Tengo un código '
           'de invitación" y escribe: ${inv.codigo} (vence el ${Fechas.corta(inv.vence)}).'
-      : 'Te invito a ${inv.negocioNombre} en Vidrio Presupuestos. '
+      : 'Te invito a ${inv.negocioNombre} en Vidrín Cotiza. '
           'Instala la app, elige "Tengo un código de invitación" y escribe: '
           '${inv.codigo} (vence el ${Fechas.corta(inv.vence)}).';
   return showDialog<void>(

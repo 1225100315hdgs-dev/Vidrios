@@ -72,7 +72,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
                     children: [
                       const Center(child: LogoApp(tamano: 96)),
                       const SizedBox(height: 16),
-                      Text('Vidrio Presupuestos',
+                      Text('Vidrín Cotiza',
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.headlineSmall),
                       const SizedBox(height: 4),

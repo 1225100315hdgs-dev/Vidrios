@@ -16,7 +16,7 @@ class LogoApp extends StatelessWidget {
     final k = CristalTheme.of(context);
     final c = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Logotipo de Vidrio Presupuestos',
+      label: 'Logotipo de Vidrín Cotiza',
       image: true,
       child: Container(
         width: tamano,
