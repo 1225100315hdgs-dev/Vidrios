@@ -101,8 +101,9 @@ class VentasMensuales {
   }
 }
 
-/// Inicio: saludo, resumen del mes, gráfica de ventas, accesos rápidos,
-/// cotizaciones por vencer y recientes.
+/// Inicio, ordenado de lo urgente a lo informativo: saludo y búsqueda,
+/// lo que necesita atención (pagos, por vencer, avisos), accesos rápidos,
+/// el día de hoy, tu mes (meta, números, ventas) y lo más reciente.
 class InicioPantalla extends ConsumerStatefulWidget {
   const InicioPantalla({super.key});
 
@@ -196,108 +197,9 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                 // Una sola caja para encontrar o pedir cualquier cosa.
                 entra(const BarraBuscar()),
                 const SizedBox(height: 14),
+                // 1. Lo que necesita tu atención (solo aparece si hay algo).
                 entra(const PagosPorRevisar()),
-                if (sesion.esAdmin) entra(const PremioPendienteTarjeta()),
-                entra(const AvisosVidrinTarjeta()),
-                const SizedBox(height: 14),
-                // Meta del mes, racha, nivel, reto y el premio que se gana.
-                if (sesion.esAdmin) ...[entra(const MetaTarjeta()), const SizedBox(height: 14)],
-                entra(
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _Mosaico(
-                          key: const Key('inicio_cotizaciones_mes'),
-                          numero: r.total,
-                          titulo: 'Cotizaciones del mes',
-                          detalle: r.pendientes == 1 ? '1 por responder' : '${r.pendientes} por responder',
-                          colores: const [Color(0xFF0E7490), Color(0xFF0F766E)],
-                          onTap: () => context.go(Rutas.presupuestos),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _Mosaico(
-                          key: const Key('inicio_vendido'),
-                          numero: r.aceptados,
-                          titulo: r.aceptados == 1 ? 'Aprobada' : 'Aprobadas',
-                          detalle: 'Vendido ${Dinero.formatear(r.ventasCentavos)}',
-                          colores: const [Color(0xFF6D28D9), Color(0xFF4338CA)],
-                          onTap: () => context.go(Rutas.presupuestos),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                entra(
-                  GridView.count(
-                    crossAxisCount: ancho > 700 ? 8 : 4,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 0.82,
-                    children: [
-                      _Acceso(
-                        Icons.document_scanner_rounded,
-                        'Leer hoja',
-                        const Color(0xFFFBBF24),
-                        () => context.push(Rutas.leerHojaIA),
-                      ),
-                      _Acceso(
-                        Icons.people_alt_rounded,
-                        'Clientes',
-                        const Color(0xFF2DD4BF),
-                        () => context.go(Rutas.clientes),
-                      ),
-                      _Acceso(Icons.event_rounded, 'Agenda', const Color(0xFFA78BFA), () => context.push(Rutas.agenda)),
-                      _Acceso(
-                        Icons.local_shipping_rounded,
-                        'Trabajos',
-                        const Color(0xFF38BDF8),
-                        () => context.push(Rutas.trabajos),
-                      ),
-                      _Acceso(
-                        Icons.auto_awesome_rounded,
-                        'Simulador',
-                        const Color(0xFFF472B6),
-                        () => context.push(Rutas.simulador),
-                      ),
-                      _Acceso(
-                        Icons.straighten_rounded,
-                        'Medir',
-                        const Color(0xFF34D399),
-                        () => context.push(Rutas.medirFoto),
-                      ),
-                      _Acceso(
-                        Icons.handyman_rounded,
-                        'Herramientas',
-                        const Color(0xFFFB923C),
-                        () => context.push(Rutas.herramientas),
-                      ),
-                      _Acceso(
-                        Icons.mic_rounded,
-                        'Dictar',
-                        const Color(0xFF60A5FA),
-                        () => context.push(Rutas.cotizarVoz),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                entra(
-                  Seccion(
-                    titulo: 'Recientes',
-                    icono: Icons.history_rounded,
-                    accion: TextButton(onPressed: () => context.go(Rutas.presupuestos), child: const Text('Ver todas')),
-                    child: todos.isEmpty
-                        ? const Text('Aún no tienes cotizaciones. Toca el botón + para hacer la primera.')
-                        : Column(children: [for (final p in todos.take(4)) _FilaReciente(p)]),
-                  ),
-                ),
                 if (r.porVencer.isNotEmpty) ...[
-                  const SizedBox(height: 16),
                   entra(
                     Seccion(
                       titulo: 'Por vencer (3 días)',
@@ -333,9 +235,102 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
+                if (r.porVencer.isNotEmpty) const SizedBox(height: 14),
+                if (sesion.esAdmin) entra(const PremioPendienteTarjeta()),
+                entra(const AvisosVidrinTarjeta()),
+                const SizedBox(height: 6),
+                // 2. Accesos rápidos: lo que más se usa primero.
+                entra(const _TituloBloque('Accesos rápidos', Icons.bolt_rounded)),
+                entra(
+                  GridView.count(
+                    crossAxisCount: ancho > 700 ? 8 : 4,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 0.82,
+                    children: [
+                      _Acceso(
+                        Icons.document_scanner_rounded,
+                        'Leer hoja',
+                        const Color(0xFFFBBF24),
+                        () => context.push(Rutas.leerHojaIA),
+                      ),
+                      _Acceso(
+                        Icons.mic_rounded,
+                        'Dictar',
+                        const Color(0xFF60A5FA),
+                        () => context.push(Rutas.cotizarVoz),
+                      ),
+                      _Acceso(
+                        Icons.people_alt_rounded,
+                        'Clientes',
+                        const Color(0xFF2DD4BF),
+                        () => context.go(Rutas.clientes),
+                      ),
+                      _Acceso(Icons.event_rounded, 'Agenda', const Color(0xFFA78BFA), () => context.push(Rutas.agenda)),
+                      _Acceso(
+                        Icons.local_shipping_rounded,
+                        'Trabajos',
+                        const Color(0xFF38BDF8),
+                        () => context.push(Rutas.trabajos),
+                      ),
+                      _Acceso(
+                        Icons.straighten_rounded,
+                        'Medir',
+                        const Color(0xFF34D399),
+                        () => context.push(Rutas.medirFoto),
+                      ),
+                      _Acceso(
+                        Icons.auto_awesome_rounded,
+                        'Simulador',
+                        const Color(0xFFF472B6),
+                        () => context.push(Rutas.simulador),
+                      ),
+                      _Acceso(
+                        Icons.handyman_rounded,
+                        'Herramientas',
+                        const Color(0xFFFB923C),
+                        () => context.push(Rutas.herramientas),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                // 3. Hoy: visitas y trabajos del día.
                 entra(const TableroHoy()),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
+                // 4. Tu mes: meta, números y ventas, todo junto.
+                entra(const _TituloBloque('Tu mes', Icons.insights_rounded)),
+                if (sesion.esAdmin) ...[entra(const MetaTarjeta()), const SizedBox(height: 12)],
+                entra(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Mosaico(
+                          key: const Key('inicio_cotizaciones_mes'),
+                          numero: r.total,
+                          titulo: 'Cotizaciones del mes',
+                          detalle: r.pendientes == 1 ? '1 por responder' : '${r.pendientes} por responder',
+                          colores: const [Color(0xFF0E7490), Color(0xFF0F766E)],
+                          onTap: () => context.go(Rutas.presupuestos),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _Mosaico(
+                          key: const Key('inicio_vendido'),
+                          numero: r.aceptados,
+                          titulo: r.aceptados == 1 ? 'Aprobada' : 'Aprobadas',
+                          detalle: 'Vendido ${Dinero.formatear(r.ventasCentavos)}',
+                          colores: const [Color(0xFF6D28D9), Color(0xFF4338CA)],
+                          onTap: () => context.go(Rutas.presupuestos),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 entra(
                   GlassCard(
                     desenfocar: true,
@@ -364,12 +359,46 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 18),
+                // 5. Lo último que cotizaste.
+                entra(
+                  Seccion(
+                    titulo: 'Recientes',
+                    icono: Icons.history_rounded,
+                    accion: TextButton(onPressed: () => context.go(Rutas.presupuestos), child: const Text('Ver todas')),
+                    child: todos.isEmpty
+                        ? const Text('Aún no tienes cotizaciones. Toca el botón + para hacer la primera.')
+                        : Column(children: [for (final p in todos.take(4)) _FilaReciente(p)]),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 entra(const AccesoIA()),
               ],
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Título de cada bloque de Inicio.
+class _TituloBloque extends StatelessWidget {
+  const _TituloBloque(this.texto, this.icono);
+  final String texto;
+  final IconData icono;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+      child: Row(
+        children: [
+          Icon(icono, size: 18, color: c.primary),
+          const SizedBox(width: 6),
+          Text(texto, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        ],
       ),
     );
   }
