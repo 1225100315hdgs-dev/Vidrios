@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/diseno.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/utilidades/contacto.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
@@ -100,8 +101,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
     final firma = ref.watch(firmaProvider(p.id)).value;
     final esAdmin = ref.watch(sesionActualProvider).esAdmin;
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final cerrada =
         p.estado == EstadoPresupuesto.borrador ||
         p.estado == EstadoPresupuesto.cancelado ||
@@ -111,6 +111,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
     return Seccion(
       key: const Key('con_cliente'),
       titulo: 'Con el cliente',
+      enHoja: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -119,10 +120,10 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
             DecoratedBox(
               decoration: BoxDecoration(
                 color: (enlace.respuesta == RespuestaCliente.aceptada ? k.exito : k.peligro).fondo,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(AppTheme.radio),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -140,7 +141,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
                           onPressed: _aprobarDesdeEnlace,
-                          icon: const Icon(Icons.thumb_up_alt_rounded),
+                          icon: const Icon(Iconos.aprobado),
                           label: const Text('Marcar la cotización como aprobada'),
                         ),
                       ),
@@ -153,7 +154,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
           // ---------------- Enlace web ----------------
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const IconoAzulejo(Icons.language_rounded),
+            leading: const Icon(Iconos.web),
             title: const Text('Enlace para el cliente'),
             subtitle: Text(
               enlace == null
@@ -170,12 +171,12 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
                 onPressed: cerrada || _publicando ? null : () => _enlace(enviar: true),
                 icon: _publicando
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.send_rounded),
+                    : const Icon(Iconos.enviar),
                 label: Text(enlace == null ? 'Enviar enlace' : 'Reenviar enlace'),
               ),
               OutlinedButton.icon(
                 onPressed: cerrada || _publicando ? null : () => _enlace(enviar: false),
-                icon: const Icon(Icons.link_rounded),
+                icon: const Icon(Iconos.enlace),
                 label: const Text('Copiar'),
               ),
               if (enlace != null && esAdmin)
@@ -195,7 +196,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
                       if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
                     }
                   },
-                  icon: const Icon(Icons.link_off_rounded),
+                  icon: const Icon(Iconos.sinEnlace),
                   label: const Text('Desactivar'),
                 ),
             ],
@@ -205,7 +206,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 'Disponible cuando la cotización está pendiente, enviada o aprobada.',
-                style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+                style: t.bodySmall?.copyWith(color: k.tenue),
               ),
             ),
           const SizedBox(height: 8),
@@ -213,10 +214,10 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
           // ---------------- Anticipo ----------------
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const IconoAzulejo(Icons.payments_rounded),
+            leading: const Icon(Iconos.pagos),
             title: const Text('Pedir anticipo'),
             subtitle: const Text('Por WhatsApp, con tu liga de pago o tu CLABE'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: Icon(Iconos.derecha, size: 18, color: k.tenue),
             onTap: p.clienteTelefono.length >= 10 && !cerrada ? _anticipo : null,
           ),
 
@@ -225,16 +226,16 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
             ListTile(
               key: const Key('firma_pedir'),
               contentPadding: EdgeInsets.zero,
-              leading: const IconoAzulejo(Icons.draw_rounded),
+              leading: const Icon(Iconos.firma),
               title: const Text('Firma de conformidad'),
               subtitle: const Text('El cliente firma en tu teléfono; sale en el PDF'),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: Icon(Iconos.derecha, size: 18, color: k.tenue),
               onTap: () => context.push(Rutas.firma(p.id)),
             )
           else ...[
             Row(
               children: [
-                const Icon(Icons.verified_rounded),
+                const Icon(Iconos.verificado),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -260,7 +261,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
                         if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
                       }
                     },
-                    icon: const Icon(Icons.delete_rounded),
+                    icon: const Icon(Iconos.borrar),
                   ),
               ],
             ),
@@ -269,8 +270,8 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
               height: 90,
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: c.outlineVariant, width: 2),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: k.linea),
               ),
               child: Image.memory(firma.png, fit: BoxFit.contain, gaplessPlayback: true),
             ),

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/primary_button.dart';
 
@@ -48,14 +49,14 @@ class BotonesFoto extends StatelessWidget {
       PrimaryButton(
         key: const Key('foto_camara'),
         onPressed: () => alElegir(ImageSource.camera),
-        icono: Icons.photo_camera_rounded,
+        icono: Iconos.camara,
         texto: 'Tomar foto',
       ),
       const SizedBox(height: 10),
       SecondaryButton(
         key: const Key('foto_galeria'),
         onPressed: () => alElegir(ImageSource.gallery),
-        icono: Icons.photo_library_rounded,
+        icono: Iconos.galeria,
         texto: 'Elegir de la galería',
       ),
     ],

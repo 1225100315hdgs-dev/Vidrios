@@ -27,11 +27,11 @@ class MedidaLeida {
   final bool dudosa;
 
   static double factor(String unidad) => switch (unidad.toLowerCase()) {
-        'mm' => 0.1,
-        'm' => 100,
-        'in' || 'pulg' || '"' => 2.54,
-        _ => 1,
-      };
+    'mm' => 0.1,
+    'm' => 100,
+    'in' || 'pulg' || '"' => 2.54,
+    _ => 1,
+  };
 
   double get anchoCm => _redondear(ancho * factor(unidad));
   double get altoCm => _redondear(alto * factor(unidad));
@@ -39,13 +39,13 @@ class MedidaLeida {
   static double _redondear(double v) => (v * 10).round() / 10;
 
   MedidaLeida copiar({double? ancho, double? alto, int? piezas, String? nota}) => MedidaLeida(
-        ancho: ancho ?? this.ancho,
-        alto: alto ?? this.alto,
-        piezas: piezas ?? this.piezas,
-        unidad: unidad,
-        nota: nota ?? this.nota,
-        dudosa: false,
-      );
+    ancho: ancho ?? this.ancho,
+    alto: alto ?? this.alto,
+    piezas: piezas ?? this.piezas,
+    unidad: unidad,
+    nota: nota ?? this.nota,
+    dudosa: false,
+  );
 
   static String _f(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
@@ -77,7 +77,8 @@ Extrae TODAS las medidas en el orden en que aparecen:
 - "dudosa": true si no se lee con claridad.
 No inventes medidas. Si no hay medidas, devuelve la lista vacía.''';
 
-  static String sistemaChat({required String negocio, required String catalogo}) => '''
+  static String sistemaChat({required String negocio, required String catalogo}) =>
+      '''
 Te llamas Vidrín y eres el personaje asistente de IA de
 ${negocio.trim().isEmpty ? 'una vidriería' : 'la vidriería "$negocio"'} en México, dentro de la
 app Vidrín Cotiza. Eres un pequeño panel de vidrio templado con cara:
@@ -106,11 +107,12 @@ ${catalogo.trim().isEmpty ? '(sin materiales registrados)' : catalogo}''';
   /// Saludo de Vidrín al abrir su ventana.
   static String saludo(String nombreUsuario) {
     final n = nombreUsuario.trim().split(RegExp(r'\s+')).first;
-    return '¡Hola${n.isEmpty ? '' : ', $n'}! Soy Vidrín 👋 Tu ayudante de la vidriería. '
+    return '¡Hola${n.isEmpty ? '' : ', $n'}! Soy Vidrín, tu ayudante de la vidriería. '
         'Pregúntame qué vidrio conviene, cuánto saldría un trabajo o pídeme un mensaje.';
   }
 
-  static String mejorarMensaje(String texto, {required String tono}) => '''
+  static String mejorarMensaje(String texto, {required String tono}) =>
+      '''
 Reescribe este mensaje de WhatsApp de una vidriería para su cliente.
 Tono: $tono. Mantén todos los datos (nombres, folios, montos, fechas, ligas,
 CLABE) exactamente iguales. Español de México, natural, sin emojis de más,
@@ -201,8 +203,7 @@ class RespuestasIA {
   /// Quita comillas que a veces envuelven el texto reescrito.
   static String textoLimpio(String t) {
     var s = t.trim();
-    if (s.length >= 2 &&
-        ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith('“') && s.endsWith('”')))) {
+    if (s.length >= 2 && ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith('“') && s.endsWith('”')))) {
       s = s.substring(1, s.length - 1).trim();
     }
     return s;
@@ -227,8 +228,7 @@ class LimiteIA {
     return int.tryParse(partes[1]) ?? 0;
   }
 
-  static String registrar(String? guardado, DateTime ahora) =>
-      '${clave(ahora)}|${usosHoy(guardado, ahora) + 1}';
+  static String registrar(String? guardado, DateTime ahora) => '${clave(ahora)}|${usosHoy(guardado, ahora) + 1}';
 
   static bool puedeUsar(String? guardado, DateTime ahora) => usosHoy(guardado, ahora) < porDia;
 }
@@ -243,31 +243,38 @@ class ErroresIA {
     if (t.contains('timeoutexception')) {
       return 'La IA tardó demasiado en responder. Intenta de nuevo en un momento.';
     }
-    if (t.contains('socket') || t.contains('network') || t.contains('failed host lookup') ||
-        t.contains('timeout') || t.contains('timed out')) {
+    if (t.contains('socket') ||
+        t.contains('network') ||
+        t.contains('failed host lookup') ||
+        t.contains('timeout') ||
+        t.contains('timed out')) {
       return 'La IA necesita internet. Revisa tu conexión.';
     }
-    if (t.contains('quota') || t.contains('resource_exhausted') || t.contains('429') ||
-        t.contains('rate limit')) {
+    if (t.contains('quota') || t.contains('resource_exhausted') || t.contains('429') || t.contains('rate limit')) {
       return 'Se alcanzó el límite gratuito de la IA por ahora. Intenta en unos minutos.';
     }
     // Saturación del servidor de Google (503): no es un problema de la app ni
     // de Firebase; se arregla solo en unos minutos.
-    if (t.contains('503') || t.contains('overloaded') || t.contains('unavailable') ||
-        t.contains('try again later')) {
+    if (t.contains('503') || t.contains('overloaded') || t.contains('unavailable') || t.contains('try again later')) {
       return 'La IA de Google está muy ocupada en este momento. Intenta de nuevo en un minuto.';
     }
-    if (t.contains('app check') || t.contains('appcheck') || t.contains('app-check') ||
-        t.contains('attestation') || t.contains('integrity')) {
+    if (t.contains('app check') ||
+        t.contains('appcheck') ||
+        t.contains('app-check') ||
+        t.contains('attestation') ||
+        t.contains('integrity')) {
       return 'Vidrín no pudo verificar este teléfono. Necesita los servicios de '
           'Google actualizados (algunos teléfonos Huawei no los tienen).';
     }
     // Solo cuando Google dice claramente que la API está apagada o la clave no
     // sirve. Antes bastaba con que el error mencionara la dirección del servicio
     // y salía este aviso aunque la IA sí estuviera activada.
-    if (t.contains('has not been used') || t.contains('service_disabled') ||
-        t.contains('api_key_service_blocked') || t.contains('api key not valid') ||
-        t.contains('api_key_invalid') || (t.contains('403') && t.contains('disabled'))) {
+    if (t.contains('has not been used') ||
+        t.contains('service_disabled') ||
+        t.contains('api_key_service_blocked') ||
+        t.contains('api key not valid') ||
+        t.contains('api_key_invalid') ||
+        (t.contains('403') && t.contains('disabled'))) {
       return 'La IA no está activada en Firebase. En la consola abre AI Logic y elige '
           '"Gemini Developer API".';
     }

@@ -3,14 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/acciones.dart';
 import '../../../core/widgets/diseno.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../data/usuarios_repositorio.dart';
 import '../domain/usuario.dart';
@@ -44,7 +47,7 @@ Future<void> mostrarInvitacion(BuildContext context, Invitacion inv) {
           SelectableText(
             inv.codigo,
             key: const Key('codigo_invitacion'),
-            style: Theme.of(ctx).textTheme.displaySmall?.copyWith(letterSpacing: 6),
+            style: Theme.of(ctx).textTheme.headlineLarge?.copyWith(letterSpacing: 5),
           ),
           const SizedBox(height: 8),
           Text('${inv.rol.etiqueta}, vence el ${Fechas.corta(inv.vence)}, un solo uso'),
@@ -57,7 +60,7 @@ Future<void> mostrarInvitacion(BuildContext context, Invitacion inv) {
         ),
         FilledButton.icon(
           onPressed: () => SharePlus.instance.share(ShareParams(text: texto)),
-          icon: const Icon(Icons.share_rounded),
+          icon: const Icon(Iconos.compartir),
           label: const Text('Compartir'),
         ),
       ],
@@ -112,8 +115,7 @@ class UsuariosPantalla extends ConsumerWidget {
   }
 
   Widget _fila(BuildContext context, WidgetRef ref, UsuarioNegocio u, String? yo) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(vertical: 4),
-    leading: Opacity(opacity: u.activo ? 1 : 0.45, child: AvatarIniciales(u.nombre, tamano: 52)),
+    leading: Opacity(opacity: u.activo ? 1 : 0.45, child: AvatarIniciales(u.nombre, tamano: 44)),
     title: Text(u.uid == yo ? '${u.nombre} (tú)' : u.nombre),
     subtitle: Text('${u.correo}\n${u.rol.etiqueta}${u.activo ? '' : ', desactivado'}'),
     isThreeLine: true,
@@ -130,38 +132,30 @@ class UsuariosPantalla extends ConsumerWidget {
       floatingActionButton: BotonFlotante(
         heroTag: 'fab_usuarios',
         onPressed: () => _invitarSocio(context, ref),
-        icono: Icons.person_add_alt_1_rounded,
+        icono: Iconos.agregarPersona,
         texto: 'Invitar socio',
       ),
       body: usuarios.when(
         loading: () => const ListaEsqueleto(),
-        error: (e, _) => EstadoVacio(icono: Icons.error_rounded, titulo: Fallo.mensajeDe(e)),
+        error: (e, _) => EstadoVacio(icono: Iconos.alerta, titulo: Fallo.mensajeDe(e)),
         data: (lista) => ListView(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, Espacios.finalDeLista(context, extra: 96)),
+          padding: EdgeInsets.fromLTRB(16, 0, 16, Espacios.finalDeLista(context, extra: 96)),
           children: [
-            Portada(
-              icono: Icons.group_rounded,
+            Encabezado(
               titulo: 'Usuarios',
               subtitulo: 'Quién entra a la app de tu negocio',
               datos: [
-                DatoPortada(
-                  '${lista.where((u) => u.rol == Rol.administrador).length}',
-                  'Socios',
-                  icono: Icons.admin_panel_settings_rounded,
-                ),
-                DatoPortada(
-                  '${lista.where((u) => u.rol == Rol.cliente).length}',
-                  'Clientes',
-                  icono: Icons.person_rounded,
-                ),
-                DatoPortada('${invitaciones.length}', 'Invitaciones', icono: Icons.vpn_key_rounded),
+                Dato('${lista.where((u) => u.rol == Rol.administrador).length}', 'Socios'),
+                Dato('${lista.where((u) => u.rol == Rol.cliente).length}', 'Clientes'),
+                Dato('${invitaciones.length}', 'Invitaciones'),
               ],
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 28),
             Seccion(
               titulo: 'Administradores',
-              child: Column(
-                children: [
+              child: HojaFilas(
+                sangria: 76,
+                hijos: [
                   for (final u in lista)
                     if (u.rol == Rol.administrador) _fila(context, ref, u, yo),
                 ],
@@ -171,9 +165,10 @@ class UsuariosPantalla extends ConsumerWidget {
             Seccion(
               titulo: 'Clientes con cuenta',
               child: !lista.any((u) => u.rol == Rol.cliente)
-                  ? const Text('Ningún cliente usa la app todavía. Invítalos desde su ficha en Clientes.')
-                  : Column(
-                      children: [
+                  ? const Hoja(child: Text('Ningún cliente usa la app todavía. Invítalos desde su ficha en Clientes.'))
+                  : HojaFilas(
+                      sangria: 76,
+                      hijos: [
                         for (final u in lista)
                           if (u.rol == Rol.cliente) _fila(context, ref, u, yo),
                       ],
@@ -183,16 +178,15 @@ class UsuariosPantalla extends ConsumerWidget {
               const SizedBox(height: 28),
               Seccion(
                 titulo: 'Invitaciones sin usar',
-                child: Column(
-                  children: [
+                child: HojaFilas(
+                  hijos: [
                     for (final i in invitaciones)
                       ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const IconoAzulejo(Icons.vpn_key_rounded, tamano: 48),
+                        leading: const Icon(Iconos.llave),
                         // El código en letra grande: se dicta por teléfono.
                         title: Text(
                           i.codigo,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(letterSpacing: 2.5),
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(letterSpacing: 2.5),
                         ),
                         subtitle: Text(
                           i.vigente()
@@ -202,7 +196,7 @@ class UsuariosPantalla extends ConsumerWidget {
                         ),
                         trailing: IconButton(
                           tooltip: 'Cancelar invitación',
-                          icon: const Icon(Icons.delete_rounded),
+                          icon: const Icon(Iconos.borrar),
                           onPressed: () => ref.read(usuariosRepositorioProvider).cancelarInvitacion(i.codigo),
                         ),
                       ),

@@ -6,10 +6,12 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/acciones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import '../data/conversacion_vidrin.dart';
 import '../data/servicio_ia.dart';
@@ -53,13 +55,13 @@ class _AsistenteIAState extends ConsumerState<AsistenteIAPantalla> {
           IconButton(
             tooltip: 'Leer hoja de medidas',
             onPressed: () => context.push(Rutas.leerHojaIA),
-            icon: const Icon(Icons.document_scanner_rounded),
+            icon: const Icon(Iconos.leerHoja),
           ),
           if (conv.mensajes.isNotEmpty)
             IconButton(
               tooltip: 'Nueva conversación',
               onPressed: conv.respondiendo ? null : () => ref.read(conversacionVidrinProvider.notifier).reiniciar(),
-              icon: const Icon(Icons.add_comment_rounded),
+              icon: const Icon(Iconos.nuevoChat),
             ),
         ],
       ),
@@ -126,8 +128,7 @@ class _ChatVidrinState extends ConsumerState<ChatVidrin> {
     final conv = ref.watch(conversacionVidrinProvider);
     final nombre = ref.watch(sesionActualProvider).nombre ?? '';
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final usos = ref.read(servicioIAProvider).usosHoy;
 
     return Column(
@@ -139,15 +140,19 @@ class _ChatVidrinState extends ConsumerState<ChatVidrin> {
                   children: [
                     _BurbujaVidrin(texto: PromptsIA.saludo(nombre), estado: EstadoVidrin.reposo),
                     const SizedBox(height: 18),
-                    Text('Prueba con', style: t.titleLarge),
-                    const SizedBox(height: 6),
-                    for (final sugerencia in PromptsIA.sugerencias)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(sugerencia),
-                        trailing: const Icon(Icons.north_west_rounded, size: 20),
-                        onTap: () => _enviar(sugerencia),
-                      ),
+                    Text('Prueba con', style: t.titleSmall?.copyWith(color: k.tenue)),
+                    const SizedBox(height: 10),
+                    HojaFilas(
+                      sangria: 16,
+                      hijos: [
+                        for (final sugerencia in PromptsIA.sugerencias)
+                          ListTile(
+                            title: Text(sugerencia),
+                            trailing: Icon(Iconos.usar, size: 18, color: k.tenue),
+                            onTap: () => _enviar(sugerencia),
+                          ),
+                      ],
+                    ),
                   ],
                 )
               : ListView.builder(
@@ -194,23 +199,22 @@ class _ChatVidrinState extends ConsumerState<ChatVidrin> {
                 tooltip: 'Enviar',
                 style: IconButton.styleFrom(
                   fixedSize: const Size(56, 56),
-                  backgroundColor: k.tinta,
-                  foregroundColor: k.sobreTinta,
-                  disabledBackgroundColor: c.surfaceContainerHigh,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  backgroundColor: k.accion,
+                  foregroundColor: k.sobreAccion,
+                  disabledBackgroundColor: k.marcado,
                 ),
                 onPressed: conv.respondiendo ? null : () => _enviar(_texto.text),
-                icon: const Icon(Icons.arrow_upward_rounded, size: 26),
+                icon: const Icon(Iconos.arriba, size: 22),
               ),
             ],
           ),
         ),
         if (!widget.compacto)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
             child: Text(
               'Vidrín puede equivocarse; revisa precios y medidas. Usos hoy: $usos de ${LimiteIA.porDia}.',
-              style: t.labelSmall?.copyWith(color: c.onSurfaceVariant),
+              style: t.labelSmall?.copyWith(color: k.tenue),
             ),
           ),
       ],
@@ -224,7 +228,7 @@ class _BurbujaUsuario extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     return Align(
       alignment: Alignment.centerRight,
       child: ConstrainedBox(
@@ -233,11 +237,11 @@ class _BurbujaUsuario extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: k.muro,
+              color: k.accion,
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(24),
-                topRight: Radius.circular(24),
-                bottomLeft: Radius.circular(24),
+                topLeft: Radius.circular(22),
+                topRight: Radius.circular(22),
+                bottomLeft: Radius.circular(22),
                 bottomRight: Radius.circular(6),
               ),
             ),
@@ -245,7 +249,7 @@ class _BurbujaUsuario extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
               child: SelectableText(
                 texto,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: k.sobreMuro, fontWeight: FontWeight.w500),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: k.sobreAccion),
               ),
             ),
           ),
@@ -273,7 +277,7 @@ class _BurbujaVidrin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -285,8 +289,8 @@ class _BurbujaVidrin extends StatelessWidget {
           Flexible(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
-              child: Bloque(
-                radio: 24,
+              child: Hoja(
+                radio: 22,
                 padding: const EdgeInsets.fromLTRB(18, 14, 8, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,7 +311,7 @@ class _BurbujaVidrin extends StatelessWidget {
                           IconButton(
                             tooltip: 'Copiar',
                             visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.copy_rounded, size: 18),
+                            icon: const Icon(Iconos.copiar, size: 18),
                             onPressed: () async {
                               await Clipboard.setData(ClipboardData(text: texto));
                               if (context.mounted) Avisos.snack(context, 'Copiado.');
@@ -316,7 +320,7 @@ class _BurbujaVidrin extends StatelessWidget {
                           IconButton(
                             tooltip: 'Compartir',
                             visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.share_rounded, size: 18),
+                            icon: const Icon(Iconos.compartir, size: 18),
                             onPressed: () => SharePlus.instance.share(ShareParams(text: texto)),
                           ),
                         ],
@@ -352,7 +356,7 @@ class _PuntosState extends State<_Puntos> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
+    final color = Showroom.of(context).vidrio;
     return Semantics(
       label: 'Vidrín está pensando',
       child: AnimatedBuilder(

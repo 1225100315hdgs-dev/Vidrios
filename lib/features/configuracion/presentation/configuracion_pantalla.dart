@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/botones.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
@@ -15,7 +17,7 @@ import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import '../data/configuracion_repositorio.dart';
 import '../domain/configuracion_negocio.dart';
@@ -82,8 +84,8 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
       return 'Revisa los valores para ver el ejemplo.';
     }
     final r = const CalculadoraPresupuesto().calcularElemento(e, p);
-    return 'Ejemplo: una pieza de 92 × 57 cm a ${Dinero.formatear(100000)}/m². '
-        '${r.explicacion(p)} → vidrio ${Dinero.formatear(r.vidrio)}.';
+    return 'Ejemplo: una pieza de 57 × 92 cm a ${Dinero.formatear(100000)}/m². '
+        '${r.explicacion(p)}: ${Dinero.formatear(r.vidrio)} de vidrio.';
   }
 
   @override
@@ -149,7 +151,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
     int lineas = 1,
     String? Function(String?)? validador,
   }) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.only(bottom: 10),
     child: TextFormField(
       controller: _t[k],
       keyboardType: teclado,
@@ -168,41 +170,37 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 4, 16, 24)),
           children: [
-            Portada(
-              icono: Icons.storefront_rounded,
+            Encabezado(
               titulo: _c.nombre.isEmpty ? 'Tu negocio' : _c.nombre,
               subtitulo: 'Lo que aparece en tus cotizaciones y en el PDF',
               datos: [
-                DatoPortada(
-                  _c.aplicaIva ? '${Numero.corto(_c.ivaPct)} %' : 'Sin IVA',
-                  'IVA',
-                  icono: Icons.percent_rounded,
-                ),
-                DatoPortada('${_c.vigenciaDias} días', 'Vigencia', icono: Icons.event_available_rounded),
-                DatoPortada(_c.prefijoFolio.isEmpty ? '—' : _c.prefijoFolio, 'Folio', icono: Icons.tag_rounded),
+                Dato(_c.aplicaIva ? '${Numero.corto(_c.ivaPct)} %' : 'Sin IVA', 'IVA'),
+                Dato('${_c.vigenciaDias} días', 'Vigencia'),
+                Dato(_c.prefijoFolio.isEmpty ? '—' : _c.prefijoFolio, 'Folio'),
               ],
             ),
-            const SizedBox(height: 34),
+            const SizedBox(height: 28),
             Seccion(
               titulo: 'Datos del negocio',
+              enHoja: true,
               child: Column(
                 children: [
                   Row(
                     children: [
-                      // El logotipo, en su marco de ventana.
+                      // El logotipo, sobre papel blanco como en el PDF.
                       Container(
-                        width: 96,
-                        height: 96,
+                        width: 84,
+                        height: 84,
                         decoration: BoxDecoration(
-                          color: AppPalette.cal,
-                          border: Border.all(color: Theme.of(context).colorScheme.onSurface, width: 4),
-                          borderRadius: BorderRadius.circular(24),
+                          color: AppPalette.blanco,
+                          border: Border.all(color: Showroom.of(context).linea),
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: logo == null
-                            ? const Icon(Icons.image_rounded, size: 36, color: AppPalette.tinta)
+                            ? const Icon(Iconos.foto, size: 28, color: AppPalette.contextoDia)
                             : Image.memory(base64Decode(logo), fit: BoxFit.contain),
                       ),
                       const SizedBox(width: 16),
@@ -210,7 +208,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            FilledButton(onPressed: _elegirLogo, child: const Text('Elegir logotipo')),
+                            OutlinedButton(onPressed: _elegirLogo, child: const Text('Elegir logotipo')),
                             if (logo != null)
                               TextButton(
                                 onPressed: () => setState(() => _c = _c.copyWith(quitarLogo: true)),
@@ -235,9 +233,10 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                 ],
               ),
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 28),
             Seccion(
               titulo: 'IVA y descuentos',
+              enHoja: true,
               child: Column(
                 children: [
                   SwitchListTile(
@@ -257,16 +256,17 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                 ],
               ),
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 28),
             Seccion(
               titulo: 'Reglas de cobro',
+              enHoja: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.only(bottom: 10),
                     child: DropdownButtonFormField<double>(
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(18),
                       key: const Key('config_redondeo'),
                       initialValue: _redondeos.contains(_c.redondeoCm) ? _c.redondeoCm : 0,
                       decoration: const InputDecoration(labelText: 'Cobrar medidas redondeadas hacia arriba'),
@@ -310,7 +310,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                     teclado: dec,
                     validador: (v) => (Numero.desdeTexto(v) ?? 0) > 0 ? null : 'Debe ser mayor que 0',
                   ),
-                  Bloque(key: const Key('config_ejemplo'), child: Text(_ejemploCobro())),
+                  Hoja(key: const Key('config_ejemplo'), child: Text(_ejemploCobro())),
                   const SizedBox(height: 10),
                   Text(
                     'Se copian a cada cotización nueva; las ya hechas conservan sus '
@@ -320,9 +320,10 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                 ],
               ),
             ),
-            const SizedBox(height: 34),
+            const SizedBox(height: 28),
             Seccion(
               titulo: 'Presupuestos y PDF',
+              enHoja: true,
               child: Column(
                 children: [
                   _campo(
@@ -331,9 +332,9 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                     validador: (v) => RegExp(r'^[A-Za-z]{1,5}$').hasMatch(v?.trim() ?? '') ? null : 'De 1 a 5 letras',
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.only(bottom: 10),
                     child: DropdownButtonFormField<String>(
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(18),
                       initialValue: Moneda.desdeCodigo(_c.moneda).codigo,
                       decoration: const InputDecoration(labelText: 'Moneda'),
                       items: [
@@ -359,7 +360,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
             PrimaryButton(
               cargando: _guardando,
               onPressed: _guardar,
-              icono: Icons.save_rounded,
+              icono: Iconos.guardar,
               texto: _guardando ? 'Guardando' : 'Guardar configuración',
             ),
             const SizedBox(height: 12),
@@ -372,7 +373,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                   if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
                 }
               },
-              icono: Icons.playlist_add_rounded,
+              icono: Iconos.agregarLista,
               texto: 'Cargar catálogo de ejemplo',
             ),
           ],

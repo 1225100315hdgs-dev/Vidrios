@@ -3,17 +3,18 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../core/widgets/fachada.dart';
-import '../../../core/widgets/diseno.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/acciones.dart';
+import '../../../core/widgets/avance.dart';
+import '../../../core/widgets/pieza.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/espacios.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/fondo_app.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../domain/asistente_vidrio.dart';
@@ -71,11 +72,7 @@ class _AsistentePantallaState extends ConsumerState<AsistentePantalla> {
           title: const Text('Asistente de vidrio'),
           actions: [
             if (_paso > 0)
-              IconButton(
-                tooltip: 'Empezar de nuevo',
-                onPressed: _reiniciar,
-                icon: const Icon(Icons.restart_alt_rounded),
-              ),
+              IconButton(tooltip: 'Empezar de nuevo', onPressed: _reiniciar, icon: const Icon(Iconos.reintentar)),
           ],
         ),
         body: FondoApp(
@@ -86,12 +83,8 @@ class _AsistentePantallaState extends ConsumerState<AsistentePantalla> {
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                      child: HileraVentanas(
-                        valor: _paso.clamp(0, _totalPasos) / _totalPasos,
-                        ventanas: _totalPasos,
-                        alto: 24,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                      child: Avance(valor: _paso.clamp(0, _totalPasos) / _totalPasos),
                     ),
                     Expanded(
                       child: AnimatedSwitcher(
@@ -120,7 +113,8 @@ class _AsistentePantallaState extends ConsumerState<AsistentePantalla> {
     0 => _Pregunta(
       titulo: '¿Para qué espacio?',
       opciones: [
-        for (final e in Espacio.values) _Opcion(e.etiqueta, null, _iconoEspacio(e), () => _elegir(() => _espacio = e)),
+        for (final e in Espacio.values)
+          _Opcion(e.etiqueta, null, null, () => _elegir(() => _espacio = e), pieza: _piezaEspacio(e)),
       ],
     ),
     1 => _Pregunta(
@@ -134,52 +128,55 @@ class _AsistentePantallaState extends ConsumerState<AsistentePantalla> {
       titulo: '¿De qué tamaño es cada pieza?',
       opciones: [
         for (final t in Tamano.values)
-          _Opcion(t.etiqueta, t.detalle, Icons.aspect_ratio_rounded, () => _elegir(() => _tamano = t)),
+          _Opcion(t.etiqueta, t.detalle, Iconos.proporcion, () => _elegir(() => _tamano = t)),
       ],
     ),
     _ => _Pregunta(
       titulo: '¿Hay niños, mascotas o paso frecuente de personas junto al vidrio?',
       opciones: [
-        _Opcion('Sí', null, Icons.child_care_rounded, () => _elegir(() => _ninos = true)),
-        _Opcion('No', null, Icons.block_rounded, () => _elegir(() => _ninos = false)),
+        _Opcion('Sí', null, Iconos.ninos, () => _elegir(() => _ninos = true)),
+        _Opcion('No', null, Iconos.bloquear, () => _elegir(() => _ninos = false)),
       ],
     ),
   };
 
   Widget _resultadoVista() {
     final r = _resultado!;
-    final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
     final negocio = ref.watch(configuracionActualProvider).nombre;
     return ListView(
       key: const Key('asistente_resultado'),
-      padding: Espacios.lista(context, const EdgeInsets.all(20)),
+      padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 18, 16, 20)),
       children: [
-        Portada(icono: Icons.window_rounded, pintura: Pintura.nopal, titulo: r.titulo, subtitulo: r.acabado),
-        const SizedBox(height: 14),
-        Text(
-          'Para ${_espacio!.etiqueta.toLowerCase()}, ${_prioridad!.etiqueta.toLowerCase()}, ${_tamano!.etiqueta.toLowerCase()}',
-          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+        Encabezado(pieza: _piezaEspacio(_espacio!), titulo: r.titulo, subtitulo: r.acabado),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Text(
+            'Para ${_espacio!.etiqueta.toLowerCase()}, ${_prioridad!.etiqueta.toLowerCase()}, ${_tamano!.etiqueta.toLowerCase()}',
+            style: t.bodySmall?.copyWith(color: k.tenue),
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         Seccion(
           titulo: 'Por qué',
+          enHoja: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final razon in r.razones)
+              for (final (i, razon) in r.razones.indexed)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 11),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: PuntoLuz(estado: LuzVentana.encendida, marco: c.onSurface, tam: 17),
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(Iconos.listo, size: 18, color: k.vidrio),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(razon, style: t.bodyLarge)),
+                      const SizedBox(width: 11),
+                      Expanded(child: Text(razon, style: t.bodyMedium)),
                     ],
                   ),
                 ),
@@ -187,42 +184,26 @@ class _AsistentePantallaState extends ConsumerState<AsistentePantalla> {
           ),
         ),
         if (r.alternativa != null) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           Seccion(
             titulo: 'Otra opción',
-            child: Text(r.alternativa!, style: t.bodyLarge),
+            enHoja: true,
+            child: Text(r.alternativa!, style: t.bodyMedium),
           ),
         ],
-        for (final a in r.advertencias) ...[
-          const SizedBox(height: 12),
-          DecoratedBox(
-            decoration: BoxDecoration(color: k.advertencia.fondo, borderRadius: BorderRadius.circular(24)),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.warning_rounded, color: k.advertencia.contenido),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(a, style: TextStyle(color: k.advertencia.contenido)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        for (final a in r.advertencias)
+          Nota(a, tono: k.advertencia, icono: Iconos.aviso, margen: const EdgeInsets.only(top: 12)),
         const SizedBox(height: 20),
         PrimaryButton(
           key: const Key('asistente_cotizar'),
           texto: 'Hacer la cotización',
-          icono: Icons.arrow_forward_rounded,
+          icono: Iconos.adelante,
           onPressed: () => context.push(Rutas.presupuestoNuevo),
         ),
         const SizedBox(height: 10),
         SecondaryButton(
           texto: 'Enviar recomendación al cliente',
-          icono: Icons.share_rounded,
+          icono: Iconos.compartir,
           onPressed: () => SharePlus.instance.share(
             ShareParams(
               text: r.textoParaCliente(negocio: negocio),
@@ -234,38 +215,41 @@ class _AsistentePantallaState extends ConsumerState<AsistentePantalla> {
         Text(
           'Es una guía de taller. En medidas fuera de lo común, confirma el '
           'grosor con tu proveedor.',
-          style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+          style: t.bodySmall?.copyWith(color: k.tenue),
         ),
       ],
     );
   }
 
-  static IconData _iconoEspacio(Espacio e) => switch (e) {
-    Espacio.ventana => Icons.window_rounded,
-    Espacio.bano => Icons.shower_rounded,
-    Espacio.puerta => Icons.door_front_door_rounded,
-    Espacio.barandal => Icons.fence_rounded,
-    Espacio.division => Icons.view_column_rounded,
-    Espacio.vitrina => Icons.shelves,
-    Espacio.mesa => Icons.table_restaurant_rounded,
-    Espacio.espejo => Icons.crop_portrait_rounded,
+  static String _piezaEspacio(Espacio e) => switch (e) {
+    Espacio.ventana => 'ventana2_110',
+    Espacio.bano => 'cancel_80',
+    Espacio.puerta => 'puerta1_48',
+    Espacio.barandal => 'barandal_200',
+    Espacio.division => 'division_110',
+    Espacio.vitrina => 'vitrina_55',
+    Espacio.mesa => 'hoja_145',
+    Espacio.espejo => 'espejo_75',
   };
 
   static IconData _iconoPrioridad(Prioridad p) => switch (p) {
-    Prioridad.privacidad => Icons.visibility_off_rounded,
-    Prioridad.seguridad => Icons.shield_rounded,
-    Prioridad.estetica => Icons.diamond_rounded,
-    Prioridad.sol => Icons.wb_sunny_rounded,
-    Prioridad.economico => Icons.savings_rounded,
+    Prioridad.privacidad => Iconos.ocultar,
+    Prioridad.seguridad => Iconos.escudo,
+    Prioridad.estetica => Iconos.gema,
+    Prioridad.sol => Iconos.sol,
+    Prioridad.economico => Iconos.ahorro,
   };
 }
 
 class _Opcion {
-  const _Opcion(this.titulo, this.detalle, this.icono, this.onTap);
+  const _Opcion(this.titulo, this.detalle, this.icono, this.onTap, {this.pieza});
   final String titulo;
   final String? detalle;
-  final IconData icono;
+  final IconData? icono;
   final VoidCallback onTap;
+
+  /// Pieza de vidrio en 3D, en lugar del ícono.
+  final String? pieza;
 }
 
 class _Pregunta extends StatelessWidget {
@@ -276,33 +260,40 @@ class _Pregunta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final k = Showroom.of(context);
+    final conPiezas = opciones.every((o) => o.pieza != null);
     return ListView(
-      padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 24, 20, 20)),
+      padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 22, 16, 20)),
       children: [
-        Text(titulo, style: t.headlineLarge),
-        const SizedBox(height: 18),
-        for (final o in opciones)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Bloque(
-              onTap: o.onTap,
-              padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-              child: Row(
-                children: [
-                  IconoAzulejo(o.icono, tamano: 52),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(o.titulo, style: t.titleMedium),
-                        if (o.detalle != null) Text(o.detalle!, style: t.bodyMedium),
-                      ],
-                    ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Text(titulo, style: t.headlineMedium),
+        ),
+        const SizedBox(height: 16),
+        if (conPiezas)
+          FilasDe(
+            columnas: MediaQuery.sizeOf(context).width >= 600 ? 4 : 2,
+            hueco: 12,
+            hijos: [
+              for (final o in opciones)
+                Hoja(
+                  onTap: o.onTap,
+                  padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+                  child: Column(
+                    children: [
+                      SizedBox(height: 92, child: PiezaCentrada(o.pieza!, parte: 0.92, luz: k.vidrio)),
+                      const SizedBox(height: 12),
+                      Text(o.titulo, textAlign: TextAlign.center, style: t.titleSmall),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
+            ],
+          )
+        else
+          HojaFilas(
+            hijos: [
+              for (final o in opciones) FilaMenu(icono: o.icono!, titulo: o.titulo, detalle: o.detalle, onTap: o.onTap),
+            ],
           ),
       ],
     );

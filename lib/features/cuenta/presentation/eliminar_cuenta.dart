@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
@@ -42,13 +43,13 @@ Future<void> iniciarEliminacionCuenta(BuildContext context, WidgetRef ref) async
             const SizedBox(height: 8),
             SecondaryButton(
               onPressed: () => exportarClientesCsv(ctx, ref),
-              icono: Icons.download_rounded,
+              icono: Iconos.descargar,
               texto: 'Exportar clientes (CSV)',
             ),
             const SizedBox(height: 8),
             SecondaryButton(
               onPressed: () => exportarPresupuestosCsv(ctx, ref),
-              icono: Icons.download_rounded,
+              icono: Iconos.descargar,
               texto: 'Exportar presupuestos (CSV)',
             ),
           ],

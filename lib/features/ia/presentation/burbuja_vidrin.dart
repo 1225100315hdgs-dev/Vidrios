@@ -4,24 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/diseno.dart';
+import '../../../core/theme/iconos.dart';
 import '../../../core/preferencias/preferencias.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/fachada_theme.dart';
-import '../../../core/widgets/barra_inferior.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/comunes.dart';
 import '../data/conversacion_vidrin.dart';
 import 'asistente_ia_pantalla.dart';
 import 'vidrin_avatar.dart';
 
-/// Burbuja flotante de Vidrín sobre la app. Se arrastra a cualquier lado y
-/// se pega a la orilla; al tocarla abre su ventana de chat. Mantener
-/// presionado muestra opciones (ocultarlo, leer una hoja).
+/// Vidrín asomado a la orilla de la app, para no tapar los botones de las
+/// hojas. Se arrastra a cualquier lado y regresa a la orilla; al tocarlo abre
+/// su ventana de chat. Mantener presionado muestra opciones (ocultarlo, leer
+/// una hoja).
 class BurbujaVidrin extends ConsumerStatefulWidget {
-  const BurbujaVidrin({super.key, this.margenInferior = -BarraInferior.sobresale - 3});
+  const BurbujaVidrin({super.key, this.margenInferior = 6});
 
-  /// Espacio que se deja sobre la barra de navegación. De fábrica es negativo:
-  /// Vidrín queda sentado en la orilla de la barra, sin tapar botones.
+  /// Espacio que se deja sobre la barra de navegación.
   final double margenInferior;
 
   @override
@@ -29,7 +28,11 @@ class BurbujaVidrin extends ConsumerStatefulWidget {
 }
 
 class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
-  static const _tam = 56.0;
+  static const _tam = 48.0;
+
+  /// Cuánto se ve cuando está asomado: la cara completa, sin llegar a los
+  /// botones de las hojas (que terminan a 32 de la orilla).
+  static const _asoma = 32.0;
   static const _claveLado = 'vidrin_lado_derecho';
   static const _claveAltura = 'vidrin_altura';
   static const _claveSaludo = 'vidrin_saludo_visto';
@@ -78,6 +81,7 @@ class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
   Future<void> _opciones() async {
     setState(() => _saludo = false);
     final accion = await showModalBottomSheet<String>(
+      useRootNavigator: true,
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
@@ -90,17 +94,17 @@ class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
               subtitle: Text('Tu ayudante con inteligencia artificial'),
             ),
             ListTile(
-              leading: const IconoAzulejo(Icons.chat_rounded),
+              leading: const Icon(Iconos.mensaje),
               title: const Text('Hablar con Vidrín'),
               onTap: () => Navigator.pop(ctx, 'abrir'),
             ),
             ListTile(
-              leading: const IconoAzulejo(Icons.document_scanner_rounded),
+              leading: const Icon(Iconos.leerHoja),
               title: const Text('Leer hoja de medidas'),
               onTap: () => Navigator.pop(ctx, 'hoja'),
             ),
             ListTile(
-              leading: const IconoAzulejo(Icons.visibility_off_rounded),
+              leading: const Icon(Iconos.ocultar),
               title: const Text('Ocultar a Vidrín'),
               subtitle: const Text('Vuelve a mostrarlo en Ajustes'),
               onTap: () => Navigator.pop(ctx, 'ocultar'),
@@ -139,7 +143,9 @@ class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
         final abajo = caja.maxHeight - widget.margenInferior - _tam - relleno.bottom;
         final rango = (abajo - arriba).clamp(1.0, double.infinity);
         final y = arriba + _altura.clamp(0.0, 1.0) * rango;
-        final xPegado = _derecha ? caja.maxWidth - _tam - 10 : 10.0;
+        // Sale completo para saludar o cuando está pensando.
+        final visible = _saludo || pendiente ? _tam + 10 : _asoma;
+        final xPegado = _derecha ? caja.maxWidth - visible : visible - _tam;
         final pos = _arrastre ?? Offset(xPegado, y);
 
         return Stack(
@@ -168,7 +174,7 @@ class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
                       decoration: BoxDecoration(
                         color: c.inverseSurface,
                         borderRadius: BorderRadius.circular(20),
-                        boxShadow: FachadaTheme.of(context).sombra,
+                        boxShadow: Showroom.of(context).sombraFlotante,
                       ),
                       child: Text(
                         '¡Hola! Soy Vidrín. Tócame si necesitas ayuda.',
@@ -196,7 +202,7 @@ class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
                   }),
                   onPanUpdate: (d) => setState(() {
                     final p = (_arrastre ?? pos) + d.delta;
-                    _arrastre = Offset(p.dx.clamp(0.0, caja.maxWidth - _tam), p.dy.clamp(arriba, abajo));
+                    _arrastre = Offset(p.dx.clamp(_asoma - _tam, caja.maxWidth - _asoma), p.dy.clamp(arriba, abajo));
                   }),
                   onPanEnd: (_) => setState(() {
                     final p = _arrastre ?? pos;
@@ -211,7 +217,7 @@ class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
                       DecoratedBox(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(_tam * 0.26),
-                          boxShadow: FachadaTheme.of(context).sombra,
+                          boxShadow: Showroom.of(context).sombraFlotante,
                         ),
                         child: VidrinAvatar(
                           tamano: _tam,
@@ -273,7 +279,7 @@ class _VentanaVidrin extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final conv = ref.watch(conversacionVidrinProvider);
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final c = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
     final tam = MediaQuery.sizeOf(context);
@@ -292,91 +298,76 @@ class _VentanaVidrin extends ConsumerWidget {
           child: Material(
             key: const Key('ventana_vidrin'),
             color: c.surface,
-            borderRadius: BorderRadius.circular(34),
+            borderRadius: BorderRadius.circular(28),
             clipBehavior: Clip.antiAlias,
             child: SizedBox(
               width: tam.width >= 700 ? 420 : double.infinity,
               height: (tam.height * 0.84).clamp(360.0, 740.0),
               child: Column(
                 children: [
-                  // Encabezado con el personaje sobre la pared elegida.
-                  ColoredBox(
-                    color: k.muro,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
-                      child: Row(
-                        children: [
-                          VidrinAvatar(tamano: 56, estado: estado, marco: k.sobreMuro),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Vidrín', style: t.headlineMedium?.copyWith(color: k.sobreMuro)),
-                                AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 200),
-                                  child: Text(
-                                    subtitulo,
-                                    key: ValueKey(subtitulo),
-                                    style: t.bodySmall?.copyWith(color: k.sobreMuro, fontWeight: FontWeight.w500),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Leer hoja de medidas',
-                            color: k.sobreMuro,
-                            onPressed: () {
-                              Navigator.pop(context);
-                              context.push(Rutas.leerHojaIA);
-                            },
-                            icon: const Icon(Icons.document_scanner_rounded),
-                          ),
-                          PopupMenuButton<String>(
-                            iconColor: k.sobreMuro,
-                            tooltip: 'Más',
-                            onSelected: (v) {
-                              if (v == 'nueva') {
-                                ref.read(conversacionVidrinProvider.notifier).reiniciar();
-                              } else if (v == 'ampliar') {
-                                Navigator.pop(context);
-                                context.push(Rutas.asistenteIA);
-                              }
-                            },
-                            itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: 'nueva',
-                                enabled: !conv.respondiendo && conv.mensajes.isNotEmpty,
-                                child: const ListTile(
-                                  leading: Icon(Icons.add_comment_rounded),
-                                  title: Text('Nueva conversación'),
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'ampliar',
-                                child: ListTile(
-                                  leading: Icon(Icons.open_in_full_rounded),
-                                  title: Text('Pantalla completa'),
+                  // Encabezado: el personaje, qué hace y sus opciones.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 8, 10),
+                    child: Row(
+                      children: [
+                        VidrinAvatar(tamano: 48, estado: estado),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Vidrín', style: t.titleLarge),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 200),
+                                child: Text(
+                                  subtitulo,
+                                  key: ValueKey(subtitulo),
+                                  style: t.bodySmall?.copyWith(color: k.tenue),
                                 ),
                               ),
                             ],
                           ),
-                          IconButton(
-                            tooltip: 'Cerrar',
-                            color: k.sobreMuro,
-                            onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                        ],
-                      ),
+                        ),
+                        IconButton(
+                          tooltip: 'Leer hoja de medidas',
+                          onPressed: () {
+                            Navigator.pop(context);
+                            context.push(Rutas.leerHojaIA);
+                          },
+                          icon: const Icon(Iconos.leerHoja),
+                        ),
+                        PopupMenuButton<String>(
+                          icon: const Icon(Iconos.masOpciones),
+                          tooltip: 'Más',
+                          onSelected: (v) {
+                            if (v == 'nueva') {
+                              ref.read(conversacionVidrinProvider.notifier).reiniciar();
+                            } else if (v == 'ampliar') {
+                              Navigator.pop(context);
+                              context.push(Rutas.asistenteIA);
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'nueva',
+                              enabled: !conv.respondiendo && conv.mensajes.isNotEmpty,
+                              child: const ListTile(leading: Icon(Iconos.nuevoChat), title: Text('Nueva conversación')),
+                            ),
+                            const PopupMenuItem(
+                              value: 'ampliar',
+                              child: ListTile(leading: Icon(Iconos.ampliar), title: Text('Pantalla completa')),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          tooltip: 'Cerrar',
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Iconos.cerrar),
+                        ),
+                      ],
                     ),
                   ),
-                  SizedBox(
-                    height: 10,
-                    width: double.infinity,
-                    child: ColoredBox(color: k.zoclo),
-                  ),
+                  Divider(color: k.linea),
                   const Expanded(child: ChatVidrin(compacto: true)),
                 ],
               ),

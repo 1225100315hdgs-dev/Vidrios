@@ -5,15 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/avance.dart';
 import '../../presupuestos/presentation/medida_visual.dart';
-import '../../../core/widgets/fachada.dart';
-import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../domain/medicion_foto.dart';
 import 'foto_herramienta.dart';
@@ -101,7 +101,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
               key: const Key('medir_deshacer'),
               tooltip: 'Deshacer el último punto',
               onPressed: () => setState(() => _puntos.removeLast()),
-              icon: const Icon(Icons.undo_rounded),
+              icon: const Icon(Iconos.deshacer),
             ),
           if (_foto != null)
             IconButton(
@@ -110,7 +110,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
                 _foto = null;
                 _puntos.clear();
               }),
-              icon: const Icon(Icons.add_a_photo_rounded),
+              icon: const Icon(Iconos.camara),
             ),
         ],
       ),
@@ -128,19 +128,22 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
   // ------------------------------- Paso 1 ---------------------------------
   Widget _guia() {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     Widget consejo(int n, String titulo, String texto) => Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(top: n == 1 ? 0 : 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 40, child: Text('$n', style: t.displaySmall?.copyWith(height: 0.95))),
+          SizedBox(
+            width: 26,
+            child: Text('$n', style: t.titleSmall?.copyWith(color: k.vidrio)),
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titulo, style: t.titleMedium),
-                Text(texto, style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+                Text(titulo, style: t.titleSmall),
+                Text(texto, style: t.bodySmall?.copyWith(color: k.tenue)),
               ],
             ),
           ),
@@ -152,19 +155,31 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
         child: ListView(
-          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 20)),
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 4, 16, 20)),
           children: [
             const _EjemploMedir(),
-            const SizedBox(height: 22),
-            Text('Mide el hueco sin cinta', style: t.displaySmall),
-            const SizedBox(height: 6),
-            Text('Medidas aproximadas usando un objeto de referencia.', style: t.bodyLarge),
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Mide el hueco sin cinta', style: t.headlineMedium),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Medidas aproximadas usando un objeto de referencia.',
+                    style: t.bodyMedium?.copyWith(color: k.tenue),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 18),
             BotonesFoto(alElegir: _elegirFoto),
             if (_guardadas.isNotEmpty) ...[const SizedBox(height: 26), _listaGuardadas()],
-            const SizedBox(height: 34),
+            const SizedBox(height: 28),
             Seccion(
               titulo: 'Objeto de referencia',
+              enHoja: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -194,14 +209,15 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
                   Text(
                     'Entre más grande la referencia, más precisa la medida. '
                     'Con hoja carta el error suele ser menor que con tarjeta.',
-                    style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+                    style: t.bodySmall?.copyWith(color: k.tenue),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 34),
+            const SizedBox(height: 28),
             Seccion(
               titulo: 'Cómo tomar la foto',
+              enHoja: true,
               child: Column(
                 children: [
                   consejo(
@@ -232,7 +248,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
   // ------------------------------- Paso 2 ---------------------------------
   Widget _medir() {
     final foto = _foto!;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
     final m = _medicion;
     final paso = _puntos.length < 6 ? _pasos[_puntos.length] : null;
@@ -240,12 +256,11 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
       key: const ValueKey('medir'),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Una ventanita por punto.
-              HileraVentanas(valor: _puntos.length / 6, alto: 18, ventanas: 6),
+              Avance(valor: _puntos.length / 6),
               const SizedBox(height: 10),
               Text(
                 paso == null
@@ -270,7 +285,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
               }
               return Center(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(26),
+                  borderRadius: BorderRadius.circular(20),
                   child: InteractiveViewer(
                     maxScale: 6,
                     child: GestureDetector(
@@ -287,8 +302,9 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
                             CustomPaint(
                               painter: _PuntosPainter(
                                 puntos: List.of(_puntos),
-                                colores: [AppPalette.luz, AppPalette.vidrioClaro, AppPalette.sol],
-                                contorno: AppPalette.tinta,
+                                // Referencia, ancho y alto: se distinguen sobre cualquier foto.
+                                colores: const [Color(0xFFFFC940), Color(0xFF6FF0C4), Color(0xFF8CC8FF)],
+                                contorno: const Color(0xFF0B1411),
                               ),
                             ),
                           ],
@@ -312,7 +328,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
                       'La referencia quedó muy pequeña en la foto. Acércate o usa '
                       'una referencia más grande, y vuelve a marcar.',
                       tono: k.peligro,
-                      icono: Icons.zoom_in_rounded,
+                      icono: Iconos.acercar,
                     )
                   : _resultado(m),
             ),
@@ -322,17 +338,20 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
   }
 
   Widget _resultado(Medicion m) {
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
     final impreciso = m.margenPct > 5;
     final todas = [..._guardadas, m];
-    return Bloque(
+    return Hoja(
       key: const Key('medir_resultado'),
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Medida aproximada, con margen de ${m.margenPct.toStringAsFixed(0)} %', style: t.titleSmall),
+          Text(
+            'Medida aproximada, con margen de ${m.margenPct.toStringAsFixed(0)} %',
+            style: t.bodySmall?.copyWith(color: k.tenue),
+          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -342,14 +361,14 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
             Nota(
               'Margen alto: haz zoom para marcar con más precisión o usa una hoja carta.',
               tono: k.advertencia,
-              icono: Icons.zoom_in_rounded,
+              icono: Iconos.acercar,
               margen: const EdgeInsets.only(top: 10),
             ),
           const SizedBox(height: 16),
           PrimaryButton(
             key: const Key('medir_cotizar'),
             texto: todas.length == 1 ? 'Cotizar con esta medida' : 'Cotizar con ${todas.length} medidas',
-            icono: Icons.request_quote_rounded,
+            icono: Iconos.cotizacion,
             onPressed: () => context.push(Rutas.presupuestoNuevoConMedidas(todas.map((e) => e.parametro).join(','))),
           ),
           const SizedBox(height: 6),
@@ -359,7 +378,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
                 child: TextButton.icon(
                   key: const Key('medir_otra'),
                   onPressed: () => _guardarYOtra(m),
-                  icon: const Icon(Icons.add_rounded),
+                  icon: const Icon(Iconos.mas),
                   label: const Text('Medir otro hueco'),
                 ),
               ),
@@ -369,7 +388,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
                     await Clipboard.setData(ClipboardData(text: todas.map((e) => '${e.texto} cm').join('\n')));
                     if (mounted) Avisos.snack(context, 'Medidas copiadas.');
                   },
-                  icon: const Icon(Icons.copy_rounded),
+                  icon: const Icon(Iconos.copiar),
                   label: const Text('Copiar'),
                 ),
               ),
@@ -387,22 +406,22 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 10),
-        Text('Medidas guardadas', style: t.titleLarge),
+        Text('Medidas guardadas', style: t.titleMedium),
         for (var i = 0; i < _guardadas.length; i++)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Text('${i + 1}', style: t.headlineSmall),
+            leading: Text('${i + 1}', style: t.titleMedium),
             title: Text('${_guardadas[i].texto} cm'),
             trailing: IconButton(
               tooltip: 'Quitar',
-              icon: const Icon(Icons.delete_rounded),
+              icon: const Icon(Iconos.borrar),
               onPressed: () => setState(() => _guardadas.removeAt(i)),
             ),
           ),
         if (_foto == null)
           PrimaryButton(
             texto: 'Cotizar con ${_guardadas.length} medida(s)',
-            icono: Icons.request_quote_rounded,
+            icono: Iconos.cotizacion,
             onPressed: () =>
                 context.push(Rutas.presupuestoNuevoConMedidas(_guardadas.map((e) => e.parametro).join(','))),
           ),
@@ -418,59 +437,69 @@ class _EjemploMedir extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
-    const pintura = Pintura.agua;
-    final tinta = pintura.tinta(b);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(34),
+    return Hoja(
+      padding: EdgeInsets.zero,
       child: SizedBox(
-        height: 236,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: ColoredBox(
-                color: pintura.muro(b),
-                child: LayoutBuilder(
-                  builder: (_, caja) {
-                    final r = Rect.fromLTWH(caja.maxWidth * 0.40, 48, caja.maxWidth * 0.50, caja.maxHeight - 48);
-                    return Stack(
-                      children: [
-                        Positioned.fromRect(
-                          rect: r,
-                          child: Ventanas(
-                            vanos: [Vano(r.width, r.height, hojas: 2)],
-                            estado: LuzVentana.encendida,
-                            marco: tinta,
-                            grosor: 5,
-                          ),
-                        ),
-                        Positioned.fill(child: CustomPaint(painter: PintorCotas(r, tinta))),
-                        // La hoja carta: 21.6 × 27.9 cm.
-                        Positioned(
-                          left: caja.maxWidth * 0.10,
-                          bottom: 34,
-                          child: Container(
-                            width: 46,
-                            height: 60,
-                            color: AppPalette.cal,
-                            alignment: Alignment.center,
-                            child: Text('Carta', style: t.labelSmall?.copyWith(color: AppPalette.tinta)),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+        height: 216,
+        child: LayoutBuilder(
+          builder: (_, caja) {
+            final r = Rect.fromLTWH(caja.maxWidth * 0.40, 46, caja.maxWidth * 0.48, caja.maxHeight - 76);
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _PintorHueco(r, marco: k.tinta, vidrio: k.vidrio.withValues(alpha: 0.18)),
+                    foregroundPainter: PintorCotas(r, k.tenue),
+                  ),
                 ),
-              ),
-            ),
-            SizedBox(height: 26, child: ColoredBox(color: pintura.zoclo(b))),
-          ],
+                // La hoja carta: 21.6 × 27.9 cm.
+                Positioned(
+                  left: caja.maxWidth * 0.10,
+                  bottom: 30,
+                  child: Container(
+                    width: 46,
+                    height: 60,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(color: k.marcado),
+                    ),
+                    child: Text('Carta', style: t.labelSmall?.copyWith(color: const Color(0xFF0C211B))),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
+}
+
+/// Una ventana corrediza vista de frente.
+class _PintorHueco extends CustomPainter {
+  const _PintorHueco(this.r, {required this.marco, required this.vidrio});
+  final Rect r;
+  final Color marco;
+  final Color vidrio;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final linea = Paint()
+      ..color = marco
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+    canvas
+      ..drawRect(r, Paint()..color = vidrio)
+      ..drawRRect(RRect.fromRectAndRadius(r.deflate(2), const Radius.circular(2)), linea)
+      ..drawLine(r.topCenter, r.bottomCenter, linea);
+  }
+
+  @override
+  bool shouldRepaint(_PintorHueco o) => o.r != r || o.marco != marco || o.vidrio != vidrio;
 }
 
 /// Dibuja los puntos y las líneas de la referencia, el ancho y el alto.

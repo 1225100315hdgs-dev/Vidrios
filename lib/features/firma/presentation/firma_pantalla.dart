@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../presupuestos/presentation/casa_cotizacion.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
@@ -48,7 +50,7 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
     final grabador = ui.PictureRecorder();
     final canvas = Canvas(grabador);
     canvas.scale(escala);
-    _FirmaPainter.dibujar(canvas, _trazos, AppPalette.tinta);
+    _FirmaPainter.dibujar(canvas, _trazos, AppPalette.tintaDia);
     final img = await grabador.endRecording().toImage(
       (_lienzo.width * escala).ceil(),
       (_lienzo.height * escala).ceil(),
@@ -96,7 +98,7 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
           IconButton(
             tooltip: 'Borrar y volver a firmar',
             onPressed: _trazos.isEmpty ? null : () => setState(_trazos.clear),
-            icon: const Icon(Icons.replay_rounded),
+            icon: const Icon(Iconos.reintentar),
           ),
         ],
       ),
@@ -108,13 +110,11 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
               child: ListView(
                 // Sin desplazamiento: así los trazos de la firma no mueven la pantalla.
                 physics: const NeverScrollableScrollPhysics(),
-                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 20)),
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 4, 16, 20)),
                 children: [
                   if (p != null)
                     // Resumen de lo que se firma: el total en grande.
-                    Portada(
-                      icono: Icons.draw_rounded,
-                      pintura: CasaCotizacion.pintura(p),
+                    Encabezado(
                       titulo: Dinero.formatear(p.totalCentavos),
                       subtitulo:
                           'Acepto la cotización ${p.folio} por ${Dinero.formatear(p.totalCentavos)} '
@@ -127,7 +127,7 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
                     decoration: const InputDecoration(labelText: 'Nombre de quien firma'),
                   ),
                   const SizedBox(height: 18),
-                  Text('Firma aquí', style: t.titleLarge),
+                  const TituloSeccion('Firma aquí'),
                   const SizedBox(height: 8),
                   AspectRatio(
                     aspectRatio: 2.4,
@@ -135,12 +135,13 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
                       builder: (context, caja) {
                         _lienzo = caja.biggest;
                         return ClipRRect(
-                          borderRadius: BorderRadius.circular(26),
+                          borderRadius: BorderRadius.circular(AppTheme.radioGrande),
                           child: DecoratedBox(
+                            // Papel blanco también de noche: así queda en el PDF.
                             decoration: BoxDecoration(
-                              color: AppPalette.cal,
-                              border: Border.all(color: AppPalette.tinta, width: 3.5),
-                              borderRadius: BorderRadius.circular(26),
+                              color: AppPalette.blanco,
+                              border: Border.all(color: Showroom.of(context).marcado),
+                              borderRadius: BorderRadius.circular(AppTheme.radioGrande),
                             ),
                             child: GestureDetector(
                               key: const Key('firma_lienzo'),
@@ -167,7 +168,7 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
                   PrimaryButton(
                     key: const Key('firma_guardar'),
                     texto: 'Guardar firma',
-                    icono: Icons.check_rounded,
+                    icono: Iconos.listo,
                     cargando: _guardando,
                     onPressed: _guardar,
                   ),
@@ -206,7 +207,7 @@ class _FirmaPainter extends CustomPainter {
   }
 
   @override
-  void paint(Canvas canvas, Size size) => dibujar(canvas, trazos, AppPalette.tinta);
+  void paint(Canvas canvas, Size size) => dibujar(canvas, trazos, AppPalette.tintaDia);
 
   @override
   bool shouldRepaint(_FirmaPainter old) => true;

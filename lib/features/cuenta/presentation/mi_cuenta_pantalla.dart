@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/acciones.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/demo/modo_demo.dart';
@@ -12,8 +14,7 @@ import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/portada.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../auth/data/auth_repositorio.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import 'eliminar_cuenta.dart';
@@ -60,70 +61,63 @@ class _MiCuentaState extends ConsumerState<MiCuentaPantalla> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 4, 16, 24)),
           children: [
-            Portada(
-              icono: Icons.person_rounded,
-              pintura: FachadaTheme.of(context).pintura,
+            Encabezado(
               titulo: s.nombre ?? s.correo ?? 'Tu cuenta',
               subtitulo: '${s.correo ?? ''}\n${s.rol?.etiqueta ?? ''} en $negocio',
+              accion: AvatarIniciales(s.nombre ?? s.correo ?? '?', tamano: 64),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 26),
             Seccion(
               titulo: 'Perfil',
-              icono: Icons.person_rounded,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              enHoja: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 6),
-                  TextFormField(
-                    controller: _nombre,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'Nombre', prefixIcon: Icon(Icons.person_rounded)),
-                    validator: (v) => Validadores.requerido(v, 'El nombre'),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _nombre,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'Nombre'),
+                      validator: (v) => Validadores.requerido(v, 'El nombre'),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FilledButton(onPressed: _guardando ? null : _guardar, child: const Text('Guardar nombre')),
+                  const SizedBox(width: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: FilledButton(onPressed: _guardando ? null : _guardar, child: const Text('Guardar')),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 26),
             Seccion(
               titulo: 'Documentos legales',
-              icono: Icons.gavel_rounded,
-              child: Column(
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const IconoAzulejo(Icons.privacy_tip_rounded),
-                    title: const Text('Aviso de privacidad'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+              child: HojaFilas(
+                hijos: [
+                  FilaMenu(
+                    icono: Iconos.privacidad,
+                    titulo: 'Aviso de privacidad',
                     onTap: () => context.push(Rutas.privacidad),
                   ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const IconoAzulejo(Icons.gavel_rounded),
-                    title: const Text('Términos y condiciones'),
-                    subtitle: const Text('Aceptados versión $versionDocumentosLegales'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                  FilaMenu(
+                    icono: Iconos.terminos,
+                    titulo: 'Términos y condiciones',
+                    detalle: 'Aceptados versión $versionDocumentosLegales',
                     onTap: () => context.push(Rutas.terminos),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 26),
             Seccion(
               titulo: 'Sesión',
-              icono: Icons.lock_rounded,
-              child: Column(
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const IconoAzulejo(Icons.logout_rounded),
-                    title: const Text('Cerrar sesión'),
+              child: HojaFilas(
+                hijos: [
+                  FilaMenu(
+                    icono: Iconos.salir,
+                    titulo: 'Cerrar sesión',
                     onTap: () async {
                       final ok = await Avisos.confirmar(
                         context,
@@ -140,13 +134,13 @@ class _MiCuentaState extends ConsumerState<MiCuentaPantalla> {
                       await ref.read(authRepositorioProvider).cerrarSesion();
                     },
                   ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: IconoAzulejo(Icons.delete_forever_rounded, color: Theme.of(context).colorScheme.error),
-                    title: Text('Eliminar mi cuenta', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                    subtitle: Text(
-                      s.esAdmin ? 'Borra tu cuenta y todo el negocio' : 'Borra tu cuenta y te saca de la vidriería',
-                    ),
+                  FilaMenu(
+                    icono: Iconos.borrar,
+                    titulo: 'Eliminar mi cuenta',
+                    detalle: s.esAdmin
+                        ? 'Borra tu cuenta y todo el negocio'
+                        : 'Borra tu cuenta y te saca de la vidriería',
+                    peligro: true,
                     onTap: () => iniciarEliminacionCuenta(context, ref),
                   ),
                 ],

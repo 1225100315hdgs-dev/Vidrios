@@ -2,9 +2,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/rutas.dart';
-import '../../../core/widgets/bloque.dart';
-import '../../../core/theme/app_palette.dart';
-import '../../../core/widgets/primary_button.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/widgets/botones.dart';
+import '../../../core/widgets/hoja.dart';
 import 'burbuja_vidrin.dart';
 import 'vidrin_avatar.dart';
 
@@ -15,54 +16,65 @@ class AccesoIA extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Bloque(
+    final k = Showroom.of(context);
+    return Hoja(
       key: const Key('inicio_ia'),
-      pintura: Pintura.jacaranda,
-      radio: 32,
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
-      child: Builder(
-        builder: (context) {
-          final c = Theme.of(context).colorScheme;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text('Pregúntale a Vidrín', style: t.headlineMedium?.copyWith(color: c.onSurface)),
-                  ),
-                  VidrinAvatar(tamano: 58, marco: c.onSurface),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Pregúntale a Vidrín', style: t.titleLarge),
+                    Text(
+                      'Qué vidrio conviene, cuánto saldría, cómo se instala',
+                      style: t.bodySmall?.copyWith(color: k.tenue),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(width: 12),
+              const VidrinAvatar(tamano: 58),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
               // Campo que abre el chat (se escribe ahí).
-              Material(
-                color: c.surfaceContainerHigh,
-                shape: const StadiumBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => abrirVentanaVidrin(context),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
-                    child: Text(
-                      'Qué vidrio conviene, cuánto saldría…',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodyLarge?.copyWith(color: c.onSurface),
+              Expanded(
+                child: Material(
+                  color: k.suave,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => abrirVentanaVidrin(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                      child: Text(
+                        'Escribe tu pregunta',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodyMedium?.copyWith(color: k.tenue),
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              PrimaryButton(
+              const SizedBox(width: 6),
+              BotonIcono(
                 key: const Key('inicio_ia_hoja'),
-                texto: 'Leer hoja de medidas',
-                icono: Icons.document_scanner_rounded,
+                icono: Iconos.leerHoja,
+                tooltip: 'Leer hoja de medidas',
+                destacado: true,
                 onPressed: () => context.push(Rutas.leerHojaIA),
               ),
             ],
-          );
-        },
+          ),
+        ],
       ),
     );
   }

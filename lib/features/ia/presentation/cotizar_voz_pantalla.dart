@@ -6,12 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_palette.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/widgets/fondo_app.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import '../../catalogo/domain/catalogo.dart';
@@ -149,7 +150,7 @@ class _CotizarVozState extends ConsumerState<CotizarVozPantalla> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final grabando = _fase == _Fase.grabando;
     final pensando = _fase == _Fase.pensando;
     final r = _resultado;
@@ -162,37 +163,39 @@ class _CotizarVozState extends ConsumerState<CotizarVozPantalla> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: ListView(
-                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 8, 20, 20)),
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 20)),
                 children: [
                   _Microfono(grabando: grabando, pensando: pensando, niveles: _niveles),
                   const SizedBox(height: 24),
-                  Text(switch (_fase) {
-                    _Fase.grabando => 'Te escucho, toca para terminar',
-                    _Fase.pensando => 'Vidrín está armando la cotización',
-                    _Fase.resultado => 'Esto entendí',
-                    _Fase.listo => 'Dicta la cotización',
-                  }, style: t.headlineLarge),
-                  const SizedBox(height: 10),
+                  Text(
+                    switch (_fase) {
+                      _Fase.grabando => 'Te escucho, toca para terminar',
+                      _Fase.pensando => 'Vidrín está armando la cotización',
+                      _Fase.resultado => 'Esto entendí',
+                      _Fase.listo => 'Dicta la cotización',
+                    },
+                    textAlign: TextAlign.center,
+                    style: t.headlineMedium,
+                  ),
+                  const SizedBox(height: 8),
                   if (_fase == _Fase.listo && r == null)
                     Text(
                       '"Para Laura Méndez, tres ventanas de uno veinte por uno '
                       'cincuenta, claro de seis, con instalación".',
-                      style: t.bodyLarge,
+                      textAlign: TextAlign.center,
+                      style: t.bodyLarge?.copyWith(color: k.tenue),
                     ),
                   const SizedBox(height: 20),
                   if (!pensando && _fase != _Fase.resultado)
                     PrimaryButton(
                       key: const Key('voz_grabar'),
                       texto: grabando ? 'Terminar' : 'Empezar a dictar',
-                      icono: grabando ? Icons.stop_rounded : Icons.mic_rounded,
+                      icono: grabando ? Iconos.detener : Iconos.microfono,
                       onPressed: grabando ? _terminar : _empezar,
                     ),
                   if (_error != null) ...[
                     const SizedBox(height: 14),
-                    Bloque(
-                      color: k.advertencia.fondo,
-                      child: Text(_error!, style: t.titleSmall?.copyWith(color: k.advertencia.contenido)),
-                    ),
+                    Nota(_error!, tono: k.advertencia, icono: Iconos.alerta),
                   ],
                   if (_fase == _Fase.resultado && r != null) ...[
                     _Resultado(r, alArmar: _armar),
@@ -202,7 +205,7 @@ class _CotizarVozState extends ConsumerState<CotizarVozPantalla> {
                         _fase = _Fase.listo;
                         _resultado = null;
                       }),
-                      icon: const Icon(Icons.mic_rounded),
+                      icon: const Icon(Iconos.microfono),
                       label: const Text('Dictar otra vez'),
                     ),
                   ],
@@ -222,8 +225,8 @@ class _CotizarVozState extends ConsumerState<CotizarVozPantalla> {
   }
 }
 
-/// Vidrín en su pared. Mientras escucha, una fila de edificios sube y baja
-/// con la fuerza de la voz.
+/// Vidrín escuchando: a sus lados, hojas de vidrio que suben y bajan con la
+/// fuerza de la voz.
 class _Microfono extends StatelessWidget {
   const _Microfono({required this.grabando, required this.pensando, required this.niveles});
   final bool grabando;
@@ -232,47 +235,43 @@ class _Microfono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
-    final k = FachadaTheme.of(context);
-    const p = Pintura.bugambilia;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(34),
-      child: SizedBox(
-        height: 250,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: p.muro(b)),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: SizedBox(
-                height: 110,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final n in niveles)
-                      Expanded(
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 110),
-                          height: 26 + (grabando ? 84 * n : 0),
-                          margin: const EdgeInsets.symmetric(horizontal: 1),
-                          color: grabando && n > 0.45 ? k.luz : p.zoclo(b),
-                        ),
-                      ),
-                  ],
+    final k = Showroom.of(context);
+    return SizedBox(
+      height: 220,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Row(
+            children: [
+              for (final (i, n) in niveles.indexed)
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 110),
+                    // Al centro queda libre para Vidrín.
+                    height: 10 + (grabando ? 130 * n : 14.0 * (i.isEven ? 1 : 0.4)),
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: BoxDecoration(
+                      color: grabando ? k.vidrio.withValues(alpha: 0.35 + 0.65 * n) : k.marcado,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
                 ),
+            ],
+          ),
+          Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: k.pagina,
+                boxShadow: [BoxShadow(color: k.pagina, blurRadius: 26, spreadRadius: 14)],
               ),
-            ),
-            Align(
-              alignment: const Alignment(0, -0.35),
               child: VidrinAvatar(
                 tamano: 124,
-                marco: p.tinta(b),
                 estado: pensando ? EstadoVidrin.pensando : (grabando ? EstadoVidrin.hablando : EstadoVidrin.reposo),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -288,7 +287,7 @@ class _Resultado extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final vidrios = (ref.watch(materialesActivosProvider).value ?? const <MaterialCatalogo>[])
         .where((m) => m.esVidrio)
         .toList();
@@ -323,7 +322,7 @@ class _Resultado extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 14),
             child: Text('"${r.transcripcion}"', key: const Key('voz_transcripcion'), style: t.bodyLarge),
           ),
-        Bloque(
+        Hoja(
           key: const Key('voz_resultado'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -359,7 +358,7 @@ class _Resultado extends ConsumerWidget {
         PrimaryButton(
           key: const Key('voz_armar'),
           texto: r.medidas.isEmpty ? 'Armar cotización' : 'Armar cotización (${r.medidas.length})',
-          icono: Icons.auto_awesome_rounded,
+          icono: Iconos.ia,
           onPressed: () => alArmar(r, material),
         ),
       ],

@@ -5,22 +5,23 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/theme/iconos.dart';
 import '../../catalogo/presentation/muestra_vidrio.dart';
 import '../../catalogo/domain/catalogo.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/primary_button.dart';
 import 'foto_herramienta.dart';
 
 /// Acabados que se pueden simular sobre la foto.
 enum AcabadoSimulado {
-  esmerilado('Esmerilado', Icons.blur_on_rounded),
-  polarizado('Polarizado', Icons.dark_mode_rounded),
-  espejo('Espejo', Icons.crop_portrait_rounded),
-  templado('Templado claro', Icons.window_rounded),
-  bronce('Reflecta bronce', Icons.wb_sunny_rounded);
+  esmerilado('Esmerilado', Iconos.esmerilado),
+  polarizado('Polarizado', Iconos.luna),
+  espejo('Espejo', Iconos.hoja),
+  templado('Templado claro', Iconos.ventana),
+  bronce('Reflecta bronce', Iconos.sol);
 
   const AcabadoSimulado(this.etiqueta, this.icono);
   final String etiqueta;
@@ -110,7 +111,7 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
             IconButton(
               tooltip: 'Otra foto',
               onPressed: () => setState(() => _foto = null),
-              icon: const Icon(Icons.add_a_photo_rounded),
+              icon: const Icon(Iconos.camara),
             ),
         ],
       ),
@@ -132,31 +133,36 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            // La misma vista con y sin el acabado: lo que hace el simulador.
-            ClipRRect(
-              borderRadius: BorderRadius.circular(34),
-              child: const SizedBox(
-                height: 270,
-                child: Row(
-                  children: [
-                    Expanded(child: _Ejemplo('Claro')),
-                    Expanded(child: _Ejemplo('Esmerilado')),
-                  ],
-                ),
+            // El mismo vidrio con y sin el acabado: lo que hace el simulador.
+            const Hoja(
+              padding: EdgeInsets.fromLTRB(10, 14, 10, 16),
+              child: Row(
+                children: [
+                  Expanded(child: _Ejemplo('Claro')),
+                  Expanded(child: _Ejemplo('Esmerilado')),
+                ],
               ),
             ),
-            const SizedBox(height: 24),
-            Text('¿Cómo se vería?', style: t.displaySmall),
-            const SizedBox(height: 10),
-            Text(
-              'Toma una foto de la ventana, el cancel o el espacio del cliente, '
-              'marca las 4 esquinas del vidrio y prueba esmerilado, polarizado, '
-              'espejo, templado o reflecta, con el color de aluminio.',
-              style: t.bodyLarge,
-            ),
             const SizedBox(height: 22),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('¿Cómo se vería?', style: t.headlineMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Toma una foto de la ventana, el cancel o el espacio del cliente, '
+                    'marca las 4 esquinas del vidrio y prueba esmerilado, polarizado, '
+                    'espejo, templado o reflecta, con el color de aluminio.',
+                    style: t.bodyMedium?.copyWith(color: Showroom.of(context).tenue),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
             BotonesFoto(alElegir: _elegir),
           ],
         ),
@@ -195,7 +201,7 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
                         RepaintBoundary(
                           key: _captura,
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(26),
+                            borderRadius: BorderRadius.circular(20),
                             child: SizedBox.fromSize(
                               size: tam,
                               child: Stack(
@@ -269,9 +275,8 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
 
   Widget _controles() {
     final t = Theme.of(context).textTheme;
-    return Bloque(
+    return Hoja(
       margen: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-      radio: 30,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -314,7 +319,7 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
                       avatar: m.color == null
-                          ? const Icon(Icons.block_rounded, size: 16)
+                          ? const Icon(Iconos.bloquear, size: 16)
                           : CircleAvatar(backgroundColor: m.color, radius: 8),
                       label: Text(m.etiqueta),
                       selected: _marco == m,
@@ -328,7 +333,7 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
           PrimaryButton(
             key: const Key('simulador_compartir'),
             texto: 'Enviar al cliente',
-            icono: Icons.share_rounded,
+            icono: Iconos.compartir,
             cargando: _compartiendo,
             onPressed: _compartir,
           ),
@@ -338,25 +343,34 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
   }
 }
 
-/// Ejemplo de la portada: la misma ventana con dos vidrios.
+/// Ejemplo de la portada: una muestra de vidrio y su nombre.
 class _Ejemplo extends StatelessWidget {
   const _Ejemplo(this.nombre);
   final String nombre;
 
   @override
-  Widget build(BuildContext context) => MuestraVidrio(
-    material: MaterialCatalogo(
-      id: 'ejemplo_$nombre',
-      nombre: nombre,
-      categoria: 'Vidrio',
-      tipoVidrio: nombre,
-      grosorMm: 6,
-      precioCentavos: 0,
-      activo: true,
-      actualizadoEn: DateTime(2026),
-    ),
-    radio: 0,
-    hero: false,
+  Widget build(BuildContext context) => Column(
+    children: [
+      SizedBox(
+        height: 132,
+        child: MuestraVidrio(
+          material: MaterialCatalogo(
+            id: 'ejemplo_$nombre',
+            nombre: nombre,
+            categoria: 'Vidrio',
+            tipoVidrio: nombre,
+            grosorMm: 6,
+            precioCentavos: 0,
+            activo: true,
+            actualizadoEn: DateTime(2026),
+          ),
+          hero: false,
+          parte: 0.86,
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text(nombre, style: Theme.of(context).textTheme.titleSmall),
+    ],
   );
 }
 
@@ -505,24 +519,26 @@ class _MarcoPainter extends CustomPainter {
   bool shouldRepaint(_MarcoPainter old) => old.p != p || old.color != color || old.grosor != grosor;
 }
 
-/// Manija de cada esquina: una ventanita encendida (área táctil de 44 px).
+/// Manija de cada esquina: un punto blanco con el color del vidrio (área
+/// táctil de 44 px).
 class _Manija extends StatelessWidget {
   const _Manija();
 
   @override
   Widget build(BuildContext context) {
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     return SizedBox(
       width: 44,
       height: 44,
       child: Center(
         child: Container(
-          width: 26,
-          height: 26,
+          width: 24,
+          height: 24,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            color: k.luz,
-            border: Border.all(color: k.sobreLuz, width: 3),
+            shape: BoxShape.circle,
+            color: k.vidrio,
+            border: Border.all(color: Colors.white, width: 4),
+            boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 2))],
           ),
         ),
       ),

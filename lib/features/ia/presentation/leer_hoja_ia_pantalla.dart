@@ -3,14 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../presupuestos/presentation/casa_cotizacion.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
 import '../../presupuestos/domain/presupuesto.dart';
-import '../../../core/widgets/fachada.dart';
+import '../../../core/widgets/pieza.dart';
 import '../../../core/widgets/botones.dart';
-import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/widgets/acciones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -19,6 +20,7 @@ import '../data/servicio_ia.dart';
 import '../domain/ia.dart';
 import '../domain/voz.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
+import '../../presupuestos/presentation/tarjeta_cotizacion.dart';
 import 'vidrin_avatar.dart';
 
 /// Leer la hoja de medidas con IA: el cliente trae sus medidas en papel, se
@@ -136,7 +138,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final medidas = _medidas;
     final dudosas = medidas?.where((m) => m.dudosa).length ?? 0;
 
@@ -147,27 +149,28 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
             child: ListView(
-              padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
+              padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 4, 16, 24)),
               children: [
                 if (_foto == null) ...[
                   const _HojaEjemplo(),
                   const SizedBox(height: 24),
-                  Text('Toma foto a la hoja del cliente', style: t.displaySmall),
+                  Text('Toma foto a la hoja del cliente', style: t.headlineLarge),
                   const SizedBox(height: 8),
                   Text(
                     'Vidrín lee las medidas (cm, mm, metros o pulgadas, con fracciones), '
                     'las pasa a centímetros y te deja revisarlas antes de cotizar.',
-                    style: t.bodyLarge,
+                    style: t.bodyLarge?.copyWith(color: k.tenue),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   BotonesFoto(alElegir: _elegir),
                 ] else ...[
                   Container(
                     constraints: const BoxConstraints(maxHeight: 280),
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(color: c.onSurface, width: 4),
+                      color: k.hoja,
+                      borderRadius: BorderRadius.circular(AppTheme.radioGrande),
+                      boxShadow: k.sombraHoja,
                     ),
                     child: Image.memory(_foto!.bytes, fit: BoxFit.contain, gaplessPlayback: true),
                   ),
@@ -184,7 +187,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
                     Nota(
                       _error!,
                       tono: k.peligro,
-                      icono: Icons.error_rounded,
+                      icono: Iconos.alerta,
                       accion: Wrap(
                         spacing: 8,
                         children: [
@@ -200,7 +203,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
                       children: [
                         Text(
                           medidas.length == 1 ? '1 medida en cm' : '${medidas.length} medidas en cm',
-                          style: t.headlineLarge,
+                          style: t.headlineMedium,
                         ),
                         if (_datos.cliente.isNotEmpty || _datos.telefono.isNotEmpty || _datos.material.isNotEmpty)
                           Padding(
@@ -218,39 +221,47 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
                           Nota(
                             'Revisa las marcadas: Vidrín no estaba seguro de leerlas bien.',
                             tono: k.advertencia,
-                            icono: Icons.priority_high_rounded,
+                            icono: Iconos.alerta,
                             margen: const EdgeInsets.only(top: 12),
                           ),
-                        const SizedBox(height: 8),
-                        for (final (i, m) in medidas.indexed)
-                          ListTile(
-                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                            leading: MuroPieza(
-                              ancho: 62,
-                              alto: 62,
-                              radio: 16,
-                              pintura: m.dudosa ? Pintura.cempasuchil : Pintura.para(_datos.cliente),
-                              estado: m.dudosa ? LuzVentana.trazo : LuzVentana.apagada,
-                              vanos: [CasaCotizacion.vano(m.anchoCm, m.altoCm, TipoTrabajo.ventanas, nombre: m.nota)],
-                            ),
-                            title: Text(
-                              '${m.textoCm} cm${m.piezas > 1 ? ', ${m.piezas} pzas' : ''}',
-                              style: t.titleMedium,
-                            ),
-                            subtitle: Text(
-                              [
-                                if (m.dudosa) 'Revísala',
-                                if (m.unidad != 'cm') 'Escrito en ${m.unidad}',
-                                if (m.nota.isNotEmpty) m.nota,
-                              ].join(', '),
-                            ),
-                            onTap: () => _editar(i),
-                            trailing: IconButton(
-                              tooltip: 'Quitar',
-                              icon: const Icon(Icons.delete_rounded),
-                              onPressed: () => setState(() => medidas.removeAt(i)),
-                            ),
-                          ),
+                        const SizedBox(height: 14),
+                        HojaFilas(
+                          sangria: 84,
+                          hijos: [
+                            for (final (i, m) in medidas.indexed)
+                              ListTile(
+                                contentPadding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
+                                horizontalTitleGap: 8,
+                                leading: MuestraPieza(
+                                  PiezasCotizacion.vano(m.anchoCm, m.altoCm, TipoTrabajo.ventanas, nombre: m.nota),
+                                  luz: m.dudosa ? k.advertencia.canto : k.tinta,
+                                  ancho: 64,
+                                  alto: 60,
+                                ),
+                                title: Text(
+                                  '${m.textoCm} cm${m.piezas > 1 ? ', ${m.piezas} pzas' : ''}',
+                                  style: t.titleMedium,
+                                ),
+                                subtitle: m.dudosa || m.unidad != 'cm' || m.nota.isNotEmpty
+                                    ? Text(
+                                        [
+                                          if (m.dudosa) 'Revísala',
+                                          if (m.unidad != 'cm') 'Escrito en ${m.unidad}',
+                                          if (m.nota.isNotEmpty) m.nota,
+                                        ].join(', '),
+                                        style: m.dudosa ? TextStyle(color: k.advertencia.contenido) : null,
+                                      )
+                                    : null,
+                                onTap: () => _editar(i),
+                                trailing: IconButton(
+                                  tooltip: 'Quitar',
+                                  icon: const Icon(Iconos.borrar, size: 19),
+                                  onPressed: () => setState(() => medidas.removeAt(i)),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(
@@ -258,7 +269,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
                               setState(() => medidas.add(const MedidaLeida(ancho: 100, alto: 100, dudosa: true)));
                               _editar(medidas.length - 1);
                             },
-                            icon: const Icon(Icons.add_rounded),
+                            icon: const Icon(Iconos.mas),
                             label: const Text('Agregar medida'),
                           ),
                         ),
@@ -268,7 +279,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
                     PrimaryButton(
                       key: const Key('ia_cotizar'),
                       texto: 'Armar la cotización',
-                      icono: Icons.auto_awesome_rounded,
+                      icono: Iconos.ia,
                       onPressed: medidas.isEmpty
                           ? null
                           : () {
@@ -295,7 +306,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
                         _medidas = null;
                         _datos = const CotizacionVoz();
                       }),
-                      icono: Icons.add_a_photo_rounded,
+                      icono: Iconos.camara,
                       texto: 'Leer otra hoja',
                     ),
                   ],
@@ -315,69 +326,51 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
   }
 }
 
-/// De la hoja a la fachada: a la izquierda las medidas escritas a mano y a la
-/// derecha las ventanas ya dibujadas a escala.
+/// De la hoja al vidrio: a la izquierda las medidas escritas a mano y a la
+/// derecha las piezas a escala.
 class _HojaEjemplo extends StatelessWidget {
   const _HojaEjemplo();
 
   @override
   Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
-    const pintura = Pintura.jacaranda;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(34),
-      child: SizedBox(
-        height: 236,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: ColoredBox(
-                color: pintura.muro(b),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 24, 22, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        width: 116,
-                        color: AppPalette.cal,
-                        padding: const EdgeInsets.fromLTRB(14, 14, 8, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final x in const ['1.20 × 1.50', '1.20 × 1.50', '90 × 60', '1.80 × 1.10'])
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 9),
-                                child: Text(x, style: t.titleMedium?.copyWith(color: AppPalette.tinta)),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: Ventanas(
-                          vanos: const [
-                            Vano(120, 150, hojas: 2),
-                            Vano(120, 150, hojas: 2),
-                            Vano(90, 60),
-                            Vano(180, 110, hojas: 2),
-                          ],
-                          estado: LuzVentana.apagada,
-                          marco: pintura.tinta(b),
-                          separacion: 7,
-                          grosor: 4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+    return SizedBox(
+      height: 224,
+      child: Row(
+        children: [
+          Transform.rotate(
+            angle: -0.05,
+            child: Container(
+              width: 122,
+              padding: const EdgeInsets.fromLTRB(16, 16, 10, 6),
+              decoration: BoxDecoration(
+                color: k.hoja,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: k.linea),
+                boxShadow: k.sombraHoja,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final x in const ['1.20 × 1.50', '90 × 60', '1.80 × 1.10'])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 11),
+                      child: Text(x, style: t.titleSmall?.copyWith(fontStyle: FontStyle.italic)),
+                    ),
+                ],
               ),
             ),
-            SizedBox(height: 26, child: ColoredBox(color: pintura.zoclo(b))),
-          ],
-        ),
+          ),
+          Expanded(
+            child: EscenaPiezas(
+              luz: k.vidrio,
+              vanos: const [Vano(120, 150, hojas: 2), Vano(90, 60), Vano(180, 110, hojas: 2)],
+              margen: const EdgeInsets.fromLTRB(22, 14, 26, 20),
+            ),
+          ),
+        ],
       ),
     );
   }
