@@ -21,6 +21,8 @@ import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/moderno.dart';
+import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/theme_toggle_button.dart';
 import '../../auth/data/auth_repositorio.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
@@ -70,29 +72,16 @@ class MasPantalla extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 4, 16, Espacios.finalDeLista(context)),
         children: [
-          entra(GlassCard(
-            desenfocar: true,
+          entra(_TarjetaPerfil(
+            nombre: s.nombre ?? s.correo ?? '',
+            correo: s.correo ?? '',
+            detalle: '${s.rol?.etiqueta ?? ''} · ${config.nombre}',
             onTap: () => context.push(Rutas.cuenta),
-            child: Row(children: [
-              AvatarIniciales(s.nombre ?? s.correo ?? '', tamano: 56),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.nombre ?? s.correo ?? '', style: t.titleMedium),
-                    Text(s.correo ?? '', style: t.bodySmall),
-                    Text('${s.rol?.etiqueta ?? ''} · ${config.nombre}',
-                        style: t.bodySmall?.copyWith(color: c.primary)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded),
-            ]),
           )),
           const SizedBox(height: 16),
           entra(Seccion(
             titulo: 'Apariencia',
+            icono: Icons.palette_rounded,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -116,10 +105,60 @@ class MasPantalla extends ConsumerWidget {
               ],
             ),
           )),
+          const SizedBox(height: 16),
+          entra(CuadriculaMosaicos(hijos: [
+            MosaicoAcceso(
+              key: const Key('mas_herramientas'),
+              icono: Icons.handyman_rounded,
+              titulo: 'Herramientas',
+              subtitulo: 'Simulador, medir, mensajes',
+              onTap: () => context.push(Rutas.herramientas),
+            ),
+            MosaicoAcceso(
+              icono: Icons.emoji_events_rounded,
+              titulo: 'Metas y premios',
+              subtitulo: 'Logros, colores y trofeos',
+              onTap: () => context.push(Rutas.metas),
+            ),
+            if (s.esAdmin)
+              MosaicoAcceso(
+                icono: Icons.account_balance_wallet_rounded,
+                titulo: 'Cobros',
+                subtitulo: 'Anticipos y pagos',
+                onTap: () => context.push(Rutas.cobros),
+              ),
+            MosaicoAcceso(
+              icono: Icons.photo_library_rounded,
+              titulo: 'Galería',
+              subtitulo: 'Antes y después',
+              onTap: () => context.push(Rutas.galeria),
+            ),
+            if (s.esAdmin)
+              MosaicoAcceso(
+                icono: Icons.insights_rounded,
+                titulo: 'Reportes',
+                subtitulo: 'Ventas y CSV',
+                onTap: () => context.push(Rutas.reportes),
+              ),
+            if (s.esAdmin)
+              MosaicoAcceso(
+                icono: Icons.group_rounded,
+                titulo: 'Usuarios',
+                subtitulo: 'Socios y clientes',
+                onTap: () => context.push(Rutas.usuarios),
+              ),
+            MosaicoAcceso(
+              icono: Icons.manage_accounts_rounded,
+              titulo: 'Mi cuenta',
+              subtitulo: 'Perfil y privacidad',
+              onTap: () => context.push(Rutas.cuenta),
+            ),
+          ])),
           if (s.esAdmin) ...[
             const SizedBox(height: 16),
             entra(Seccion(
               titulo: 'Negocio',
+              icono: Icons.storefront_rounded,
               child: Column(children: [
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -192,6 +231,7 @@ class MasPantalla extends ConsumerWidget {
           const SizedBox(height: 16),
           entra(Seccion(
             titulo: 'Vidrín',
+            icono: Icons.auto_awesome_rounded,
             child: Column(children: [
               SwitchListTile(
                 key: const Key('ajustes_vidrin'),
@@ -209,6 +249,7 @@ class MasPantalla extends ConsumerWidget {
           const SizedBox(height: 16),
           entra(Seccion(
             titulo: 'Notificaciones',
+            icono: Icons.notifications_rounded,
             child: Column(children: [
               SwitchListTile(
                 key: const Key('ajustes_recordatorios'),
@@ -235,26 +276,6 @@ class MasPantalla extends ConsumerWidget {
               }),
             ]),
           )),
-          const SizedBox(height: 16),
-          entra(Seccion(
-            titulo: 'Más opciones',
-            child: Column(children: [
-              opcion(Icons.handyman_rounded, 'Herramientas',
-                  'Simulador, medir con foto, asistente, cuidados y mensajes',
-                  () => context.push(Rutas.herramientas)),
-              opcion(Icons.photo_library_rounded, 'Galería de trabajos',
-                  'Fotos de antes y después', () => context.push(Rutas.galeria)),
-              if (s.esAdmin)
-                opcion(Icons.insights_rounded, 'Reportes', 'Ventas por mes, vidrios, empleados y CSV',
-                    () => context.push(Rutas.reportes)),
-              if (s.esAdmin)
-                opcion(Icons.group_rounded, 'Usuarios', 'Socios y clientes con cuenta',
-                    () => context.push(Rutas.usuarios)),
-              opcion(Icons.manage_accounts_rounded, 'Mi cuenta',
-                  'Perfil, documentos legales y eliminar cuenta',
-                  () => context.push(Rutas.cuenta)),
-            ]),
-          )),
           const SizedBox(height: 20),
           entra(OutlinedButton.icon(
             onPressed: () async {
@@ -270,11 +291,64 @@ class MasPantalla extends ConsumerWidget {
               await Notificaciones.instancia.salir(ref.read(preferenciasProvider));
               await ref.read(authRepositorioProvider).cerrarSesion();
             },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+              side: BorderSide(color: Theme.of(context).colorScheme.error.withValues(alpha: 0.4)),
+            ),
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Cerrar sesión'),
           )),
         ],
       ),
+    );
+  }
+}
+
+/// Perfil arriba de Ajustes: avatar grande sobre el degradado de la app.
+class _TarjetaPerfil extends StatelessWidget {
+  const _TarjetaPerfil({required this.nombre, required this.correo, required this.detalle, required this.onTap});
+  final String nombre;
+  final String correo;
+  final String detalle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = CristalTheme.of(context);
+    final c = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final sobre = c.brightness == Brightness.dark ? c.onSurface : c.onPrimary;
+    return GlassCard(
+      degradado: k.encabezado,
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: sobre.withValues(alpha: 0.5), width: 2)),
+          child: AvatarIniciales(nombre, tamano: 58),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(nombre, style: t.titleLarge?.copyWith(color: sobre, fontWeight: FontWeight.w800)),
+              Text(correo, style: t.bodySmall?.copyWith(color: sobre.withValues(alpha: 0.85))),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: sobre.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(detalle, style: t.labelMedium?.copyWith(color: sobre)),
+              ),
+            ],
+          ),
+        ),
+        Icon(Icons.chevron_right_rounded, color: sobre),
+      ]),
     );
   }
 }

@@ -12,6 +12,8 @@ import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/glass_card.dart';
+import '../../../core/theme/cristal_theme.dart';
 import '../../auth/data/auth_repositorio.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import 'eliminar_cuenta.dart';
@@ -63,47 +65,76 @@ class _MiCuentaState extends ConsumerState<MiCuentaPantalla> {
         child: ListView(
           padding: Espacios.lista(context, const EdgeInsets.all(16)),
           children: [
-            TextFormField(
-              controller: _nombre,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                  labelText: 'Nombre', prefixIcon: Icon(Icons.person_outline)),
-              validator: (v) => Validadores.requerido(v, 'El nombre'),
+            GlassCard(
+              degradado: CristalTheme.of(context).encabezado,
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+              child: Builder(builder: (context) {
+                final cs = Theme.of(context).colorScheme;
+                final t = Theme.of(context).textTheme;
+                final sobre = cs.brightness == Brightness.dark ? cs.onSurface : cs.onPrimary;
+                return Column(children: [
+                  AvatarIniciales(s.nombre ?? s.correo ?? '', tamano: 76),
+                  const SizedBox(height: 10),
+                  Text(s.nombre ?? '', style: t.titleLarge?.copyWith(color: sobre, fontWeight: FontWeight.w800)),
+                  Text(s.correo ?? '', style: t.bodySmall?.copyWith(color: sobre.withValues(alpha: 0.85))),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(color: sobre.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+                    child: Text('${s.rol?.etiqueta ?? ''} en $negocio', style: t.labelMedium?.copyWith(color: sobre)),
+                  ),
+                ]);
+              }),
             ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton.tonal(
-                onPressed: _guardando ? null : _guardar,
-                child: const Text('Guardar nombre'),
-              ),
+            const SizedBox(height: 16),
+            Seccion(
+              titulo: 'Perfil',
+              icono: Icons.person_rounded,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _nombre,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: 'Nombre', prefixIcon: Icon(Icons.person_outline)),
+                  validator: (v) => Validadores.requerido(v, 'El nombre'),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.tonal(
+                    onPressed: _guardando ? null : _guardar,
+                    child: const Text('Guardar nombre'),
+                  ),
+                ),
+              ]),
             ),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const IconoTintado(Icons.email_outlined),
-              title: const Text('Correo'),
-              subtitle: Text(s.correo ?? ''),
+            const SizedBox(height: 16),
+            Seccion(
+              titulo: 'Documentos legales',
+              icono: Icons.gavel_rounded,
+              child: Column(children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  leading: const IconoTintado(Icons.privacy_tip_outlined),
+                  title: const Text('Aviso de privacidad'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(Rutas.privacidad),
+                ),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  leading: const IconoTintado(Icons.gavel_outlined),
+                  title: const Text('Términos y condiciones'),
+                  subtitle: const Text('Aceptados versión $versionDocumentosLegales'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(Rutas.terminos),
+                ),
+              ]),
             ),
-            ListTile(
-              leading: const IconoTintado(Icons.badge_outlined),
-              title: const Text('Rol'),
-              subtitle: Text('${s.rol?.etiqueta ?? ''} en $negocio'),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const IconoTintado(Icons.privacy_tip_outlined),
-              title: const Text('Aviso de privacidad'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(Rutas.privacidad),
-            ),
-            ListTile(
-              leading: const IconoTintado(Icons.gavel_outlined),
-              title: const Text('Términos y condiciones'),
-              subtitle: const Text('Aceptados versión $versionDocumentosLegales'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(Rutas.terminos),
-            ),
-            const Divider(),
+            const SizedBox(height: 16),
+            Seccion(
+              titulo: 'Sesión',
+              icono: Icons.lock_rounded,
+              child: Column(children: [
             ListTile(
               leading: const IconoTintado(Icons.logout),
               title: const Text('Cerrar sesión'),
@@ -130,6 +161,8 @@ class _MiCuentaState extends ConsumerState<MiCuentaPantalla> {
                   ? 'Borra tu cuenta y todo el negocio'
                   : 'Borra tu cuenta y te saca de la vidriería'),
               onTap: () => iniciarEliminacionCuenta(context, ref),
+            ),
+              ]),
             ),
           ],
         ),

@@ -12,6 +12,7 @@ import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import '../data/configuracion_repositorio.dart';
 import '../domain/configuracion_negocio.dart';
@@ -167,8 +168,20 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
         child: ListView(
           padding: Espacios.lista(context, const EdgeInsets.all(16)),
           children: [
+            EncabezadoHero(
+              icono: Icons.storefront_rounded,
+              titulo: _c.nombre.isEmpty ? 'Tu negocio' : _c.nombre,
+              subtitulo: 'Lo que aparece en tus cotizaciones y en el PDF',
+              datos: [
+                DatoHero(_c.aplicaIva ? '${Numero.corto(_c.ivaPct)} %' : 'Sin IVA', 'IVA', icono: Icons.percent_rounded),
+                DatoHero('${_c.vigenciaDias} días', 'Vigencia', icono: Icons.event_available_rounded),
+                DatoHero(_c.prefijoFolio.isEmpty ? '—' : _c.prefijoFolio, 'Folio', icono: Icons.tag_rounded),
+              ],
+            ),
+            const SizedBox(height: 16),
             Seccion(
               titulo: 'Datos del negocio',
+              icono: Icons.storefront_rounded,
               child: Column(children: [
                 Row(children: [
                   Container(
@@ -210,6 +223,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
             const SizedBox(height: 12),
             Seccion(
               titulo: 'IVA y descuentos',
+              icono: Icons.percent_rounded,
               child: Column(children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -227,6 +241,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
             const SizedBox(height: 12),
             Seccion(
               titulo: 'Reglas de cobro',
+              icono: Icons.rule_rounded,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -280,6 +295,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
             const SizedBox(height: 12),
             Seccion(
               titulo: 'Presupuestos y PDF',
+              icono: Icons.picture_as_pdf_rounded,
               child: Column(children: [
                 _campo('prefijo', 'Prefijo del folio (VP-2026-0001)',
                     validador: (v) => RegExp(r'^[A-Za-z]{1,5}$').hasMatch(v?.trim() ?? '')
