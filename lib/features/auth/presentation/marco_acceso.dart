@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/barras_sistema.dart';
+import '../../../core/theme/fachada_theme.dart';
+import '../../../core/widgets/cerro.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/fachada.dart';
 import '../../../core/widgets/logo_app.dart';
-import '../../../core/widgets/prisma.dart';
 
 /// Marco común de las pantallas de acceso (entrar, registro, recuperar y
-/// estado de la cuenta): fondo de cristal con luces, un protagonista arriba
-/// (logo o ícono con halo del prisma), título con su barrita de luz y el
-/// formulario dentro de una tarjeta de vidrio desenfocada.
+/// estado de la cuenta): el cerro encendiéndose arriba y, sobre él, la hoja
+/// con el formulario.
 class MarcoAcceso extends StatelessWidget {
   const MarcoAcceso({
     super.key,
@@ -32,98 +32,115 @@ class MarcoAcceso extends StatelessWidget {
   /// Muestra la flecha para regresar.
   final bool conVolver;
 
-  /// Lo que va debajo de la tarjeta (otras opciones, notas).
+  /// Lo que va debajo del formulario (otras opciones, notas).
   final List<Widget> pie;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    return FondoCristal(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        // La flecha de regresar la pone el AppBar solo (si hay a dónde volver).
-        appBar: conVolver ? AppBar() : null,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: Espacios.lista(context, const EdgeInsets.fromLTRB(24, 8, 24, 24)),
+    final k = FachadaTheme.of(context);
+    final arriba = MediaQuery.paddingOf(context).top;
+    final portada = icono == null;
+    final alto = (portada ? 400.0 : 300.0) + arriba;
+    return Scaffold(
+      backgroundColor: c.surface,
+      extendBodyBehindAppBar: true,
+      // La flecha de regresar la pone el AppBar solo (si hay a dónde volver).
+      appBar: conVolver
+          ? AppBar(backgroundColor: Colors.transparent, systemOverlayStyle: BarrasSistema.sobre(k.cielo))
+          : null,
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            SizedBox(
+              height: alto,
+              width: double.infinity,
+              child: ColoredBox(
+                color: k.cielo,
+                child: Stack(
+                  children: [
+                    // El sol (o la luna) en la esquina: nunca detrás del título.
+                    Positioned(
+                      right: 30,
+                      top: arriba + 28,
+                      child: Container(
+                        width: 66,
+                        height: 66,
+                        decoration: BoxDecoration(color: k.astro, shape: BoxShape.circle),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: Cerro(progreso: portada ? 0.85 : 0.5, semilla: 27, alto: portada ? 226 : 160),
+                    ),
+                    if (portada)
+                      Positioned(
+                        left: 24,
+                        right: 24,
+                        top: arriba + 26,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const LogoApp(tamano: 62),
+                            const SizedBox(height: 14),
+                            Text(titulo, style: t.displayMedium?.copyWith(color: k.sobreCielo, height: 0.88)),
+                          ],
+                        ),
+                      )
+                    else
+                      Positioned(
+                        left: 24,
+                        top: arriba + 76,
+                        child: VentanaMarca(tam: 72, child: Icon(icono, size: 36)),
+                      ),
+                    // La hoja del formulario asoma con esquinas redondas.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: -1,
+                      height: 34,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: c.surface,
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: Espacios.lista(context, const EdgeInsets.fromLTRB(24, 0, 24, 28)),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
+                constraints: const BoxConstraints(maxWidth: 460),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Center(child: _Halo(icono: icono)),
-                    const SizedBox(height: 18),
-                    Text(
-                      titulo,
-                      textAlign: TextAlign.center,
-                      style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-                    ),
-                    const SizedBox(height: 8),
-                    const Center(child: LineaPrisma(ancho: 40)),
-                    const SizedBox(height: 10),
+                    if (!portada) ...[Text(titulo, style: t.displaySmall), const SizedBox(height: 8)],
                     Text(
                       subtitulo,
-                      textAlign: TextAlign.center,
-                      style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+                      style: portada ? t.headlineSmall : t.bodyLarge?.copyWith(color: c.onSurfaceVariant),
                     ),
                     const SizedBox(height: 22),
-                    GlassCard(
-                      desenfocar: true,
-                      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-                      child: child,
-                    ),
+                    child,
                     ...pie,
                   ],
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Logo o ícono con un halo de los colores del prisma detrás.
-class _Halo extends StatelessWidget {
-  const _Halo({this.icono});
-
-  final IconData? icono;
-
-  @override
-  Widget build(BuildContext context) {
-    final tam = icono == null ? 104.0 : 84.0;
-    return Container(
-      width: tam + 16,
-      height: tam + 16,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(color: prismaColores[0].withValues(alpha: 0.35), blurRadius: 40, spreadRadius: 2),
-          BoxShadow(color: prismaColores[2].withValues(alpha: 0.25), blurRadius: 60, offset: const Offset(10, 14)),
-        ],
-      ),
-      child: icono == null
-          ? LogoApp(tamano: tam)
-          : Container(
-              width: tam,
-              height: tam,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: degradadoPrisma(inicio: Alignment.topLeft, fin: Alignment.bottomRight),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
-              ),
-              child: Icon(icono, size: tam * 0.46, color: Colors.white),
-            ),
-    );
-  }
-}
-
-/// Opción secundaria en tarjeta de vidrio: ícono de color, título, una línea
-/// de explicación y flecha. Para «Crear cuenta», «Tengo un código», etc.
+/// Opción secundaria: ícono, título, una línea de explicación y flecha. Para
+/// «Crear cuenta», «Tengo un código», etc.
 class OpcionAcceso extends StatelessWidget {
   const OpcionAcceso({
     super.key,
@@ -139,28 +156,17 @@ class OpcionAcceso extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      child: GlassCard(
-        onTap: onTap,
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-        child: Row(children: [
-          IconoTintado(icono),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(titulo, style: t.titleSmall),
-              Text(subtitulo, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-            ]),
-          ),
-          Icon(Icons.chevron_right_rounded, color: c.onSurfaceVariant),
-        ]),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: ListTile(
+      contentPadding: EdgeInsets.zero,
+      onTap: onTap,
+      leading: IconoAzulejo(icono, tamano: 48),
+      title: Text(titulo),
+      subtitle: Text(subtitulo),
+      trailing: const Icon(Icons.chevron_right_rounded),
+    ),
+  );
 }
 
 /// Aviso de error dentro de un formulario.
@@ -171,19 +177,23 @@ class AvisoError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
+    final tono = FachadaTheme.of(context).peligro;
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.errorContainer,
-        borderRadius: BorderRadius.circular(14),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: tono.fondo, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        children: [
+          Icon(Icons.error_rounded, color: tono.contenido),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              texto,
+              style: TextStyle(color: tono.contenido, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
-      child: Row(children: [
-        Icon(Icons.error_outline_rounded, color: c.onErrorContainer),
-        const SizedBox(width: 8),
-        Expanded(child: Text(texto, style: TextStyle(color: c.onErrorContainer))),
-      ]),
     );
   }
 }
@@ -199,15 +209,14 @@ class NotaSegura extends StatelessWidget {
     final c = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 18),
+      padding: const EdgeInsets.only(top: 24),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.lock_rounded, size: 14, color: c.onSurfaceVariant),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(texto, textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+          Icon(Icons.lock_rounded, size: 17, color: c.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(texto, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
           ),
         ],
       ),

@@ -6,9 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/animaciones.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/fachada.dart';
 import '../../agenda/data/visitas_repositorio.dart';
 import '../../agenda/domain/visita.dart';
 import '../../ia/presentation/vidrin_avatar.dart';
@@ -69,13 +70,6 @@ class _AvisosState extends ConsumerState<AvisosVidrinTarjeta> {
     TipoAviso.enOrden => Icons.check_circle_rounded,
   };
 
-  static Tono tono(TipoAviso t, CristalTheme k) => switch (t) {
-    TipoAviso.vence || TipoAviso.sinEnviar => k.advertencia,
-    TipoAviso.celebracion || TipoAviso.enOrden => k.exito,
-    TipoAviso.estrella || TipoAviso.consejo => Tono(k.accion.first.withValues(alpha: 0.18), k.sobreAccion),
-    _ => k.info,
-  };
-
   @override
   Widget build(BuildContext context) {
     final admin = ref.watch(sesionActualProvider).esAdmin;
@@ -91,74 +85,53 @@ class _AvisosState extends ConsumerState<AvisosVidrinTarjeta> {
     );
     _total = avisos.length;
     if (_actual >= avisos.length) _actual = 0;
-    final k = CristalTheme.of(context);
     final c = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
 
-    return GlassCard(
+    return Bloque(
       key: const Key('avisos_vidrin'),
-      desenfocar: true,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      radio: 30,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const VidrinAvatar(tamano: 30, flotar: false),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Vidrín te avisa', style: t.titleMedium)),
-              if (avisos.length > 1)
-                Text('${_actual + 1} de ${avisos.length}', style: t.labelSmall?.copyWith(color: c.onSurfaceVariant)),
-            ],
-          ),
-          const SizedBox(height: 10),
           SizedBox(
             // Sin botón de acción el aviso es más corto: no deja hueco vacío.
-            height: avisos.any((a) => a.ruta != null && a.accion != null) ? 118 : 88,
+            height: (avisos.any((a) => a.ruta != null && a.accion != null) ? 138 : 104) * Espacios.escala(context),
             child: PageView.builder(
               controller: _pagina,
               itemCount: avisos.length,
               onPageChanged: (i) => setState(() => _actual = i),
               itemBuilder: (context, i) {
                 final a = avisos[i];
-                final tn = tono(a.tipo, k);
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(color: tn.fondo, borderRadius: BorderRadius.circular(14)),
-                      child: Icon(icono(a.tipo), color: tn.contenido),
-                    ),
-                    const SizedBox(width: 12),
+                    const VidrinAvatar(tamano: 56, flotar: false),
+                    const SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(a.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall),
-                          const SizedBox(height: 3),
+                          Text(a.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleLarge),
+                          const SizedBox(height: 4),
                           Text(
                             a.detalle,
                             maxLines: a.accion == null ? 3 : 2,
                             overflow: TextOverflow.ellipsis,
-                            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+                            style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
                           ),
                           const Spacer(),
                           if (a.ruta != null && a.accion != null)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(0, 34),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                onPressed: () =>
-                                    a.ruta == Rutas.presupuestos ? context.go(a.ruta!) : context.push(a.ruta!),
-                                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                                label: Text(a.accion!),
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 38),
+                                padding: const EdgeInsets.only(right: 12),
                               ),
+                              onPressed: () =>
+                                  a.ruta == Rutas.presupuestos ? context.go(a.ruta!) : context.push(a.ruta!),
+                              icon: Icon(icono(a.tipo), size: 19),
+                              label: Text(a.accion!),
                             ),
                         ],
                       ),
@@ -169,23 +142,24 @@ class _AvisosState extends ConsumerState<AvisosVidrinTarjeta> {
             ),
           ),
           if (avisos.length > 1) ...[
-            const SizedBox(height: 6),
-            // Indicador de páginas: la actual se estira.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < avisos.length; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == _actual ? 18 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: i == _actual ? c.primary : c.outlineVariant,
-                      borderRadius: BorderRadius.circular(3),
+            const SizedBox(height: 8),
+            // Una ventana por aviso; la encendida es la que estás viendo.
+            Semantics(
+              label: 'Aviso ${_actual + 1} de ${avisos.length}',
+              child: Row(
+                children: [
+                  const SizedBox(width: 72),
+                  for (var i = 0; i < avisos.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: PuntoLuz(
+                        estado: i == _actual ? LuzVentana.encendida : LuzVentana.trazo,
+                        marco: c.onSurface,
+                        tam: 13,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
         ],

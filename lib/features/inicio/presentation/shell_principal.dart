@@ -10,10 +10,11 @@ import '../../../core/notificaciones/ajustes_notificaciones.dart';
 import '../../../core/notificaciones/notificaciones.dart';
 import '../../../core/preferencias/preferencias.dart';
 import '../../../core/router/rutas.dart';
+import '../../../core/theme/barras_sistema.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/widgets/barra_inferior.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/cristal_theme.dart';
-import '../../../core/widgets/fondo_cristal.dart';
+import '../../../core/widgets/fondo_app.dart';
 import '../../agenda/data/visitas_repositorio.dart';
 import '../../ia/presentation/burbuja_vidrin.dart';
 import '../../agenda/domain/visita.dart';
@@ -25,7 +26,7 @@ import '../../pagos/domain/pago.dart';
 
 /// Contenedor de las 4 secciones: Inicio, Catálogo, Cotizaciones y Ajustes.
 /// Cada sección conserva su propia pila (StatefulShellRoute). En teléfono usa
-/// NavigationBar inferior de vidrio; en tableta (≥ 840 px), NavigationRail.
+/// la barra inferior; en tableta (≥ 840 px), NavigationRail.
 ///
 /// El botón «atrás» del teléfono: en Catálogo, Cotizaciones o Ajustes regresa
 /// directo a Inicio, sin preguntar; en Inicio sale de la app.
@@ -115,7 +116,7 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
       String? cuerpo;
       if (sesion.esAdmin && a.estado == EstadoPago.avisado) {
         titulo = 'Pago por revisar';
-        cuerpo = '$nombre avisó que pagó ${Dinero.formatear(a.montoCentavos)} · ${a.folio}';
+        cuerpo = '$nombre avisó que pagó ${Dinero.formatear(a.montoCentavos)} de ${a.folio}';
       } else if (!sesion.esAdmin && a.estado == EstadoPago.confirmado) {
         titulo = 'Pago confirmado';
         cuerpo = a.restaCentavos == 0
@@ -134,6 +135,8 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
           SnackBar(
             content: Text('$titulo: $cuerpo'),
             duration: const Duration(seconds: 6),
+            // Con botón, Flutter deja el aviso fijo; aquí se quita solo.
+            persist: false,
             action: SnackBarAction(label: 'Ver', onPressed: () => _abrir(a.presupuestoId)),
           ),
         );
@@ -213,43 +216,47 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
       _sincronizarVisitas();
     });
     final ancho = MediaQuery.sizeOf(context).width;
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     if (ancho >= 840) {
       return Scaffold(
-        body: FondoCristal(
+        body: FondoApp(
           child: Row(
             children: [
-              SafeArea(
-                child: NavigationRail(
-                  leading: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: FloatingActionButton(
-                      key: const Key('barra_accion_central'),
-                      heroTag: 'rail_nueva',
-                      tooltip: 'Nueva cotización',
-                      onPressed: () => context.push(Rutas.presupuestoNuevo),
-                      child: const Icon(Icons.add_rounded),
+              // La tinta llega hasta arriba, detrás de la hora.
+              ColoredBox(
+                color: k.barra,
+                child: SafeArea(
+                  right: false,
+                  child: NavigationRail(
+                    leading: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: FloatingActionButton(
+                        key: const Key('barra_accion_central'),
+                        heroTag: 'rail_nueva',
+                        tooltip: 'Nueva cotización',
+                        backgroundColor: k.luz,
+                        foregroundColor: k.sobreLuz,
+                        elevation: 0,
+                        onPressed: () => context.push(Rutas.presupuestoNuevo),
+                        child: const Icon(Icons.add_rounded, size: 30),
+                      ),
                     ),
+                    selectedIndex: navigationShell.currentIndex,
+                    onDestinationSelected: _irA,
+                    destinations: [
+                      for (final (i, s, t) in _destinos)
+                        NavigationRailDestination(icon: Icon(i), selectedIcon: Icon(s), label: Text(t)),
+                    ],
                   ),
-                  selectedIndex: navigationShell.currentIndex,
-                  onDestinationSelected: _irA,
-                  destinations: [
-                    for (final (i, s, t) in _destinos)
-                      NavigationRailDestination(icon: Icon(i), selectedIcon: Icon(s), label: Text(t)),
-                  ],
                 ),
               ),
-              VerticalDivider(width: 1, color: k.bordeVidrio),
               Expanded(
                 child: Stack(
                   children: [
                     Column(
                       children: [
                         Expanded(
-                          child: _TransicionPestana(
-                            indice: navigationShell.currentIndex,
-                            child: navigationShell,
-                          ),
+                          child: _TransicionPestana(indice: navigationShell.currentIndex, child: navigationShell),
                         ),
                         const AvisoSincronizacion(),
                       ],
@@ -268,37 +275,35 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
       extendBody: true,
       body: Stack(
         children: [
-          FondoCristal(
-            child: _TransicionPestana(
-              indice: navigationShell.currentIndex,
-              child: navigationShell,
-            ),
+          FondoApp(
+            child: _TransicionPestana(indice: navigationShell.currentIndex, child: navigationShell),
           ),
           // Vidrín flota sobre todas las pestañas (arriba de la barra inferior).
           const Positioned.fill(child: BurbujaVidrin()),
         ],
       ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const AvisoSincronizacion(),
-          // Barra flotante compacta: la pestaña activa muestra ícono y nombre.
-          BarraInferior(
-            indice: navigationShell.currentIndex,
-            alElegir: _irA,
-            // Cotizar está siempre a un toque, en medio de la barra.
-            accionCentral: () => context.push(Rutas.presupuestoNuevo),
-            destinos: [for (final (i, s, t) in _destinos) DestinoBarra(i, s, t)],
-          ),
-        ],
+      bottomNavigationBar: BarrasSistema(
+        fondo: k.barra,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AvisoSincronizacion(),
+            BarraInferior(
+              indice: navigationShell.currentIndex,
+              alElegir: _irA,
+              // Cotizar está siempre a un toque, en medio de la barra.
+              accionCentral: () => context.push(Rutas.presupuestoNuevo),
+              destinos: [for (final (i, s, t) in _destinos) DestinoBarra(i, s, t)],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Al cambiar de pestaña, el contenido aparece con un desvanecido y un leve
-/// deslizamiento hacia arriba. No recrea las pantallas: cada pestaña conserva
-/// su estado y su scroll.
+/// Al cambiar de pestaña, el contenido se aclara rápido, sin moverse de
+/// lugar. No recrea las pantallas: cada una conserva su estado y su scroll.
 class _TransicionPestana extends StatefulWidget {
   const _TransicionPestana({required this.indice, required this.child});
 
@@ -309,15 +314,13 @@ class _TransicionPestana extends StatefulWidget {
   State<_TransicionPestana> createState() => _TransicionPestanaState();
 }
 
-class _TransicionPestanaState extends State<_TransicionPestana>
-    with SingleTickerProviderStateMixin {
+class _TransicionPestanaState extends State<_TransicionPestana> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 280),
+    duration: const Duration(milliseconds: 160),
     value: 1,
   );
-  late final Animation<double> _curva =
-      CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  late final Animation<double> _curva = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
 
   @override
   void didUpdateWidget(covariant _TransicionPestana anterior) {
@@ -333,16 +336,6 @@ class _TransicionPestanaState extends State<_TransicionPestana>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _curva,
-      child: widget.child,
-      builder: (context, child) {
-        final v = _curva.value;
-        return Opacity(
-          opacity: 0.35 + 0.65 * v,
-          child: Transform.translate(offset: Offset(0, 14 * (1 - v)), child: child),
-        );
-      },
-    );
+    return FadeTransition(opacity: Tween(begin: 0.4, end: 1.0).animate(_curva), child: widget.child);
   }
 }

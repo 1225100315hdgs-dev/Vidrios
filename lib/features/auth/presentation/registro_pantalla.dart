@@ -90,154 +90,141 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
       titulo: codigo ? 'Únete con tu código' : 'Crea tu vidriería',
       subtitulo: codigo
           ? 'Escribe el código de 8 caracteres que te dio el administrador de tu '
-              'vidriería (si eres cliente, viene en su mensaje).'
+                'vidriería (si eres cliente, viene en su mensaje).'
           : 'Quedarás como administrador. Después podrás invitar a tus clientes '
-              'para que vean sus cotizaciones.',
+                'para que vean sus cotizaciones.',
       pie: const [
-        NotaSegura('Te enviaremos un correo para verificar tu cuenta antes de usar la app. '
-            'Tu contraseña la guarda Firebase de forma segura; la app nunca la almacena.'),
+        NotaSegura(
+          'Te enviaremos un correo para verificar tu cuenta antes de usar la app. '
+          'Tu contraseña la guarda Firebase de forma segura; la app nunca la almacena.',
+        ),
       ],
       child: Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (codigo)
-                TextFormField(
-                  key: const Key('registro_codigo'),
-                  controller: _codigo,
-                  textCapitalization: TextCapitalization.characters,
-                  textInputAction: TextInputAction.next,
-                  maxLength: 9, // 8 caracteres (o 9 con un guion)
-                  decoration: const InputDecoration(
-                    labelText: 'Código de invitación',
-                    hintText: 'K7P2QD9M',
-                    prefixIcon: Icon(Icons.vpn_key_outlined),
-                  ),
-                  validator: (v) => Invitacion.formatoValido(v ?? '')
-                      ? null
-                      : 'El código tiene 8 letras o números',
-                )
-              else
-                TextFormField(
-                  key: const Key('registro_negocio'),
-                  controller: _negocio,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre del negocio',
-                    hintText: 'Vidriería Cristal',
-                    prefixIcon: Icon(Icons.storefront_outlined),
-                  ),
-                  validator: (v) =>
-                      Validadores.requerido(v, 'El nombre del negocio'),
-                ),
-              const SizedBox(height: 12),
+        key: _form,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (codigo)
               TextFormField(
-                key: const Key('registro_nombre'),
-                controller: _nombre,
+                key: const Key('registro_codigo'),
+                controller: _codigo,
+                textCapitalization: TextCapitalization.characters,
+                textInputAction: TextInputAction.next,
+                maxLength: 9, // 8 caracteres (o 9 con un guion)
+                decoration: const InputDecoration(
+                  labelText: 'Código de invitación',
+                  hintText: 'K7P2QD9M',
+                  prefixIcon: Icon(Icons.vpn_key_rounded),
+                ),
+                validator: (v) => Invitacion.formatoValido(v ?? '') ? null : 'El código tiene 8 letras o números',
+              )
+            else
+              TextFormField(
+                key: const Key('registro_negocio'),
+                controller: _negocio,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.name],
-                decoration: InputDecoration(
-                  labelText: codigo ? 'Tu nombre' : 'Nombre del dueño',
-                  prefixIcon: const Icon(Icons.person_outline),
-                ),
-                validator: (v) => Validadores.requerido(v, 'El nombre'),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                key: const Key('registro_correo'),
-                controller: _correo,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
                 decoration: const InputDecoration(
-                  labelText: 'Correo electrónico',
-                  prefixIcon: Icon(Icons.email_outlined),
+                  labelText: 'Nombre del negocio',
+                  hintText: 'Vidriería Cristal',
+                  prefixIcon: Icon(Icons.storefront_rounded),
                 ),
-                validator: Validadores.correo,
+                validator: (v) => Validadores.requerido(v, 'El nombre del negocio'),
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                key: const Key('registro_contrasena'),
-                controller: _contrasena,
-                obscureText: _oculta,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.newPassword],
-                decoration: InputDecoration(
-                  labelText: 'Contraseña',
-                  helperText: 'Mínimo 8 caracteres, con letras y números',
-                  prefixIcon: const Icon(Icons.lock_outline),
-                  suffixIcon: IconButton(
-                    tooltip: _oculta ? 'Mostrar contraseña' : 'Ocultar contraseña',
-                    icon: Icon(_oculta
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined),
-                    onPressed: () => setState(() => _oculta = !_oculta),
-                  ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('registro_nombre'),
+              controller: _nombre,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.name],
+              decoration: InputDecoration(
+                labelText: codigo ? 'Tu nombre' : 'Nombre del dueño',
+                prefixIcon: const Icon(Icons.person_rounded),
+              ),
+              validator: (v) => Validadores.requerido(v, 'El nombre'),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('registro_correo'),
+              controller: _correo,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              decoration: const InputDecoration(
+                labelText: 'Correo electrónico',
+                prefixIcon: Icon(Icons.alternate_email_rounded),
+              ),
+              validator: Validadores.correo,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('registro_contrasena'),
+              controller: _contrasena,
+              obscureText: _oculta,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.newPassword],
+              decoration: InputDecoration(
+                labelText: 'Contraseña',
+                helperText: 'Mínimo 8 caracteres, con letras y números',
+                prefixIcon: const Icon(Icons.lock_rounded),
+                suffixIcon: IconButton(
+                  tooltip: _oculta ? 'Mostrar contraseña' : 'Ocultar contraseña',
+                  icon: Icon(_oculta ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                  onPressed: () => setState(() => _oculta = !_oculta),
                 ),
-                validator: Validadores.contrasena,
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                key: const Key('registro_confirmar'),
-                controller: _confirmar,
-                obscureText: _oculta,
-                textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  labelText: 'Repite la contraseña',
-                  prefixIcon: Icon(Icons.lock_outline),
+              validator: Validadores.contrasena,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('registro_confirmar'),
+              controller: _confirmar,
+              obscureText: _oculta,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(
+                labelText: 'Repite la contraseña',
+                prefixIcon: Icon(Icons.lock_rounded),
+              ),
+              validator: (v) => v != _contrasena.text ? 'Las contraseñas no coinciden' : null,
+            ),
+            const SizedBox(height: 12),
+            CheckboxListTile(
+              key: const Key('registro_legales'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _aceptaLegales,
+              onChanged: (v) => setState(() {
+                _aceptaLegales = v ?? false;
+                if (_aceptaLegales) _mostrarErrorLegales = false;
+              }),
+              title: const Text('Acepto el Aviso de privacidad y los Términos y condiciones'),
+              subtitle: _mostrarErrorLegales
+                  ? Text('Debes aceptarlos para crear tu cuenta', style: TextStyle(color: c.error))
+                  : null,
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => context.push(Rutas.privacidad),
+                  child: const Text('Leer el Aviso de privacidad'),
                 ),
-                validator: (v) => v != _contrasena.text
-                    ? 'Las contraseñas no coinciden'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              CheckboxListTile(
-                key: const Key('registro_legales'),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _aceptaLegales,
-                onChanged: (v) => setState(() {
-                  _aceptaLegales = v ?? false;
-                  if (_aceptaLegales) _mostrarErrorLegales = false;
-                }),
-                title: const Text(
-                    'Acepto el Aviso de privacidad y los Términos y condiciones'),
-                subtitle: _mostrarErrorLegales
-                    ? Text('Debes aceptarlos para crear tu cuenta',
-                        style: TextStyle(color: c.error))
-                    : null,
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: () => context.push(Rutas.privacidad),
-                    child: const Text('Leer el Aviso de privacidad'),
-                  ),
-                  TextButton(
-                    onPressed: () => context.push(Rutas.terminos),
-                    child: const Text('Leer los Términos'),
-                  ),
-                ],
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 8),
-                AvisoError(_error!, key: const Key('registro_error')),
+                TextButton(onPressed: () => context.push(Rutas.terminos), child: const Text('Leer los Términos')),
               ],
-              const SizedBox(height: 12),
-              PrimaryButton(
-                key: const Key('registro_boton'),
-                cargando: _cargando,
-                onPressed: _crear,
-                icono: codigo ? Icons.group_add_rounded : Icons.rocket_launch_rounded,
-                texto: codigo ? 'Crear cuenta y unirme' : 'Crear cuenta',
-              ),
-            ],
-          ),
+            ),
+            if (_error != null) ...[const SizedBox(height: 8), AvisoError(_error!, key: const Key('registro_error'))],
+            const SizedBox(height: 12),
+            PrimaryButton(
+              key: const Key('registro_boton'),
+              cargando: _cargando,
+              onPressed: _crear,
+              icono: codigo ? Icons.group_add_rounded : Icons.rocket_launch_rounded,
+              texto: codigo ? 'Crear cuenta y unirme' : 'Crear cuenta',
+            ),
+          ],
         ),
+      ),
     );
   }
 }

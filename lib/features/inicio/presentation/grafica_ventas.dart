@@ -1,100 +1,155 @@
-import 'package:fl_chart/fl_chart.dart';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/utilidades/dinero.dart';
 
-/// Gráfica de barras de ventas por mes (fl_chart). Todos los colores salen
-/// del tema; fl_chart no lee el tema por sí solo, por eso se le pasan.
-class GraficaVentas extends StatelessWidget {
+/// Ventas por mes como edificios de la misma calle: la altura es lo vendido.
+/// El mes actual tiene la luz prendida; al tocar otro se enciende ese y se ve
+/// su cantidad.
+class GraficaVentas extends StatefulWidget {
   const GraficaVentas({super.key, required this.serie});
 
   final List<({String etiqueta, int centavos})> serie;
 
   @override
+  State<GraficaVentas> createState() => _GraficaVentasState();
+}
+
+class _GraficaVentasState extends State<GraficaVentas> {
+  int? _elegido;
+
+  @override
   Widget build(BuildContext context) {
+    final serie = widget.serie;
     final c = Theme.of(context).colorScheme;
+    final k = FachadaTheme.of(context);
     final t = Theme.of(context).textTheme;
-    final maximo = serie.fold<int>(0, (m, e) => e.centavos > m ? e.centavos : m);
+    final fuerte = FachadaTheme.serie(context);
+    final suave = FachadaTheme.serieSuave(context);
+    final maximo = serie.fold<int>(0, (m, e) => math.max(m, e.centavos));
     if (maximo == 0) {
-      return Center(
-        child: Text('Aún no hay ventas registradas en estos meses.',
-            textAlign: TextAlign.center,
-            style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          'Aún no hay ventas registradas en estos meses.',
+          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+        ),
       );
     }
-    final tope = maximo * 1.2 / 100;
+    final i = (_elegido ?? serie.length - 1).clamp(0, serie.length - 1);
     return Semantics(
-      label: 'Gráfica de ventas: ${[
-        for (final e in serie) '${e.etiqueta} ${Dinero.formatear(e.centavos)}'
-      ].join(', ')}',
-      child: BarChart(
-        BarChartData(
-          maxY: tope,
-          alignment: BarChartAlignment.spaceAround,
-          borderData: FlBorderData(show: false),
-          gridData: FlGridData(
-            drawVerticalLine: false,
-            horizontalInterval: tope / 4,
-            getDrawingHorizontalLine: (_) => FlLine(
-                color: c.outlineVariant.withValues(alpha: 0.5),
-                strokeWidth: 1,
-                dashArray: const [4, 4]),
+      label:
+          'Gráfica de ventas: ${[for (final e in serie) '${e.etiqueta} ${Dinero.formatear(e.centavos)}'].join(', ')}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(Dinero.formatear(serie[i].centavos), style: t.headlineLarge),
+          Text(
+            'Vendido en ${serie[i].etiqueta.toLowerCase()}',
+            style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
           ),
-          titlesData: FlTitlesData(
-            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 28,
-                getTitlesWidget: (valor, meta) {
-                  final i = valor.toInt();
-                  if (i < 0 || i >= serie.length) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(serie[i].etiqueta,
-                        style: t.labelSmall?.copyWith(color: c.onSurfaceVariant)),
-                  );
-                },
-              ),
+          const SizedBox(height: 14),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var j = 0; j < serie.length; j++)
+                  Expanded(
+                    child: GestureDetector(
+                      key: Key('venta_mes_$j'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _elegido = j),
+                      child: Padding(
+                        padding: EdgeInsets.only(left: j == 0 ? 0 : 3, right: j == serie.length - 1 ? 0 : 3),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0, end: serie[j].centavos / maximo),
+                                duration: const Duration(milliseconds: 600),
+                                curve: Curves.easeOutCubic,
+                                builder: (_, v, _) => CustomPaint(
+                                  size: Size.infinite,
+                                  painter: _Edificio(
+                                    alto: v,
+                                    muro: j == i ? fuerte : suave,
+                                    remate: Color.lerp(j == i ? fuerte : suave, AppPalette.tinta, 0.4)!,
+                                    ventana: j == i ? k.luz : c.surface,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              serie[j].etiqueta,
+                              maxLines: 1,
+                              style: t.labelMedium?.copyWith(
+                                color: j == i ? c.onSurface : c.onSurfaceVariant,
+                                fontWeight: j == i ? FontWeight.w800 : FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          barTouchData: BarTouchData(
-            touchTooltipData: BarTouchTooltipData(
-              getTooltipColor: (_) => c.inverseSurface,
-              getTooltipItem: (grupo, _, barra, _) => BarTooltipItem(
-                Dinero.formatear((barra.toY * 100).round()),
-                TextStyle(color: c.onInverseSurface, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-          barGroups: [
-            for (var i = 0; i < serie.length; i++)
-              BarChartGroupData(x: i, barRods: [
-                BarChartRodData(
-                  toY: serie[i].centavos / 100,
-                  width: 18,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: i == serie.length - 1
-                        ? [c.primary, c.tertiary]
-                        : [c.primary.withValues(alpha: 0.45), c.primary.withValues(alpha: 0.7)],
-                  ),
-                  backDrawRodData: BackgroundBarChartRodData(
-                    show: true,
-                    toY: tope,
-                    color: c.surfaceContainerHighest.withValues(alpha: 0.4),
-                  ),
-                ),
-              ]),
-          ],
-        ),
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeOutCubic,
+        ],
       ),
     );
   }
+}
+
+class _Edificio extends CustomPainter {
+  const _Edificio({required this.alto, required this.muro, required this.remate, required this.ventana});
+
+  /// De 0 a 1.
+  final double alto;
+  final Color muro;
+  final Color remate;
+  final Color ventana;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    // En cero queda el terreno: una línea, para que el mes no desaparezca.
+    final h = math.max(4.0, s.height * alto);
+    final caja = Rect.fromLTWH(0, s.height - h, s.width, h);
+    final p = Paint()..color = muro;
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(caja, topLeft: const Radius.circular(6), topRight: const Radius.circular(6)),
+      p,
+    );
+    if (h < 26) return;
+    canvas
+      ..drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(0, caja.top, s.width, 5),
+          topLeft: const Radius.circular(6),
+          topRight: const Radius.circular(6),
+        ),
+        p..color = remate,
+      )
+      ..save()
+      ..clipRect(caja);
+    // Ventanas en cuadrícula fija: todas del mismo tamaño en los seis meses.
+    const columnas = 2;
+    final vw = s.width * 0.20, vh = vw * 1.25;
+    final aire = (s.width - columnas * vw) / (columnas + 1);
+    p.color = ventana;
+    for (var y = caja.top + 15; y + vh < s.height - 6; y += vh + 9) {
+      for (var i = 0; i < columnas; i++) {
+        canvas.drawRect(Rect.fromLTWH(aire + i * (vw + aire), y, vw, vh), p);
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Edificio old) =>
+      old.alto != alto || old.muro != muro || old.remate != remate || old.ventana != ventana;
 }

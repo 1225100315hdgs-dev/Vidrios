@@ -52,17 +52,13 @@ class _RecuperarPantallaState extends ConsumerState<RecuperarPantalla> {
       titulo: _enviado ? 'Revisa tu correo' : 'Recupera tu acceso',
       subtitulo: _enviado
           ? 'Si existe una cuenta con ${_correo.text.trim()}, recibirás un enlace para '
-              'crear una contraseña nueva.'
+                'crear una contraseña nueva.'
           : 'Escribe tu correo y te enviaremos un enlace para restablecer tu contraseña.',
       child: _enviado
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Revisa también la carpeta de spam o «Promociones».',
-                  textAlign: TextAlign.center,
-                  style: t.bodyMedium,
-                ),
+                Text('Revisa también la carpeta de spam o «Promociones».', style: t.bodyLarge),
                 const SizedBox(height: 16),
                 PrimaryButton(
                   icono: Icons.arrow_back_rounded,
@@ -82,7 +78,7 @@ class _RecuperarPantallaState extends ConsumerState<RecuperarPantalla> {
                     autofillHints: const [AutofillHints.email],
                     decoration: const InputDecoration(
                       labelText: 'Correo electrónico',
-                      prefixIcon: Icon(Icons.email_outlined),
+                      prefixIcon: Icon(Icons.alternate_email_rounded),
                     ),
                     validator: Validadores.correo,
                     onFieldSubmitted: (_) => _enviar(),

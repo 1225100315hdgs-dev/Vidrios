@@ -39,9 +39,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
     if (!_form.currentState!.validate()) return;
     setState(() => _cargando = true);
     try {
-      await ref
-          .read(authRepositorioProvider)
-          .iniciarSesion(_correo.text, _contrasena.text);
+      await ref.read(authRepositorioProvider).iniciarSesion(_correo.text, _contrasena.text);
       // El router lleva al Dashboard en cuanto cambia la sesión.
     } catch (e) {
       if (mounted) setState(() => _error = Fallo.mensajeDe(e));
@@ -53,24 +51,19 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
     return MarcoAcceso(
       titulo: 'Vidrín Cotiza',
       subtitulo: 'Cotiza vidrio en segundos y cobra sin enredos',
       pie: [
-        const SizedBox(height: 22),
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Text('¿PRIMERA VEZ AQUÍ?',
-              style: t.labelSmall?.copyWith(color: c.onSurfaceVariant, letterSpacing: 1.1)),
-        ),
+        const SizedBox(height: 34),
+        Text('¿Primera vez aquí?', style: t.titleLarge),
+        const SizedBox(height: 6),
         OpcionAcceso(
           icono: Icons.storefront_rounded,
           titulo: 'Crear cuenta de mi vidriería',
           subtitulo: 'Quedas como administrador',
           onTap: () => context.push(Rutas.registro),
         ),
-        const SizedBox(height: 10),
         OpcionAcceso(
           icono: Icons.vpn_key_rounded,
           titulo: 'Tengo un código de invitación',
@@ -88,7 +81,6 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
           Text(
             'Vidriería de ejemplo en este teléfono; los datos se '
             'borran al cerrar la app.',
-            textAlign: TextAlign.center,
             style: t.bodySmall,
           ),
         ],
@@ -109,7 +101,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
                 decoration: const InputDecoration(
                   labelText: 'Correo electrónico',
                   hintText: 'nombre@vidrieria.mx',
-                  prefixIcon: Icon(Icons.email_outlined),
+                  prefixIcon: Icon(Icons.alternate_email_rounded),
                 ),
                 validator: Validadores.correo,
               ),
@@ -123,10 +115,10 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
                 onFieldSubmitted: (_) => _entrar(),
                 decoration: InputDecoration(
                   labelText: 'Contraseña',
-                  prefixIcon: const Icon(Icons.lock_outline),
+                  prefixIcon: const Icon(Icons.lock_rounded),
                   suffixIcon: IconButton(
                     tooltip: _oculta ? 'Mostrar contraseña' : 'Ocultar contraseña',
-                    icon: Icon(_oculta ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    icon: Icon(_oculta ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                     onPressed: () => setState(() => _oculta = !_oculta),
                   ),
                 ),
@@ -144,7 +136,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
                 key: const Key('login_boton'),
                 cargando: _cargando,
                 onPressed: _entrar,
-                icono: Icons.login_rounded,
+                icono: Icons.arrow_forward_rounded,
                 texto: _cargando ? 'Entrando…' : 'Iniciar sesión',
               ),
             ],

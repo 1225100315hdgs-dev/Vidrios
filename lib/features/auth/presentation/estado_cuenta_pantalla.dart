@@ -17,8 +17,7 @@ class EstadoCuentaPantalla extends ConsumerStatefulWidget {
   const EstadoCuentaPantalla({super.key});
 
   @override
-  ConsumerState<EstadoCuentaPantalla> createState() =>
-      _EstadoCuentaPantallaState();
+  ConsumerState<EstadoCuentaPantalla> createState() => _EstadoCuentaPantallaState();
 }
 
 class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
@@ -38,18 +37,19 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
   }
 
   Future<void> _comprobar() => _ejecutar(() async {
-        final listo =
-            await ref.read(authRepositorioProvider).comprobarVerificacion();
-        if (!listo && mounted) {
-          Avisos.snack(context, 'Todavía no aparece verificado. Abre el '
-              'enlace del correo y vuelve a intentar.');
-        }
-      });
+    final listo = await ref.read(authRepositorioProvider).comprobarVerificacion();
+    if (!listo && mounted) {
+      Avisos.snack(
+        context,
+        'Todavía no aparece verificado. Abre el '
+        'enlace del correo y vuelve a intentar.',
+      );
+    }
+  });
 
   Future<void> _unirse() async {
     final codigo = TextEditingController();
-    final nombre = TextEditingController(
-        text: ref.read(firebaseAuthProvider).currentUser?.displayName ?? '');
+    final nombre = TextEditingController(text: ref.read(firebaseAuthProvider).currentUser?.displayName ?? '');
     final form = GlobalKey<FormState>();
     final ok = await showDialog<bool>(
       context: context,
@@ -57,27 +57,26 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
         title: const Text('Tengo un código'),
         content: Form(
           key: form,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(
-              controller: codigo,
-              textCapitalization: TextCapitalization.characters,
-              maxLength: 9, // 8 caracteres (o 9 con un guion)
-              decoration: const InputDecoration(labelText: 'Código'),
-              validator: (v) => Invitacion.formatoValido(v ?? '')
-                  ? null
-                  : 'El código tiene 8 letras o números',
-            ),
-            TextFormField(
-              controller: nombre,
-              decoration: const InputDecoration(labelText: 'Tu nombre'),
-              validator: (v) => Validadores.requerido(v, 'El nombre'),
-            ),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: codigo,
+                textCapitalization: TextCapitalization.characters,
+                maxLength: 9, // 8 caracteres (o 9 con un guion)
+                decoration: const InputDecoration(labelText: 'Código'),
+                validator: (v) => Invitacion.formatoValido(v ?? '') ? null : 'El código tiene 8 letras o números',
+              ),
+              TextFormField(
+                controller: nombre,
+                decoration: const InputDecoration(labelText: 'Tu nombre'),
+                validator: (v) => Validadores.requerido(v, 'El nombre'),
+              ),
+            ],
+          ),
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           FilledButton(
             onPressed: () {
               if (form.currentState!.validate()) Navigator.pop(ctx, true);
@@ -88,15 +87,12 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
       ),
     );
     if (ok != true) return;
-    await _ejecutar(() => ref
-        .read(authRepositorioProvider)
-        .unirseConCodigo(codigo: codigo.text, nombre: nombre.text));
+    await _ejecutar(() => ref.read(authRepositorioProvider).unirseConCodigo(codigo: codigo.text, nombre: nombre.text));
   }
 
   Future<void> _crearNegocio() async {
     final negocio = TextEditingController();
-    final nombre = TextEditingController(
-        text: ref.read(firebaseAuthProvider).currentUser?.displayName ?? '');
+    final nombre = TextEditingController(text: ref.read(firebaseAuthProvider).currentUser?.displayName ?? '');
     final form = GlobalKey<FormState>();
     final ok = await showDialog<bool>(
       context: context,
@@ -104,23 +100,24 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
         title: const Text('Crear mi vidriería'),
         content: Form(
           key: form,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(
-              controller: negocio,
-              decoration: const InputDecoration(labelText: 'Nombre del negocio'),
-              validator: (v) => Validadores.requerido(v, 'El nombre'),
-            ),
-            TextFormField(
-              controller: nombre,
-              decoration: const InputDecoration(labelText: 'Tu nombre'),
-              validator: (v) => Validadores.requerido(v, 'Tu nombre'),
-            ),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: negocio,
+                decoration: const InputDecoration(labelText: 'Nombre del negocio'),
+                validator: (v) => Validadores.requerido(v, 'El nombre'),
+              ),
+              TextFormField(
+                controller: nombre,
+                decoration: const InputDecoration(labelText: 'Tu nombre'),
+                validator: (v) => Validadores.requerido(v, 'Tu nombre'),
+              ),
+            ],
+          ),
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           FilledButton(
             onPressed: () {
               if (form.currentState!.validate()) Navigator.pop(ctx, true);
@@ -131,8 +128,11 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
       ),
     );
     if (ok != true) return;
-    await _ejecutar(() => ref.read(authRepositorioProvider).crearNegocioParaUsuarioActual(
-        negocioNombre: negocio.text, nombre: nombre.text));
+    await _ejecutar(
+      () => ref
+          .read(authRepositorioProvider)
+          .crearNegocioParaUsuarioActual(negocioNombre: negocio.text, nombre: nombre.text),
+    );
   }
 
   @override
@@ -143,23 +143,23 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
 
     final (IconData icono, String titulo, String texto) = switch (estado) {
       EstadoSesion.correoNoVerificado => (
-          Icons.mark_email_unread_outlined,
-          'Verifica tu correo',
-          'Te enviamos un enlace a ${sesion?.correo ?? 'tu correo'}. Ábrelo y '
-              'después toca "Ya verifiqué".',
-        ),
+        Icons.mark_email_unread_rounded,
+        'Verifica tu correo',
+        'Te enviamos un enlace a ${sesion?.correo ?? 'tu correo'}. Ábrelo y '
+            'después toca "Ya verifiqué".',
+      ),
       EstadoSesion.inactivo => (
-          Icons.block,
-          'Cuenta desactivada',
-          'El administrador de tu vidriería desactivó esta cuenta. Pídele que '
-              'la active de nuevo.',
-        ),
+        Icons.block_rounded,
+        'Cuenta desactivada',
+        'El administrador de tu vidriería desactivó esta cuenta. Pídele que '
+            'la active de nuevo.',
+      ),
       _ => (
-          Icons.storefront_outlined,
-          'Cuenta sin vidriería',
-          'Tu cuenta no está ligada a ninguna vidriería. Únete con un código '
-              'o crea la tuya.',
-        ),
+        Icons.storefront_rounded,
+        'Cuenta sin vidriería',
+        'Tu cuenta no está ligada a ninguna vidriería. Únete con un código '
+            'o crea la tuya.',
+      ),
     };
 
     final botones = <Widget>[
@@ -174,22 +174,16 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
         OutlinedButton.icon(
           onPressed: _cargando
               ? null
-              : () => _ejecutar(repo.reenviarVerificacion,
-                  exito: 'Te enviamos otro correo de verificación.'),
-          icon: const Icon(Icons.forward_to_inbox_outlined),
+              : () => _ejecutar(repo.reenviarVerificacion, exito: 'Te enviamos otro correo de verificación.'),
+          icon: const Icon(Icons.forward_to_inbox_rounded),
           label: const Text('Reenviar correo'),
         ),
       ],
       if (estado == EstadoSesion.sinNegocio) ...[
-        PrimaryButton(
-          cargando: _cargando,
-          onPressed: _unirse,
-          icono: Icons.vpn_key_rounded,
-          texto: 'Tengo un código',
-        ),
+        PrimaryButton(cargando: _cargando, onPressed: _unirse, icono: Icons.vpn_key_rounded, texto: 'Tengo un código'),
         OutlinedButton.icon(
           onPressed: _cargando ? null : _crearNegocio,
-          icon: const Icon(Icons.add_business_outlined),
+          icon: const Icon(Icons.add_business_rounded),
           label: const Text('Crear mi vidriería'),
         ),
         TextButton(
@@ -199,7 +193,7 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
       ],
       OutlinedButton.icon(
         onPressed: repo.cerrarSesion,
-        icon: const Icon(Icons.logout),
+        icon: const Icon(Icons.logout_rounded),
         label: const Text('Cerrar sesión'),
       ),
     ];
