@@ -2,36 +2,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../preferencias/preferencias.dart';
+import 'app_palette.dart';
 
-/// Colores de la app. "Cristal" viene de fábrica; los demás se ganan como
-/// premio al cumplir logros (ver features/metas/domain/premios.dart).
+/// Pinturas para la app («Pinta tu fachada»). Bugambilia viene de fábrica;
+/// las demás se ganan como premio al cumplir logros (ver
+/// features/metas/domain/premios.dart). Los `id` no cambian entre versiones:
+/// así cada quien conserva los colores que ya ganó.
 enum Acento {
-  cristal('cristal', 'Cristal', Color(0xFF4FC3F7), Color(0xFF26C6DA), Color(0xFF38BDF8), Color(0xFF2DD4BF)),
-  esmeralda('esmeralda', 'Esmeralda', Color(0xFF10B981), Color(0xFF84CC16), Color(0xFF34D399), Color(0xFFA3E635)),
-  atardecer('atardecer', 'Atardecer', Color(0xFFF97316), Color(0xFFF43F5E), Color(0xFFFB923C), Color(0xFFFB7185)),
-  violeta('violeta', 'Violeta', Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFA78BFA), Color(0xFFF472B6)),
-  oro('oro', 'Oro', Color(0xFFEAB308), Color(0xFFF59E0B), Color(0xFFFACC15), Color(0xFFFBBF24)),
-  oceano('oceano', 'Océano', Color(0xFF0891B2), Color(0xFF6366F1), Color(0xFF22D3EE), Color(0xFF818CF8)),
-  rubi('rubi', 'Rubí', Color(0xFFDC2626), Color(0xFFDB2777), Color(0xFFF87171), Color(0xFFF472B6)),
-  medianoche('medianoche', 'Medianoche', Color(0xFF4F46E5), Color(0xFF0EA5E9), Color(0xFF818CF8), Color(0xFF38BDF8)),
-  aurora('aurora', 'Aurora', Color(0xFF0D9488), Color(0xFFA855F7), Color(0xFF2DD4BF), Color(0xFFC084FC)),
-  menta('menta', 'Menta', Color(0xFF0D9488), Color(0xFF16A34A), Color(0xFF5EEAD4), Color(0xFF86EFAC)),
-  coral('coral', 'Coral', Color(0xFFE85D5D), Color(0xFFF59E0B), Color(0xFFFF8A80), Color(0xFFFFC078)),
-  lavanda('lavanda', 'Lavanda', Color(0xFF7C5CE0), Color(0xFF3B82F6), Color(0xFFC4B5FD), Color(0xFF93C5FD)),
-  grafito('grafito', 'Grafito', Color(0xFF475569), Color(0xFF64748B), Color(0xFFCBD5E1), Color(0xFF94A3B8));
+  cristal('cristal', Pintura.bugambilia),
+  esmeralda('esmeralda', Pintura.nopal),
+  atardecer('atardecer', Pintura.oxido),
+  violeta('violeta', Pintura.jacaranda),
+  oro('oro', Pintura.cempasuchil),
+  oceano('oceano', Pintura.anil),
+  rubi('rubi', Pintura.granada),
+  medianoche('medianoche', Pintura.medianoche),
+  aurora('aurora', Pintura.turquesa),
+  menta('menta', Pintura.agua),
+  coral('coral', Pintura.cantera),
+  lavanda('lavanda', Pintura.lavanda),
+  grafito('grafito', Pintura.obsidiana);
 
-  const Acento(this.id, this.nombre, this.semilla, this.secundario, this.brillante, this.brillanteSecundario);
+  const Acento(this.id, this.pintura);
 
   final String id;
-  final String nombre;
 
-  /// Semilla del esquema claro y su acento.
-  final Color semilla;
-  final Color secundario;
+  /// Pared y guardapolvo que pinta en toda la app.
+  final Pintura pintura;
 
-  /// Colores vivos que se usan sobre el fondo azul noche (modo oscuro).
-  final Color brillante;
-  final Color brillanteSecundario;
+  String get nombre => pintura.nombre;
 
   /// Colores que cualquiera puede usar desde Ajustes › Apariencia. Los
   /// demás se ganan como premio.

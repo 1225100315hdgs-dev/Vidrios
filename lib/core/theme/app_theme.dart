@@ -1,335 +1,515 @@
-import 'dart:ui' show FontFeature;
-
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'acentos.dart';
 import 'app_palette.dart';
-import 'cristal_theme.dart';
-import '../widgets/prisma.dart';
+import 'fachada_theme.dart';
 
-/// Tema de la app: Material 3, esquema generado desde el azul cristal y
-/// acento turquesa, tipografía Poppins y extensión CristalTheme.
+/// Tema «Fachadas»: paredes planas de color, tinta obsidiana, cal y una sola
+/// luz amarilla. Sin degradados, sin desenfoques y sin bordes: lo que separa
+/// las cosas es el color y el tamaño de la letra.
+///
+/// Letras (incluidas en la app, no se descargan):
+/// - Big Shoulders para títulos y cifras: alta y de trazos rectos, como el
+///   rótulo pintado en la barda de una vidriería.
+/// - Onest para leer: medidas, nombres y botones.
 class AppTheme {
   AppTheme._();
+
+  static const String letraTitulo = 'BigShoulders';
+  static const String letraTexto = 'Onest';
 
   /// Altura mínima de botones y campos táctiles (accesibilidad: ≥ 48 dp).
   static const double alturaMinimaTactil = 48;
 
-  /// Radios estándar.
+  /// Radios: chico para piezas pequeñas, medio para campos y filas, grande
+  /// para paredes y hojas.
   static const double radioChico = 12;
-  static const double radio = 16;
-  static const double radioGrande = 24;
+  static const double radio = 18;
+  static const double radioGrande = 32;
 
   static ColorScheme esquema(Brightness brillo, [Acento acento = Acento.cristal]) {
-    final base = ColorScheme.fromSeed(seedColor: acento.semilla, brightness: brillo);
-    // El acento entra como "tertiary" tomando los tonos accesibles de su
-    // propio esquema (fondo y texto con contraste ≥ 4.5:1).
-    final segundo = ColorScheme.fromSeed(seedColor: acento.secundario, brightness: brillo);
-    final esquema = base.copyWith(
-      tertiary: segundo.primary,
-      onTertiary: segundo.onPrimary,
-      tertiaryContainer: segundo.primaryContainer,
-      onTertiaryContainer: segundo.onPrimaryContainer,
-    );
-    if (brillo == Brightness.light) return esquema;
-    // "Cristal nocturno": fondo azul noche y acentos vivos. El texto oscuro
-    // sobre los colores vivos tiene contraste mayor a 7:1.
-    return esquema.copyWith(
-      primary: acento.brillante,
-      onPrimary: const Color(0xFF06202F),
-      tertiary: acento.brillanteSecundario,
-      onTertiary: const Color(0xFF06202F),
-      surface: const Color(0xFF0B1826),
-      surfaceDim: const Color(0xFF08131F),
-      surfaceBright: const Color(0xFF1B2F44),
-      surfaceContainerLowest: const Color(0xFF07111C),
-      surfaceContainerLow: const Color(0xFF0E1D2D),
-      surfaceContainer: const Color(0xFF122436),
-      surfaceContainerHigh: const Color(0xFF172B40),
-      surfaceContainerHighest: const Color(0xFF1D344C),
-      onSurface: const Color(0xFFE8F1F8),
-      onSurfaceVariant: const Color(0xFF9FB6CA),
-      outline: const Color(0xFF5D7690),
-      outlineVariant: const Color(0xFF2A4258),
+    final p = acento.pintura;
+    if (brillo == Brightness.dark) {
+      // De noche la pintura se aclara hasta leerse bien sobre el cielo.
+      final claro = _hasta(p.muro(brillo), AppPalette.cal, AppPalette.noche, 7);
+      final caja = Color.lerp(p.muro(brillo), AppPalette.noche, 0.35)!;
+      return ColorScheme(
+        brightness: brillo,
+        primary: claro,
+        onPrimary: AppPalette.tinta,
+        primaryContainer: caja,
+        onPrimaryContainer: _hasta(caja, AppPalette.cal, caja, 7),
+        secondary: const Color(0xFFD9C9E4),
+        onSecondary: AppPalette.tinta,
+        secondaryContainer: const Color(0xFF3B2349),
+        onSecondaryContainer: AppPalette.cal,
+        tertiary: AppPalette.luz,
+        onTertiary: AppPalette.tinta,
+        tertiaryContainer: AppPalette.luz,
+        onTertiaryContainer: AppPalette.tinta,
+        error: const Color(0xFFFF9A8B),
+        onError: AppPalette.tinta,
+        errorContainer: const Color(0xFF551712),
+        onErrorContainer: const Color(0xFFFFB4A8),
+        surface: AppPalette.noche,
+        surfaceDim: const Color(0xFF100617),
+        surfaceBright: const Color(0xFF4A2D5A),
+        surfaceContainerLowest: const Color(0xFF100617),
+        surfaceContainerLow: const Color(0xFF1F0F29),
+        surfaceContainer: const Color(0xFF2A1536),
+        surfaceContainerHigh: const Color(0xFF361D45),
+        surfaceContainerHighest: const Color(0xFF442754),
+        onSurface: AppPalette.cal,
+        onSurfaceVariant: const Color(0xFFC9B7D4),
+        outline: const Color(0xFF9A85A8),
+        outlineVariant: const Color(0xFF3D264B),
+        inverseSurface: AppPalette.cal,
+        onInverseSurface: AppPalette.tinta,
+        inversePrimary: p.zoclo(Brightness.light),
+        shadow: Colors.black,
+        scrim: Colors.black,
+        surfaceTint: AppPalette.noche,
+      );
+    }
+    // De día: el muro si se lee bien sobre la cal; si es una pintura clara
+    // (cempasúchil, agua…), se usa su guardapolvo.
+    final muro = p.muro(brillo);
+    final principal = AppPalette.contraste(muro, AppPalette.cal) >= 4.6 ? muro : p.zoclo(brillo);
+    final caja = Color.lerp(muro, AppPalette.cal, 0.80)!;
+    return ColorScheme(
+      brightness: brillo,
+      primary: principal,
+      onPrimary: AppPalette.cal,
+      primaryContainer: caja,
+      onPrimaryContainer: _hasta(p.zoclo(brillo), AppPalette.tinta, caja, 7),
+      secondary: const Color(0xFF4A3B57),
+      onSecondary: AppPalette.cal,
+      secondaryContainer: const Color(0xFFEAE4EE),
+      onSecondaryContainer: AppPalette.tinta,
+      tertiary: const Color(0xFF8A5200),
+      onTertiary: AppPalette.cal,
+      tertiaryContainer: AppPalette.luz,
+      onTertiaryContainer: AppPalette.tinta,
+      error: const Color(0xFFC21F1F),
+      onError: AppPalette.cal,
+      errorContainer: const Color(0xFFFFD9D3),
+      onErrorContainer: const Color(0xFF9B1B12),
+      surface: AppPalette.cal,
+      surfaceDim: const Color(0xFFE8E1EC),
+      surfaceBright: AppPalette.cal,
+      surfaceContainerLowest: AppPalette.cal,
+      surfaceContainerLow: const Color(0xFFF8F5FA),
+      surfaceContainer: const Color(0xFFF2EEF4),
+      surfaceContainerHigh: const Color(0xFFE9E3ED),
+      surfaceContainerHighest: const Color(0xFFDED5E3),
+      onSurface: AppPalette.tinta,
+      onSurfaceVariant: const Color(0xFF62566C),
+      outline: const Color(0xFF85768F),
+      outlineVariant: const Color(0xFFE3DBE8),
+      inverseSurface: AppPalette.tinta,
+      onInverseSurface: AppPalette.cal,
+      inversePrimary: AppPalette.luz,
+      shadow: AppPalette.tinta,
+      scrim: AppPalette.tinta,
+      surfaceTint: AppPalette.cal,
     );
   }
 
-  static ThemeData get lightTheme => _construir(esquema(Brightness.light));
-  static ThemeData get darkTheme => _construir(esquema(Brightness.dark));
+  /// Acerca [color] a [hacia] hasta que contraste [minimo] con [fondo].
+  static Color _hasta(Color color, Color hacia, Color fondo, double minimo) {
+    var c = color;
+    for (var t = 0.0; t <= 1.0; t += 0.06) {
+      c = Color.lerp(color, hacia, t)!;
+      if (AppPalette.contraste(c, fondo) >= minimo) break;
+    }
+    return c;
+  }
 
-  /// Tema con el color y el accesorio de Vidrín ganados como premio.
+  static ThemeData get lightTheme => tema(Brightness.light);
+  static ThemeData get darkTheme => tema(Brightness.dark);
+
+  /// Tema con la pintura y el accesorio de Vidrín ganados como premio.
   static ThemeData tema(
     Brightness brillo, {
     Acento acento = Acento.cristal,
     AccesorioVidrin accesorio = AccesorioVidrin.ninguno,
-  }) => _construir(esquema(brillo, acento), accesorio);
+  }) => _construir(esquema(brillo, acento), acento, accesorio);
 
-  /// Familia Poppins: si los .ttf están en assets/google_fonts/ se usan sin
-  /// internet; si no, google_fonts los descarga una vez y los guarda.
-  /// Las pruebas lo apagan (test/flutter_test_config.dart) porque ahí no hay
-  /// red ni fuentes.
-  static bool usarPoppins = true;
-  static String? get _familia => usarPoppins ? GoogleFonts.poppins().fontFamily : null;
+  /// Letra de rótulo: títulos y cifras.
+  static TextStyle rotulo(double tam, {FontWeight peso = FontWeight.w900, double alto = 0.98, double? letras}) =>
+      TextStyle(
+        fontFamily: letraTitulo,
+        fontSize: tam,
+        fontWeight: peso,
+        height: alto,
+        letterSpacing: letras ?? -tam * 0.006,
+      );
 
-  static ThemeData _construir(ColorScheme c, [AccesorioVidrin accesorio = AccesorioVidrin.ninguno]) {
-    final cristal = CristalTheme.desde(c);
+  static TextStyle _texto(double tam, FontWeight peso, {double alto = 1.35, double letras = 0}) => TextStyle(
+    fontFamily: letraTexto,
+    fontSize: tam,
+    fontWeight: peso,
+    height: alto,
+    letterSpacing: letras,
+    // Cifras del mismo ancho: los importes quedan alineados.
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  static ThemeData _construir(ColorScheme c, Acento acento, AccesorioVidrin accesorio) {
+    final k = FachadaTheme.desde(c, acento.pintura);
     final oscuro = c.brightness == Brightness.dark;
-    final forma = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radio));
-    // Campos llenos con borde muy suave (más moderno que el contorno marcado).
-    final bordeCampo = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(radio),
-      borderSide: BorderSide(color: c.outlineVariant.withValues(alpha: 0.45)),
-    );
-    const tamanoMinimo = Size(64, alturaMinimaTactil);
-
-    // Las cifras grandes usan números tabulares: los importes quedan
-    // alineados y no "bailan" al cambiar.
-    TextStyle t(double tam, FontWeight peso, {double? alto, double? letras, bool cifras = false}) => TextStyle(
-      fontSize: tam,
-      fontWeight: peso,
-      height: alto,
-      letterSpacing: letras,
-      fontFeatures: cifras ? const [FontFeature.tabularFigures()] : null,
-    );
+    const pildora = StadiumBorder();
+    const campo = _BordeCampo();
+    const tamanoMinimo = Size(64, 50);
+    final botonTexto = _texto(15.5, FontWeight.w700, alto: 1.2);
+    final transparente = c.surface.withValues(alpha: 0);
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: c,
-      fontFamily: _familia,
+      fontFamily: letraTexto,
       extensions: [
-        cristal,
+        k,
         PersonalizacionTema(accesorio: accesorio),
       ],
-      scaffoldBackgroundColor: oscuro ? c.surface : c.surfaceContainerLow,
+      scaffoldBackgroundColor: c.surface,
+      canvasColor: c.surface,
       materialTapTargetSize: MaterialTapTargetSize.padded,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
+      splashColor: k.tinta.withValues(alpha: 0.10),
+      highlightColor: k.tinta.withValues(alpha: 0.05),
       textTheme: TextTheme(
-        displaySmall: t(32, FontWeight.w800, letras: -0.6, cifras: true),
-        headlineLarge: t(28, FontWeight.w800, letras: -0.5, cifras: true),
-        headlineMedium: t(24, FontWeight.w800, letras: -0.4, cifras: true),
-        headlineSmall: t(21, FontWeight.w700, letras: -0.2, cifras: true),
-        titleLarge: t(19, FontWeight.w700, letras: -0.1),
-        titleMedium: t(15.5, FontWeight.w600),
-        titleSmall: t(14, FontWeight.w600),
-        bodyLarge: t(15.5, FontWeight.w400, alto: 1.45),
-        bodyMedium: t(14, FontWeight.w400, alto: 1.4),
-        bodySmall: t(12, FontWeight.w400, alto: 1.4),
-        labelLarge: t(14, FontWeight.w600),
-        labelMedium: t(12, FontWeight.w600),
-        labelSmall: t(11, FontWeight.w600, letras: 0.3),
+        displayLarge: rotulo(92, alto: 0.92),
+        displayMedium: rotulo(68, alto: 0.94),
+        displaySmall: rotulo(52, alto: 0.96),
+        headlineLarge: rotulo(42),
+        headlineMedium: rotulo(34, alto: 1.0),
+        headlineSmall: rotulo(28, peso: FontWeight.w800, alto: 1.04),
+        titleLarge: rotulo(24, peso: FontWeight.w800, alto: 1.1, letras: 0),
+        titleMedium: _texto(16, FontWeight.w700, alto: 1.3, letras: -0.1),
+        titleSmall: _texto(14.5, FontWeight.w700, alto: 1.3),
+        bodyLarge: _texto(16, FontWeight.w400, alto: 1.45),
+        bodyMedium: _texto(14.5, FontWeight.w400, alto: 1.42),
+        bodySmall: _texto(13, FontWeight.w400, alto: 1.4),
+        labelLarge: _texto(14.5, FontWeight.w700),
+        labelMedium: _texto(12.5, FontWeight.w600),
+        labelSmall: _texto(11.5, FontWeight.w600),
       ).apply(bodyColor: c.onSurface, displayColor: c.onSurface),
       appBarTheme: AppBarTheme(
-        backgroundColor: c.surface.withValues(alpha: 0),
-        surfaceTintColor: c.surface.withValues(alpha: 0),
+        backgroundColor: c.surface,
+        surfaceTintColor: transparente,
         foregroundColor: c.onSurface,
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 56,
-        titleSpacing: 16,
-        titleTextStyle: TextStyle(
-          fontFamily: _familia,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.2,
-          color: c.onSurface,
-        ),
+        toolbarHeight: 64,
+        titleSpacing: 20,
+        titleTextStyle: rotulo(26, peso: FontWeight.w800, alto: 1.05).copyWith(color: c.onSurface),
+      ),
+      // Flecha de regreso dentro de un bloque: se atina fácil con el pulgar.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (context) => const _IconoRegresar(Icons.arrow_back_rounded),
+        closeButtonIconBuilder: (context) => const _IconoRegresar(Icons.close_rounded),
       ),
       cardTheme: CardThemeData(
-        color: c.surfaceContainerLowest,
+        color: c.surfaceContainer,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radio),
-          side: BorderSide(color: c.outlineVariant.withValues(alpha: 0.6)),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
+      // Campos llenos, sin borde; al escribir se marca con tinta.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: oscuro ? c.surfaceContainerHigh.withValues(alpha: 0.7) : c.surfaceContainerLowest,
-        border: bordeCampo,
-        enabledBorder: bordeCampo,
-        focusedBorder: bordeCampo.copyWith(borderSide: BorderSide(color: c.primary, width: 2)),
-        errorBorder: bordeCampo.copyWith(borderSide: BorderSide(color: c.error)),
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        fillColor: c.surfaceContainer,
+        border: campo,
+        enabledBorder: campo,
+        disabledBorder: campo,
+        focusedBorder: campo.copyWith(borderSide: BorderSide(color: k.tinta, width: 2.5)),
+        errorBorder: campo.copyWith(borderSide: BorderSide(color: c.error, width: 2)),
+        focusedErrorBorder: campo.copyWith(borderSide: BorderSide(color: c.error, width: 2.5)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+        labelStyle: _texto(15, FontWeight.w500).copyWith(color: c.onSurfaceVariant),
+        floatingLabelStyle: _texto(15.5, FontWeight.w600).copyWith(color: c.onSurfaceVariant),
+        hintStyle: _texto(15, FontWeight.w400).copyWith(color: c.onSurfaceVariant),
+        helperStyle: _texto(12.5, FontWeight.w500).copyWith(color: c.onSurfaceVariant),
+        errorStyle: _texto(12.5, FontWeight.w600).copyWith(color: c.error),
         prefixIconColor: c.onSurfaceVariant,
+        suffixIconColor: c.onSurfaceVariant,
       ),
-      // Botones: esquinas de 16 px, texto seminegrita, íconos de 20 px y una
-      // sombra de color que aparece al pasar o enfocar (no al estar quieto).
       filledButtonTheme: FilledButtonThemeData(
-        style:
-            FilledButton.styleFrom(
-              minimumSize: tamanoMinimo,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: forma,
-              iconSize: 20,
-              shadowColor: c.primary.withValues(alpha: 0.45),
-              textStyle: TextStyle(fontFamily: _familia, fontSize: 15, fontWeight: FontWeight.w600),
-            ).copyWith(
-              elevation: WidgetStateProperty.resolveWith(
-                (s) => s.contains(WidgetState.disabled) || s.contains(WidgetState.pressed)
-                    ? 0
-                    : (s.contains(WidgetState.hovered) || s.contains(WidgetState.focused) ? 4 : 1),
-              ),
-            ),
+        style: FilledButton.styleFrom(
+          minimumSize: tamanoMinimo,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          shape: pildora,
+          iconSize: 20,
+          elevation: 0,
+          backgroundColor: k.tinta,
+          foregroundColor: k.sobreTinta,
+          disabledBackgroundColor: c.surfaceContainerHigh,
+          disabledForegroundColor: c.onSurfaceVariant.withValues(alpha: 0.7),
+          textStyle: botonTexto,
+        ),
       ),
+      // El secundario es un bloque suave, no un contorno.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: tamanoMinimo,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          shape: forma,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: pildora,
           iconSize: 20,
-          foregroundColor: c.primary,
-          backgroundColor: cristal.vidrio,
-          side: BorderSide(color: c.primary.withValues(alpha: 0.35)),
-          textStyle: TextStyle(fontFamily: _familia, fontSize: 15, fontWeight: FontWeight.w600),
+          foregroundColor: c.onSurface,
+          backgroundColor: c.surfaceContainerHigh,
+          side: BorderSide.none,
+          textStyle: botonTexto,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 48),
           foregroundColor: c.primary,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radioChico)),
-          textStyle: TextStyle(fontFamily: _familia, fontWeight: FontWeight.w600),
+          shape: pildora,
+          textStyle: _texto(14.5, FontWeight.w700),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(minimumSize: const Size(48, 48), highlightColor: c.primary.withValues(alpha: 0.12)),
+        style: IconButton.styleFrom(minimumSize: const Size(48, 48), highlightColor: k.tinta.withValues(alpha: 0.08)),
       ),
-      // Los FAB principales usan BotonFlotante (degradado); este tema queda
-      // para cualquier FloatingActionButton estándar.
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: c.primary,
-        foregroundColor: c.onPrimary,
-        elevation: 3,
-        highlightElevation: 1,
-        shape: const StadiumBorder(),
-        extendedTextStyle: TextStyle(fontFamily: _familia, fontSize: 16, fontWeight: FontWeight.w600),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        height: 64,
+        backgroundColor: k.tinta,
+        foregroundColor: k.sobreTinta,
         elevation: 0,
-        backgroundColor: cristal.vidrio,
-        surfaceTintColor: c.surface.withValues(alpha: 0),
-        shadowColor: c.surface.withValues(alpha: 0),
-        indicatorColor: c.primaryContainer,
-        indicatorShape: const StadiumBorder(),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (s) => IconThemeData(
-            size: 22,
-            color: s.contains(WidgetState.selected) ? c.onPrimaryContainer : c.onSurfaceVariant,
-          ),
-        ),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (s) => TextStyle(
-            fontFamily: _familia,
-            fontSize: 11,
-            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-            color: s.contains(WidgetState.selected) ? c.onSurface : c.onSurfaceVariant,
-          ),
-        ),
+        highlightElevation: 0,
+        shape: pildora,
+        extendedTextStyle: botonTexto,
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: cristal.vidrio,
-        indicatorColor: c.primaryContainer,
+        backgroundColor: k.barra,
+        indicatorColor: k.luz,
+        selectedIconTheme: IconThemeData(color: k.sobreLuz),
+        unselectedIconTheme: IconThemeData(color: k.sobreBarra),
+        selectedLabelTextStyle: _texto(12, FontWeight.w700).copyWith(color: k.sobreBarra),
+        unselectedLabelTextStyle: _texto(12, FontWeight.w600).copyWith(color: k.sobreBarra),
         labelType: NavigationRailLabelType.all,
       ),
-      // Avisos flotantes con margen, sombra y texto seminegrita.
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: forma,
-        elevation: 6,
-        insetPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        contentTextStyle: TextStyle(fontFamily: _familia, fontWeight: FontWeight.w600, color: c.onInverseSurface),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        elevation: 0,
+        insetPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        backgroundColor: c.inverseSurface,
+        contentTextStyle: _texto(14.5, FontWeight.w600).copyWith(color: c.onInverseSurface),
         actionTextColor: c.inversePrimary,
       ),
       listTileTheme: ListTileThemeData(
-        iconColor: c.primary,
-        shape: forma,
-        minVerticalPadding: 8,
-        horizontalTitleGap: 12,
+        iconColor: c.onSurface,
+        titleTextStyle: _texto(16, FontWeight.w600, alto: 1.3).copyWith(color: c.onSurface),
+        subtitleTextStyle: _texto(13.5, FontWeight.w400, alto: 1.35).copyWith(color: c.onSurfaceVariant),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radio)),
+        minVerticalPadding: 10,
+        horizontalTitleGap: 14,
       ),
       chipTheme: ChipThemeData(
-        shape: const StadiumBorder(),
-        side: BorderSide(color: c.outlineVariant.withValues(alpha: 0.6)),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        backgroundColor: cristal.vidrio,
-        selectedColor: c.primaryContainer,
-        labelStyle: TextStyle(fontFamily: _familia, color: c.onSurface, fontWeight: FontWeight.w500),
+        shape: pildora,
+        side: BorderSide.none,
+        showCheckmark: false,
+        elevation: 0,
+        pressElevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+        // El color del texto sigue al estado: cal sobre tinta al elegir.
+        color: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? k.tinta : c.surfaceContainerHigh,
+        ),
+        iconTheme: IconThemeData(color: c.onSurface, size: 18),
+        labelStyle: _texto(14, FontWeight.w600, alto: 1.2).copyWith(color: _TintaChip(c.onSurface, k.sobreTinta)),
+        secondaryLabelStyle: _texto(14, FontWeight.w700, alto: 1.2).copyWith(color: k.sobreTinta),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          selectedBackgroundColor: c.primaryContainer,
-          selectedForegroundColor: c.onPrimaryContainer,
-          side: BorderSide(color: c.outlineVariant.withValues(alpha: 0.6)),
-          shape: const StadiumBorder(),
+          backgroundColor: c.surfaceContainerHigh,
+          foregroundColor: c.onSurface,
+          selectedBackgroundColor: k.tinta,
+          selectedForegroundColor: k.sobreTinta,
+          side: BorderSide.none,
+          shape: pildora,
+          textStyle: _texto(14, FontWeight.w700),
         ),
       ),
       dialogTheme: DialogThemeData(
-        titleTextStyle: TextStyle(
-          fontFamily: _familia,
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.2,
-          color: c.onSurface,
-        ),
-        backgroundColor: oscuro ? c.surfaceContainerHigh : c.surfaceContainerLowest,
-        surfaceTintColor: c.surface.withValues(alpha: 0),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radioGrande),
-          side: BorderSide(color: cristal.bordeVidrio),
-        ),
+        titleTextStyle: rotulo(30, alto: 1.02).copyWith(color: c.onSurface),
+        contentTextStyle: _texto(15.5, FontWeight.w400, alto: 1.45).copyWith(color: c.onSurface),
+        backgroundColor: oscuro ? c.surfaceContainer : c.surface,
+        surfaceTintColor: transparente,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radioGrande)),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: oscuro ? c.surfaceContainerHigh : c.surfaceContainerLowest,
-        surfaceTintColor: c.surface.withValues(alpha: 0),
-        elevation: 6,
-        shadowColor: c.shadow.withValues(alpha: 0.25),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radio),
-          side: BorderSide(color: c.outlineVariant.withValues(alpha: 0.5)),
-        ),
+        color: oscuro ? c.surfaceContainerHigh : c.surface,
+        surfaceTintColor: transparente,
+        elevation: 10,
+        shadowColor: k.tinta.withValues(alpha: 0.35),
+        textStyle: _texto(15, FontWeight.w600).copyWith(color: c.onSurface),
+        labelTextStyle: WidgetStatePropertyAll(_texto(15, FontWeight.w600).copyWith(color: c.onSurface)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(
-          color: c.inverseSurface.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        textStyle: TextStyle(fontFamily: _familia, color: c.onInverseSurface, fontSize: 12),
+        decoration: BoxDecoration(color: c.inverseSurface, borderRadius: BorderRadius.circular(radioChico)),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        textStyle: _texto(13, FontWeight.w600).copyWith(color: c.onInverseSurface),
       ),
-      // Interruptores y casillas con el turquesa de marca.
+      // Interruptor de luz: encendido se prende la ventana amarilla.
       switchTheme: SwitchThemeData(
-        thumbIcon: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? const Icon(Icons.check_rounded, size: 16) : null,
+        trackOutlineColor: WidgetStatePropertyAll(transparente),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? k.tinta : c.surfaceContainerHighest,
         ),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.tertiary : null),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) =>
+              s.contains(WidgetState.selected) ? (oscuro ? k.muro : k.luz) : (oscuro ? c.onSurfaceVariant : c.surface),
+        ),
       ),
-      checkboxTheme: CheckboxThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
-      badgeTheme: BadgeThemeData(backgroundColor: AppPalette.ambarProfundo, textColor: AppPalette.sobreAmbar),
+      sliderTheme: SliderThemeData(
+        trackHeight: 10,
+        activeTrackColor: k.tinta,
+        inactiveTrackColor: c.surfaceContainerHigh,
+        thumbColor: k.tinta,
+        overlayColor: k.tinta.withValues(alpha: 0.10),
+        activeTickMarkColor: transparente,
+        inactiveTickMarkColor: transparente,
+        valueIndicatorColor: k.tinta,
+        valueIndicatorTextStyle: _texto(14, FontWeight.w700).copyWith(color: k.sobreTinta),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        side: BorderSide(color: c.outline, width: 2),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.tinta : null),
+        checkColor: WidgetStatePropertyAll(k.sobreTinta),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.tinta : c.outline),
+      ),
+      badgeTheme: BadgeThemeData(backgroundColor: k.luz, textColor: k.sobreLuz, textStyle: _texto(11, FontWeight.w800)),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: c.surfaceContainerLow,
+        backgroundColor: oscuro ? c.surfaceContainerLow : c.surface,
+        surfaceTintColor: transparente,
+        elevation: 0,
+        dragHandleColor: c.outlineVariant,
+        dragHandleSize: const Size(46, 5),
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(radioGrande))),
       ),
-      dividerTheme: DividerThemeData(color: c.outlineVariant, space: 1),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary, linearTrackColor: c.surfaceContainerHighest),
+      dividerTheme: DividerThemeData(color: c.outlineVariant, space: 1, thickness: 1.2),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: k.tinta,
+        linearTrackColor: c.surfaceContainerHigh,
+        circularTrackColor: transparente,
+        linearMinHeight: 10,
+        borderRadius: BorderRadius.circular(10),
+      ),
       tabBarTheme: TabBarThemeData(
-        dividerColor: c.outlineVariant.withValues(alpha: 0),
+        dividerColor: transparente,
         indicatorSize: TabBarIndicatorSize.tab,
-        // Pestaña elegida con la luz del prisma.
-        indicator: BoxDecoration(
-          gradient: degradadoPrisma(opacidad: oscuro ? 0.32 : 0.22),
-          borderRadius: BorderRadius.circular(radioChico),
-        ),
-        labelColor: c.onSurface,
-        unselectedLabelColor: c.onSurfaceVariant,
-        labelStyle: TextStyle(fontFamily: _familia, fontWeight: FontWeight.w600),
+        indicator: ShapeDecoration(color: k.tinta, shape: pildora),
+        labelColor: k.sobreTinta,
+        unselectedLabelColor: c.onSurface,
+        overlayColor: WidgetStatePropertyAll(transparente),
+        labelStyle: _texto(15, FontWeight.w700),
+        unselectedLabelStyle: _texto(15, FontWeight.w600),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: c.primary,
+        selectionHandleColor: c.primary,
+        selectionColor: c.primary.withValues(alpha: 0.25),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
       ),
     );
   }
+}
+
+/// Texto de los chips: tinta normal y cal cuando el chip está elegido.
+class _TintaChip extends WidgetStateColor {
+  _TintaChip(this.normal, this.elegido) : super(normal.toARGB32());
+  final Color normal;
+  final Color elegido;
+
+  @override
+  Color resolve(Set<WidgetState> s) => s.contains(WidgetState.selected) ? elegido : normal;
+}
+
+/// Ícono de regresar o cerrar dentro de un bloque redondeado.
+class _IconoRegresar extends StatelessWidget {
+  const _IconoRegresar(this.icono);
+  final IconData icono;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(color: c.surfaceContainerHigh, borderRadius: BorderRadius.circular(16)),
+      child: Icon(icono, size: 22, color: c.onSurface),
+    );
+  }
+}
+
+/// Campo de texto: bloque lleno sin contorno, con la etiqueta adentro. Al
+/// escribir se dibuja el marco de tinta, como el de una ventana.
+class _BordeCampo extends InputBorder {
+  const _BordeCampo({super.borderSide = BorderSide.none});
+
+  static const double _radio = AppTheme.radio;
+
+  // Con false, Material acomoda la etiqueta adentro del campo.
+  @override
+  bool get isOutline => false;
+
+  @override
+  _BordeCampo copyWith({BorderSide? borderSide}) => _BordeCampo(borderSide: borderSide ?? this.borderSide);
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(borderSide.width);
+
+  @override
+  _BordeCampo scale(double t) => _BordeCampo(borderSide: borderSide.scale(t));
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) =>
+      a is _BordeCampo ? _BordeCampo(borderSide: BorderSide.lerp(a.borderSide, borderSide, t)) : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) =>
+      b is _BordeCampo ? _BordeCampo(borderSide: BorderSide.lerp(borderSide, b.borderSide, t)) : super.lerpTo(b, t);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      Path()..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(_radio)));
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      getOuterPath(rect.deflate(borderSide.width), textDirection: textDirection);
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0,
+    double gapPercentage = 0,
+    TextDirection? textDirection,
+  }) {
+    if (borderSide.style == BorderStyle.none || borderSide.width <= 0) return;
+    final g = borderSide.width;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect.deflate(g / 2), Radius.circular(_radio - g / 2)),
+      borderSide.toPaint(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) => other is _BordeCampo && other.borderSide == borderSide;
+
+  @override
+  int get hashCode => borderSide.hashCode;
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/acentos.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/barras_sistema.dart';
 import 'core/theme/theme_mode_provider.dart';
 import 'core/utilidades/dinero.dart';
 import 'features/configuracion/data/configuracion_repositorio.dart';
@@ -31,7 +32,7 @@ class VidrioApp extends ConsumerWidget {
       ),
       themeMode: ref.watch(themeModeProvider),
       // MaterialApp envuelve todo en un AnimatedTheme: con esto el cambio de
-      // claro a oscuro (incluida la extensión CristalTheme) es gradual.
+      // claro a oscuro (incluida la extensión FachadaTheme) es gradual.
       themeAnimationDuration: const Duration(milliseconds: 450),
       themeAnimationCurve: Curves.easeInOutCubic,
       // Español de México para textos de Material (fechas, botones, etc.).
@@ -39,6 +40,10 @@ class VidrioApp extends ConsumerWidget {
       supportedLocales: const [Locale('es', 'MX'), Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(routerProvider),
+      // La hora y la batería se leen de día y de noche, también en las
+      // pantallas que no llevan barra de título.
+      builder: (context, hijo) =>
+          BarrasSistema(fondo: Theme.of(context).colorScheme.surface, child: hijo ?? const SizedBox.shrink()),
     );
   }
 }

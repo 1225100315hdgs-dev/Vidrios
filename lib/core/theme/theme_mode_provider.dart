@@ -4,15 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../preferencias/preferencias.dart';
 
 /// Modo de tema: Sistema, Claro u Oscuro. Se guarda en SharedPreferences y
-/// se recuerda al volver a abrir la app. De fábrica es Oscuro ("Cristal
-/// nocturno").
+/// se recuerda al volver a abrir la app. De fábrica es Claro: de día las
+/// casas se ven con todo su color.
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   static const clave = 'modo_tema';
 
   @override
   ThemeMode build() {
     final guardado = ref.watch(preferenciasProvider)?.getString(clave);
-    return ThemeMode.values.firstWhere((m) => m.name == guardado, orElse: () => ThemeMode.dark);
+    return ThemeMode.values.firstWhere((m) => m.name == guardado, orElse: () => ThemeMode.light);
   }
 
   Future<void> cambiar(ThemeMode modo) async {

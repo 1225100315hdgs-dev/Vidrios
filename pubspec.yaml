@@ -60,12 +60,9 @@ dependencies:
   printing: 5.15.1
   share_plus: 13.3.1
 
-  # Tipografía Poppins (usa los .ttf de assets/google_fonts/ si están; si no,
-  # los descarga una vez y los guarda), gráfica de ventas del inicio y
-  # compresión de fotos de la galería y de las medidas (JPEG en Dart puro,
-  # para guardarlas en Firestore sin Cloud Storage).
-  google_fonts: 8.2.0
-  fl_chart: 1.2.0
+  # Compresión de fotos de la galería y de las medidas (JPEG en Dart puro,
+  # para guardarlas en Firestore sin Cloud Storage). Las gráficas se dibujan
+  # con código propio (CustomPaint), sin paquete.
   image: 4.13.1
 
   # Firestore en memoria: lo usan las pruebas y el "modo demostración"
@@ -86,4 +83,28 @@ flutter:
   assets:
     - assets/icon/
     - assets/fonts/
-    - assets/google_fonts/
+    # Licencias (SIL Open Font License) de las letras de abajo.
+    - assets/fuentes/OFL-BigShoulders.txt
+    - assets/fuentes/OFL-Onest.txt
+
+  # Letras incluidas en la app: se ven igual sin internet.
+  fonts:
+    - family: BigShoulders
+      fonts:
+        - asset: assets/fuentes/BigShoulders-700.ttf
+          weight: 700
+        - asset: assets/fuentes/BigShoulders-800.ttf
+          weight: 800
+        - asset: assets/fuentes/BigShoulders-900.ttf
+          weight: 900
+    - family: Onest
+      fonts:
+        - asset: assets/fuentes/Onest-400.ttf
+        - asset: assets/fuentes/Onest-500.ttf
+          weight: 500
+        - asset: assets/fuentes/Onest-600.ttf
+          weight: 600
+        - asset: assets/fuentes/Onest-700.ttf
+          weight: 700
+        - asset: assets/fuentes/Onest-800.ttf
+          weight: 800
