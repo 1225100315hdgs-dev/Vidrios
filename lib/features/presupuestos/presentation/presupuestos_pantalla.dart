@@ -15,6 +15,7 @@ import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/theme_toggle_button.dart';
 import '../../clientes/presentation/clientes_pantalla.dart';
 import '../data/presupuestos_repositorio.dart';
@@ -100,6 +101,17 @@ class _PresupuestosPantallaState extends State<PresupuestosPantalla> with Single
               radio: 16,
               child: TabBar(
                 controller: _tabs,
+                dividerHeight: 0,
+                indicatorSize: TabBarIndicatorSize.tab,
+                labelColor: Theme.of(context).colorScheme.onPrimary,
+                unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                labelStyle: const TextStyle(fontWeight: FontWeight.w700),
+                indicator: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  gradient: LinearGradient(
+                    colors: [Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.tertiary],
+                  ),
+                ),
                 tabs: const [
                   Tab(height: 40, text: 'Cotizaciones'),
                   Tab(height: 40, text: 'Clientes'),
@@ -251,13 +263,10 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
+            child: BarraBusqueda(
               key: const Key('presupuestos_buscar'),
+              pista: 'Buscar por folio o cliente',
               onChanged: (v) => setState(() => _consulta = v),
-              decoration: const InputDecoration(
-                hintText: 'Buscar por folio o cliente',
-                prefixIcon: Icon(Icons.search_rounded),
-              ),
             ),
           ),
           _chips(todos.value ?? const []),

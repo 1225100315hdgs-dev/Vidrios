@@ -784,12 +784,23 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.copiaDe != null
-              ? 'Copia de ${widget.copiaDe!.folio}'
-              : widget.existente == null
-              ? 'Nueva cotización'
-              : 'Editar ${widget.existente!.folio}',
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.copiaDe != null
+                  ? 'Copia de ${widget.copiaDe!.folio}'
+                  : widget.existente == null
+                  ? 'Nueva cotización'
+                  : 'Editar ${widget.existente!.folio}',
+            ),
+            // Pasos: cliente → medidas → revisar, se van palomeando.
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _nombreCliente,
+              builder: (context, v, _) => _PasosFlujo(clienteListo: v.text.trim().isNotEmpty, piezas: piezas),
+            ),
+          ],
         ),
       ),
       body: ListView(
@@ -854,10 +865,15 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
       ),
       bottomNavigationBar: SafeArea(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.6)),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6)),
+            ],
           ),
           child: Row(
             children: [
@@ -1820,5 +1836,56 @@ class _FilaMedida {
     focoAncho.dispose();
     focoAlto.dispose();
     focoPiezas.dispose();
+  }
+}
+
+/// Los tres pasos de la cotización debajo del título.
+class _PasosFlujo extends StatelessWidget {
+  const _PasosFlujo({required this.clienteListo, required this.piezas});
+  final bool clienteListo;
+  final int piezas;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    Widget paso(String texto, bool hecho) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          hecho ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+          size: 13,
+          color: hecho ? c.primary : c.onSurfaceVariant,
+        ),
+        const SizedBox(width: 3),
+        Text(
+          texto,
+          style: t.labelSmall?.copyWith(
+            color: hecho ? c.primary : c.onSurfaceVariant,
+            fontWeight: hecho ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+    Widget raya() => Container(
+      width: 14,
+      height: 1.5,
+      margin: const EdgeInsets.symmetric(horizontal: 5),
+      color: c.outlineVariant,
+    );
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          paso('Cliente', clienteListo),
+          raya(),
+          paso(piezas == 0 ? 'Medidas' : piezas == 1 ? '1 pieza' : '$piezas piezas', piezas > 0),
+          raya(),
+          paso('Enviar', false),
+        ],
+      ),
+    );
   }
 }
