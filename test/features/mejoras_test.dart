@@ -255,6 +255,17 @@ void main() {
       expect(r.porCobrarCentavos, 350000);
     });
 
+    test('la tarjeta toma el banco por la CLABE o por el nombre', () {
+      expect(BancoMx.de(clabe: '012180001234567891')!.nombre, 'BBVA');
+      expect(BancoMx.de(clabe: '072 180 00123456789 1')!.nombre, 'Banorte');
+      expect(BancoMx.de(clabe: '638180000123456789')!.nombre, 'Nu');
+      expect(BancoMx.de(nombre: 'Citibanamex')!.nombre, 'Banamex');
+      expect(BancoMx.de(nombre: 'Banco Azteca')!.codigo, '127');
+      // La CLABE manda aunque el nombre diga otro banco.
+      expect(BancoMx.de(clabe: '014180001234567891', nombre: 'BBVA')!.nombre, 'Santander');
+      expect(BancoMx.de(clabe: '999', nombre: 'Banco desconocido'), isNull);
+    });
+
     test('CLABE en grupos para leerla', () {
       expect(clabeAgrupada('012180001234567891'), '012 180 00123456789 1');
       expect(clabeAgrupada('123'), '123');

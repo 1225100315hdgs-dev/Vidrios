@@ -269,7 +269,61 @@ String clabeAgrupada(String clabe) {
   return '${d.substring(0, 3)} ${d.substring(3, 6)} ${d.substring(6, 17)} ${d.substring(17)}';
 }
 
+/// Un banco de México con los colores de su tarjeta.
+class BancoMx {
+  const BancoMx(this.codigo, this.nombre, this.colores, {this.alias = const []});
+  final String codigo;
+  final String nombre;
+  final List<Color> colores;
+
+  /// Otras formas de escribirlo ("Citibanamex", "Nu México"…).
+  final List<String> alias;
+
+  /// Los primeros 3 dígitos de la CLABE son la clave del banco.
+  static const todos = [
+    BancoMx('002', 'Banamex', [Color(0xFF0A3D91), Color(0xFF00A3E0)], alias: ['citibanamex', 'citi']),
+    BancoMx('012', 'BBVA', [Color(0xFF072146), Color(0xFF1464A5)], alias: ['bancomer']),
+    BancoMx('014', 'Santander', [Color(0xFFEC0000), Color(0xFF8E0000)]),
+    BancoMx('021', 'HSBC', [Color(0xFFDB0011), Color(0xFF4A4A4A)]),
+    BancoMx('030', 'BanBajío', [Color(0xFF4B2A82), Color(0xFF7C4DBC)], alias: ['bajio']),
+    BancoMx('036', 'Inbursa', [Color(0xFF003F7D), Color(0xFF0078BE)]),
+    BancoMx('044', 'Scotiabank', [Color(0xFFEC111A), Color(0xFF7A0A0F)], alias: ['scotia']),
+    BancoMx('058', 'Banregio', [Color(0xFFF26722), Color(0xFFA33E0D)]),
+    BancoMx('072', 'Banorte', [Color(0xFFEB0029), Color(0xFF5B0010)]),
+    BancoMx('127', 'Banco Azteca', [Color(0xFF00843D), Color(0xFF00401E)], alias: ['azteca']),
+    BancoMx('137', 'BanCoppel', [Color(0xFF00539F), Color(0xFF0A7BD3)], alias: ['coppel']),
+    BancoMx('638', 'Nu', [Color(0xFF820AD1), Color(0xFF4A0577)], alias: ['nu mexico', 'nubank']),
+    BancoMx('646', 'STP', [Color(0xFF1E2A3A), Color(0xFF3E5875)]),
+    BancoMx('722', 'Mercado Pago', [Color(0xFF009EE3), Color(0xFF0066A8)], alias: ['mercadopago']),
+  ];
+
+  /// El banco por la clave de la CLABE y, si no, por el nombre escrito.
+  static BancoMx? de({String clabe = '', String nombre = ''}) {
+    final d = clabe.replaceAll(RegExp(r'\D'), '');
+    if (d.length >= 3) {
+      final porClave = todos.where((b) => b.codigo == d.substring(0, 3)).firstOrNull;
+      if (porClave != null) return porClave;
+    }
+    // Se compara por palabras completas: "Nu" no debe coincidir con "Continental".
+    final n = ' ${_normal(nombre)} ';
+    if (n.trim().isEmpty) return null;
+    bool tiene(String x) => n.contains(' ${_normal(x)} ');
+    return todos.where((b) => tiene(b.nombre) || b.alias.any(tiene)).firstOrNull;
+  }
+
+  static String _normal(String s) => s
+      .toLowerCase()
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll('ú', 'u')
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), '')
+      .trim();
+}
+
 /// Datos de transferencia con aspecto de tarjeta bancaria y botón de copiar.
+/// Toma el color del banco (por la CLABE o por el nombre escrito).
 class TarjetaClabe extends StatelessWidget {
   const TarjetaClabe({super.key, required this.clabe, this.banco = '', this.titular = '', this.concepto = ''});
   final String clabe;
@@ -281,15 +335,18 @@ class TarjetaClabe extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     const tinta = Colors.white;
-    return Container(
+    final b = BancoMx.de(clabe: clabe, nombre: banco);
+    final titulo = banco.isNotEmpty ? banco : (b?.nombre ?? 'Transferencia');
+    return AnimatedContainer(
       key: const Key('tarjeta_clabe'),
+      duration: const Duration(milliseconds: 350),
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0F2A44), Color(0xFF155E75)],
+          colors: b?.colores ?? const [Color(0xFF0F2A44), Color(0xFF155E75)],
         ),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 16, offset: const Offset(0, 8))],
       ),
@@ -302,7 +359,8 @@ class TarjetaClabe extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  banco.isEmpty ? 'Transferencia' : banco,
+                  titulo,
+                  key: const Key('tarjeta_clabe_banco'),
                   style: t.titleSmall?.copyWith(color: tinta, fontWeight: FontWeight.w700),
                 ),
               ),
