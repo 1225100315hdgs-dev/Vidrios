@@ -2,15 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/theme/iconos.dart';
 import '../../../core/utilidades/csv.dart';
 import '../../../core/utilidades/dinero.dart';
+import '../../../core/widgets/avance.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../../core/widgets/espacios.dart';
-import '../../../core/widgets/fachada.dart';
 import '../../../core/widgets/fondo_app.dart';
+import '../../../core/widgets/importe.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../ia/data/servicio_ia.dart';
 import '../../ia/domain/ia.dart';
@@ -77,22 +79,22 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
               final texto = s.hasError ? ErroresIA.mensaje(s.error!) : (s.data ?? '');
               return ListView(
                 shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                 children: [
                   Row(
                     children: [
-                      const VidrinAvatar(tamano: 48, flotar: false),
+                      const VidrinAvatar(tamano: 44, flotar: false),
                       const SizedBox(width: 12),
-                      Text('Análisis de Vidrín', style: t.headlineMedium),
+                      Text('Análisis de Vidrín', style: t.titleLarge),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  SelectableText(texto, style: t.bodyLarge),
+                  SelectableText(texto, style: t.bodyMedium),
                   const SizedBox(height: 12),
                   if (!s.hasError)
                     TextButton.icon(
                       onPressed: () => SharePlus.instance.share(ShareParams(text: texto)),
-                      icon: const Icon(Icons.share_rounded),
+                      icon: const Icon(Iconos.compartir),
                       label: const Text('Compartir'),
                     ),
                   Text('Sugerencias generadas por IA; decide con tu experiencia.', style: t.bodySmall),
@@ -109,7 +111,7 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
   Widget build(BuildContext context) {
     final todos = ref.watch(presupuestosProvider).value;
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Reportes')),
@@ -128,7 +130,7 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
                         children: [
                           SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Row(
                               children: [
                                 for (final p in PeriodoReporte.values)
@@ -144,39 +146,41 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                            padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text('Aprobado', style: t.titleMedium?.copyWith(color: c.onSurfaceVariant)),
-                                const SizedBox(height: 6),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    Dinero.formatear(r.aprobadoCentavos),
-                                    style: AppTheme.rotulo(66).copyWith(color: c.onSurface),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text('Aprobado', style: t.bodyMedium?.copyWith(color: k.tenue)),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Importe(r.aprobadoCentavos, estilo: t.displayMedium),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      // De cada cien que se deciden, cuántas dicen que sí.
+                                      Avance(valor: r.tasaAprobacion, alto: 6),
+                                      const SizedBox(height: 9),
+                                      Text(
+                                        'Te aprueban ${(r.tasaAprobacion * 100).toStringAsFixed(0)} de cada 100',
+                                        style: t.bodyMedium?.copyWith(color: k.tenue),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(height: 12),
-                                // De cada diez que se deciden, cuántas dicen que sí.
-                                HileraVentanas(valor: r.tasaAprobacion, alto: 30, ventanas: 10),
-                                const SizedBox(height: 10),
-                                Text(
-                                  'Te aprueban ${(r.tasaAprobacion * 100).toStringAsFixed(0)} de cada 100',
-                                  style: t.titleSmall,
-                                ),
                                 const SizedBox(height: 18),
-                                Row(
-                                  children: [
-                                    _Dato('${r.cotizaciones}', 'Cotizadas'),
-                                    _Dato('${r.aprobadas}', 'Aprobadas'),
-                                    _Dato(Dinero.formatear(r.ticketPromedio), 'Ticket promedio', peso: 2),
-                                  ],
-                                ),
-                                const SizedBox(height: 36),
-                                Seccion(titulo: 'Cotizado y aprobado', child: GraficaMeses(r.porMes)),
-                                const SizedBox(height: 36),
+                                HojaDatos([
+                                  Dato('${r.cotizaciones}', 'Cotizadas'),
+                                  Dato('${r.aprobadas}', 'Aprobadas'),
+                                  Dato(Dinero.formatear(r.ticketPromedio), 'Ticket promedio'),
+                                ]),
+                                const SizedBox(height: 28),
+                                Seccion(titulo: 'Cotizado y aprobado', enHoja: true, child: GraficaMeses(r.porMes)),
+                                const SizedBox(height: 28),
                                 _Tabla(
                                   titulo: 'Vidrios más vendidos',
                                   vacio: 'Sin cotizaciones aprobadas en el periodo.',
@@ -185,7 +189,7 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
                                       (f.nombre, '${f.m2.toStringAsFixed(1)} m²', Dinero.formatear(f.centavos), f.m2),
                                   ],
                                 ),
-                                const SizedBox(height: 36),
+                                const SizedBox(height: 28),
                                 _Tabla(
                                   titulo: 'Por empleado',
                                   vacio: 'Sin cotizaciones en el periodo.',
@@ -200,25 +204,25 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
                                   ],
                                 ),
                                 if (motivos.isNotEmpty) ...[
-                                  const SizedBox(height: 36),
+                                  const SizedBox(height: 28),
                                   _Tabla(
                                     titulo: 'Motivos de rechazo',
                                     vacio: '',
                                     filas: [for (final e in motivos) (e.key, '', '${e.value}', e.value.toDouble())],
                                   ),
                                 ],
-                                const SizedBox(height: 36),
+                                const SizedBox(height: 28),
                                 PrimaryButton(
                                   key: const Key('reportes_csv'),
                                   texto: 'Exportar a Excel (CSV)',
-                                  icono: Icons.table_view_rounded,
+                                  icono: Iconos.tabla,
                                   onPressed: () => _exportar(todos),
                                 ),
                                 const SizedBox(height: 12),
                                 SecondaryButton(
                                   key: const Key('reportes_ia'),
                                   texto: 'Analizar con Vidrín',
-                                  icono: Icons.auto_awesome_rounded,
+                                  icono: Iconos.ia,
                                   onPressed: r.cotizaciones == 0
                                       ? null
                                       : () => _analizar(r.resumenTexto(_periodo.etiqueta)),
@@ -226,7 +230,7 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
                                 const SizedBox(height: 14),
                                 Text(
                                   'No incluye borradores ni cotizaciones canceladas.',
-                                  style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+                                  style: t.bodySmall?.copyWith(color: k.tenue),
                                 ),
                               ],
                             ),
@@ -242,42 +246,7 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
   }
 }
 
-class _Dato extends StatelessWidget {
-  const _Dato(this.valor, this.etiqueta, {this.peso = 1});
-  final String valor;
-  final String etiqueta;
-  final int peso;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Expanded(
-      flex: peso,
-      child: Padding(
-        padding: const EdgeInsets.only(right: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(valor, style: t.headlineMedium),
-            ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                etiqueta,
-                maxLines: 1,
-                style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Lista ordenada con una tira que muestra cuánto pesa cada renglón frente
+/// Lista ordenada con una línea que muestra cuánto pesa cada renglón frente
 /// al primero.
 class _Tabla extends StatelessWidget {
   const _Tabla({required this.titulo, required this.filas, required this.vacio});
@@ -288,47 +257,30 @@ class _Tabla extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final mayor = filas.fold<double>(0, (m, f) => f.$4 > m ? f.$4 : m);
     return Seccion(
       titulo: titulo,
+      enHoja: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (filas.isEmpty) Text(vacio, style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
-          for (final f in filas)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Expanded(child: Text(f.$1, style: t.titleSmall)),
-                      const SizedBox(width: 12),
-                      Text(f.$3, style: t.titleLarge),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  LayoutBuilder(
-                    builder: (_, caja) => Container(
-                      height: 10,
-                      width: caja.maxWidth * (mayor <= 0 ? 0.02 : (f.$4 / mayor).clamp(0.02, 1.0)),
-                      decoration: BoxDecoration(
-                        color: FachadaTheme.serie(context),
-                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
-                      ),
-                    ),
-                  ),
-                  if (f.$2.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(f.$2, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-                  ],
-                ],
-              ),
+          if (filas.isEmpty) Text(vacio, style: t.bodyMedium?.copyWith(color: k.tenue)),
+          for (final (i, f) in filas.indexed) ...[
+            if (i > 0) const SizedBox(height: 15),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(child: Text(f.$1, style: t.titleSmall)),
+                const SizedBox(width: 12),
+                Text(f.$3, style: t.titleSmall),
+              ],
             ),
+            if (f.$2.isNotEmpty) Text(f.$2, style: t.bodySmall?.copyWith(color: k.tenue)),
+            const SizedBox(height: 7),
+            Avance(valor: mayor <= 0 ? 0 : f.$4 / mayor, alto: 4),
+          ],
         ],
       ),
     );

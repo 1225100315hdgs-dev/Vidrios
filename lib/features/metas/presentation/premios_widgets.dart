@@ -6,17 +6,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/acentos.dart';
 import '../../../core/theme/app_palette.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/acciones.dart';
 import '../../../core/widgets/animaciones.dart';
-import '../../../core/widgets/bloque.dart';
-import '../../../core/widgets/fachada.dart';
+import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/hoja.dart';
+import '../../../core/widgets/medalla.dart';
 import '../../ia/presentation/vidrin_avatar.dart';
+import '../../mas/presentation/apariencia.dart';
 import '../data/metas_provider.dart';
 import '../domain/premios.dart';
 import 'metas_widgets.dart';
 
-/// Dibujo del premio: la casita con su pintura, Vidrín con su accesorio o el
-/// trofeo en su ventana.
+/// Dibujo del premio: la hoja de vidrio de su color, Vidrín con su accesorio o
+/// el trofeo en su medalla.
 class PremioIcono extends StatelessWidget {
   const PremioIcono(this.premio, {super.key, this.tam = 56, this.bloqueado = false});
   final Premio premio;
@@ -25,23 +29,22 @@ class PremioIcono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    if (premio.tipo == TipoPremio.color) {
-      return CasaPintura(premio.acento!.pintura, tam: tam, bloqueada: bloqueado, elegida: !bloqueado);
-    }
-    final dibujo = premio.tipo == TipoPremio.vidrin
-        ? VidrinAvatar(tamano: tam, flotar: false, accesorio: premio.accesorio)
-        : VentanaMarca(
-            tam: tam,
-            encendida: !bloqueado,
-            child: Icon(Icons.emoji_events_rounded, size: tam * 0.5),
-          );
+    final dibujo = switch (premio.tipo) {
+      TipoPremio.color => VidrioTinte(premio.acento!, tam: tam),
+      TipoPremio.vidrin => SizedBox.square(
+        dimension: tam,
+        child: Center(
+          child: VidrinAvatar(tamano: tam * 0.86, flotar: false, accesorio: premio.accesorio),
+        ),
+      ),
+      TipoPremio.trofeo => Medalla(icono: Iconos.trofeo, tinte: Tinte.dorado, tam: tam),
+    };
     if (!bloqueado) return dibujo;
     return Stack(
       alignment: Alignment.center,
       children: [
-        Opacity(opacity: 0.22, child: dibujo),
-        Icon(Icons.lock_rounded, size: tam * 0.4, color: c.onSurface),
+        Opacity(opacity: 0.32, child: dibujo),
+        Icon(Iconos.candado, size: tam * 0.28, color: Showroom.of(context).tinta),
       ],
     );
   }
@@ -105,7 +108,7 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final p = widget.premio;
     final usable = p.tipo != TipoPremio.trofeo;
 
@@ -117,7 +120,7 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
         const SizedBox(height: 6),
         Text(
           'Toca el regalo para abrirlo',
-          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+          style: t.bodyMedium?.copyWith(color: k.tenue),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
@@ -130,7 +133,7 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
             child: AnimatedBuilder(
               animation: _vaiven,
               builder: (_, hijo) => Transform.rotate(angle: math.sin(_vaiven.value * math.pi * 2) * 0.08, child: hijo),
-              child: const VentanaMarca(tam: 128, child: Icon(Icons.redeem_rounded, size: 66)),
+              child: Medalla(icono: Iconos.regalo, tam: 148, tinte: k.tinte),
             ),
           ),
         ),
@@ -154,7 +157,7 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
         const SizedBox(height: 6),
         Text(
           p.descripcion,
-          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+          style: t.bodyMedium?.copyWith(color: k.tenue),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
@@ -165,7 +168,7 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
               await widget.alUsar();
               if (context.mounted) Navigator.pop(context);
             },
-            icon: const Icon(Icons.check_rounded),
+            icon: const Icon(Iconos.listo),
             label: const Text('Usarlo ahora'),
           ),
         TextButton(onPressed: () => Navigator.pop(context), child: Text(usable ? 'Luego' : '¡Listo!')),
@@ -189,40 +192,21 @@ class PremioPendienteTarjeta extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final r = ref.watch(resumenPremiosProvider);
     if (r.porAbrir.isEmpty) return const SizedBox.shrink();
-    final k = FachadaTheme.of(context);
-    final t = Theme.of(context).textTheme;
     final n = r.porAbrir.length;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 26),
-      child: Bloque(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TarjetaPendiente(
         key: const Key('premio_pendiente'),
-        color: k.luz,
-        radio: 30,
+        inicio: PremioIcono(r.porAbrir.first, tam: 46),
+        titulo: '¡Ganaste un premio!',
+        detalle: n == 1 ? 'Tienes 1 regalo por abrir' : 'Tienes $n regalos por abrir',
+        canto: Showroom.of(context).vidrio,
+        avance: 1,
         onTap: () => abrirCofre(context, ref, r.porAbrir.first),
-        padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('¡Ganaste un premio!', style: t.titleLarge?.copyWith(color: k.sobreLuz)),
-                  const SizedBox(height: 2),
-                  Text(
-                    n == 1 ? 'Tienes 1 regalo por abrir' : 'Tienes $n regalos por abrir',
-                    style: t.bodyMedium?.copyWith(color: k.sobreLuz),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            FilledButton(
-              key: const Key('premio_abrir'),
-              style: FilledButton.styleFrom(backgroundColor: k.sobreLuz, foregroundColor: AppPalette.cal),
-              onPressed: () => abrirCofre(context, ref, r.porAbrir.first),
-              child: const Text('Abrir'),
-            ),
-          ],
+        boton: FilledButton(
+          key: const Key('premio_abrir'),
+          onPressed: () => abrirCofre(context, ref, r.porAbrir.first),
+          child: const Text('Abrir'),
         ),
       ),
     );
@@ -240,7 +224,7 @@ class SeccionPremios extends ConsumerWidget {
     final acento = ref.watch(acentoProvider);
     final accesorio = ref.watch(accesorioVidrinProvider);
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final trofeos = Premios.trofeos(r.abiertos);
     final colores = Premios.coloresDisponibles(r.abiertos);
     final accesorios = Premios.accesoriosDisponibles(r.abiertos);
@@ -248,116 +232,117 @@ class SeccionPremios extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(child: Text('Premios', style: t.headlineMedium)),
-            if (r.porAbrir.isNotEmpty)
-              FilledButton.icon(
-                onPressed: () => abrirCofre(context, ref, r.porAbrir.first),
-                icon: const Icon(Icons.redeem_rounded),
-                label: Text('Abrir (${r.porAbrir.length})'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Cumple logros y tu meta del mes para ganar colores, cosas para Vidrín y trofeos.',
-          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
-        ),
-        const SizedBox(height: 18),
-        GridView.count(
-          crossAxisCount: columnas,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.62,
-          children: [
-            for (final p in Premios.catalogo)
-              _PremioCelda(
-                premio: p,
-                estado: Premios.estado(p, r.logros, r.abiertos),
-                requisito: r.logros.where((l) => l.id == p.logroId).firstOrNull?.descripcion ?? '',
-                enUso: p.acento == acento || p.accesorio == accesorio,
-              ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        Text('Personaliza', style: t.headlineSmall),
-        const SizedBox(height: 14),
-        Text('Pintura de la app', style: t.titleSmall),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final a in colores)
-              Semantics(
-                button: true,
-                selected: a == acento,
-                label: a.nombre,
-                excludeSemantics: true,
-                child: GestureDetector(
-                  key: Key('acento_${a.id}'),
-                  onTap: () => ref.read(acentoProvider.notifier).cambiar(a),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CasaPintura(a.pintura, tam: 62, elegida: a == acento),
-                      const SizedBox(height: 5),
-                      Text(a.nombre, style: t.labelSmall?.copyWith(fontWeight: a == acento ? FontWeight.w800 : null)),
-                    ],
-                  ),
+        TituloSeccion(
+          'Premios',
+          accion: r.porAbrir.isEmpty
+              ? null
+              : FilledButton.icon(
+                  onPressed: () => abrirCofre(context, ref, r.porAbrir.first),
+                  icon: const Icon(Iconos.regalo),
+                  label: Text('Abrir (${r.porAbrir.length})'),
                 ),
-              ),
-          ],
         ),
-        const SizedBox(height: 20),
-        Text('Vidrín', style: t.titleSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final a in accesorios)
-              ChoiceChip(
-                label: Text(a.nombre),
-                selected: a == accesorio,
-                onSelected: (_) => ref.read(accesorioVidrinProvider.notifier).cambiar(a),
-              ),
-          ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 2, 8, 12),
+          child: Text(
+            'Cumple logros y tu meta del mes para ganar colores, cosas para Vidrín y trofeos.',
+            style: t.bodySmall?.copyWith(color: k.tenue),
+          ),
         ),
-        const SizedBox(height: 28),
-        Text('Vitrina de trofeos', style: t.headlineSmall),
-        const SizedBox(height: 10),
-        if (trofeos.isEmpty)
-          Text(
-            'Cada mes que cumplas tu meta de ventas ganas un trofeo.',
-            style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
-          )
-        else
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final id in trofeos)
-                SizedBox(
-                  width: 84,
-                  child: Column(
-                    children: [
-                      PremioIcono(Premios.trofeoDelMes(DateTime.now()), tam: 56),
-                      const SizedBox(height: 4),
-                      Text(
-                        Premios.nombreTrofeo(id) ?? '',
-                        textAlign: TextAlign.center,
-                        style: t.labelSmall,
-                        maxLines: 2,
-                      ),
-                    ],
-                  ),
+        Hoja(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+          child: FilasDe(
+            columnas: columnas,
+            hueco: 4,
+            hijos: [
+              for (final p in Premios.catalogo)
+                _PremioCelda(
+                  premio: p,
+                  estado: Premios.estado(p, r.logros, r.abiertos),
+                  requisito: r.logros.where((l) => l.id == p.logroId).firstOrNull?.descripcion ?? '',
+                  enUso: p.acento == acento || p.accesorio == accesorio,
                 ),
             ],
           ),
+        ),
+        const SizedBox(height: 28),
+        const TituloSeccion('Personaliza'),
+        const SizedBox(height: 10),
+        Hoja(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text('Color del vidrio', style: t.titleSmall)),
+                  Text(acento.nombre, style: t.bodySmall?.copyWith(color: k.tenue)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              LayoutBuilder(
+                builder: (context, caja) => FilasDe(
+                  columnas: (caja.maxWidth / 62).floor().clamp(4, 13),
+                  hijos: [
+                    for (final a in colores)
+                      MuestraAcento(
+                        prefijo: 'acento',
+                        acento: a,
+                        seleccionado: a == acento,
+                        disponible: true,
+                        onTap: () => ref.read(acentoProvider.notifier).cambiar(a),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text('Vidrín', style: t.titleSmall),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final a in accesorios)
+                    ChoiceChip(
+                      label: Text(a.nombre),
+                      selected: a == accesorio,
+                      onSelected: (_) => ref.read(accesorioVidrinProvider.notifier).cambiar(a),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 28),
+        const TituloSeccion('Vitrina de trofeos'),
+        const SizedBox(height: 10),
+        Hoja(
+          child: trofeos.isEmpty
+              ? Text(
+                  'Cada mes que cumplas tu meta de ventas ganas un trofeo.',
+                  style: t.bodyMedium?.copyWith(color: k.tenue),
+                )
+              : Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final id in trofeos)
+                      SizedBox(
+                        width: 84,
+                        child: Column(
+                          children: [
+                            PremioIcono(Premios.trofeoDelMes(DateTime.now()), tam: 76),
+                            Text(
+                              Premios.nombreTrofeo(id) ?? '',
+                              textAlign: TextAlign.center,
+                              style: t.labelSmall,
+                              maxLines: 2,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+        ),
       ],
     );
   }
@@ -373,7 +358,7 @@ class _PremioCelda extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final String texto;
     final VoidCallback? accion;
     switch (estado) {
@@ -387,37 +372,39 @@ class _PremioCelda extends ConsumerWidget {
         texto = enUso ? 'En uso' : 'Toca para usar';
         accion = enUso ? null : () => usarPremio(ref, premio);
     }
+    final resalta = estado == EstadoPremio.porAbrir || enUso;
     return InkWell(
       key: Key('premio_${premio.id}'),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(18),
       onTap: accion,
-      child: Column(
-        children: [
-          PremioIcono(premio, tam: 70, bloqueado: estado == EstadoPremio.bloqueado),
-          const SizedBox(height: 8),
-          Text(
-            premio.titulo,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: t.titleSmall?.copyWith(height: 1.15),
-          ),
-          const SizedBox(height: 2),
-          Expanded(
-            child: Text(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(2, 6, 2, 12),
+        child: Column(
+          children: [
+            PremioIcono(premio, tam: 74, bloqueado: estado == EstadoPremio.bloqueado),
+            const SizedBox(height: 6),
+            Text(
+              premio.titulo,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: t.titleSmall?.copyWith(fontSize: 13.5, height: 1.2),
+            ),
+            const SizedBox(height: 1),
+            Text(
               texto,
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: t.bodySmall?.copyWith(
-                fontSize: 12,
-                height: 1.2,
-                color: estado == EstadoPremio.porAbrir || enUso ? c.primary : c.onSurfaceVariant,
-                fontWeight: estado == EstadoPremio.porAbrir || enUso ? FontWeight.w800 : null,
+                fontSize: 11.5,
+                height: 1.25,
+                color: resalta ? k.tinta : k.tenue,
+                fontWeight: resalta ? FontWeight.w600 : null,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

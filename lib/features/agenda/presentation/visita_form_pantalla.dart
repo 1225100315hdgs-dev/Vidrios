@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../clientes/data/clientes_repositorio.dart';
 import '../../clientes/domain/cliente.dart';
@@ -132,9 +134,9 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
     final t = Theme.of(context).textTheme;
     final editando = widget.visitaId != null;
 
-    const hueco = SizedBox(height: 14);
+    const hueco = SizedBox(height: 10);
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: Text(editando ? 'Editar visita' : 'Agendar visita')),
       body: FondoApp(
         child: Center(
           child: ConstrainedBox(
@@ -142,14 +144,18 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
             child: Form(
               key: _form,
               child: ListView(
-                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 0, 16, 24)),
                 children: [
-                  Text(editando ? 'Editar visita' : 'Agendar visita', style: t.displaySmall),
-                  const SizedBox(height: 6),
-                  Text('Te recordamos una hora antes y la confirmas por WhatsApp.', style: t.bodyLarge),
-                  const SizedBox(height: 30),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 18),
+                    child: Text(
+                      'Te recordamos una hora antes y la confirmas por WhatsApp.',
+                      style: t.bodySmall?.copyWith(color: Showroom.of(context).tenue),
+                    ),
+                  ),
                   Seccion(
                     titulo: 'Cliente',
+                    enHoja: true,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -167,7 +173,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                               focusNode: foco,
                               decoration: const InputDecoration(
                                 labelText: 'Buscar cliente guardado',
-                                prefixIcon: Icon(Icons.person_search_rounded),
+                                prefixIcon: Icon(Iconos.buscarPersona),
                               ),
                             ),
                           ),
@@ -195,10 +201,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                         TextFormField(
                           controller: _direccion,
                           maxLength: 300,
-                          decoration: const InputDecoration(
-                            labelText: 'Dirección',
-                            prefixIcon: Icon(Icons.place_rounded),
-                          ),
+                          decoration: const InputDecoration(labelText: 'Dirección', prefixIcon: Icon(Iconos.lugar)),
                         ),
                       ],
                     ),
@@ -206,6 +209,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                   const SizedBox(height: 24),
                   Seccion(
                     titulo: 'Cuándo',
+                    enHoja: true,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -262,7 +266,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 24),
                   TextFormField(
                     controller: _notas,
                     minLines: 2,
@@ -277,7 +281,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                   PrimaryButton(
                     key: const Key('visita_guardar'),
                     texto: editando ? 'Guardar cambios' : 'Agendar visita',
-                    icono: Icons.event_available_rounded,
+                    icono: Iconos.visitaLista,
                     cargando: _guardando,
                     onPressed: _guardar,
                   ),
@@ -303,18 +307,17 @@ class _Elegir extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Bloque(
+    return Hoja(
       key: clave,
-      radio: 20,
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 11),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(etiqueta, style: t.bodySmall),
+          Text(etiqueta, style: t.bodySmall?.copyWith(color: Showroom.of(context).tenue)),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(valor, maxLines: 1, style: t.headlineSmall),
+            child: Text(valor, maxLines: 1, style: t.titleMedium),
           ),
         ],
       ),

@@ -2,12 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/widgets/acciones.dart';
+import '../../../core/widgets/avance.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/app_palette.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../../core/widgets/fondo_app.dart';
 import '../data/puntos_repositorio.dart';
 import '../domain/puntos.dart';
@@ -23,9 +27,7 @@ class PuntosPantalla extends ConsumerWidget {
     final emitidos = movs.where((m) => m.puntos > 0).fold(0, (s, m) => s + m.puntos);
     final canjeados = -movs.where((m) => m.tipo == TipoMovimiento.canje).fold(0, (s, m) => s + m.puntos);
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-
-    final b = Theme.of(context).brightness;
+    final k = Showroom.of(context);
     final mayor = ranking.isEmpty ? 1 : ranking.first.$3;
 
     return Scaffold(
@@ -35,75 +37,73 @@ class PuntosPantalla extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: ListView(
-              padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
+              padding: Espacios.lista(context, const EdgeInsets.fromLTRB(AppTheme.margen, 0, AppTheme.margen, 24)),
               children: [
-                Portada(
-                  icono: Icons.stars_rounded,
-                  pintura: Pintura.cempasuchil,
+                Encabezado(
+                  pieza: 'medalla',
                   titulo: 'Programa de puntos',
                   subtitulo:
                       'Los clientes ganan 1 punto por cada \$20 de compra y '
                       '${ProgramaPuntos.puntosRecomendacion} por cada recomendación.',
                   datos: [
-                    DatoPortada('$emitidos', 'Otorgados', icono: Icons.add_circle_rounded),
-                    DatoPortada('$canjeados', 'Canjeados', icono: Icons.redeem_rounded),
-                    DatoPortada('${ranking.length}', 'Clientes', icono: Icons.people_rounded),
+                    Dato('$emitidos', 'Otorgados'),
+                    Dato('$canjeados', 'Canjeados'),
+                    Dato('${ranking.length}', 'Clientes'),
                   ],
                 ),
-                const SizedBox(height: 32),
-                Text('Clientes con más puntos', style: t.headlineMedium),
-                const SizedBox(height: 4),
-                Text(
-                  'Abre un cliente para acreditar compras o canjear.',
-                  style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+                const SizedBox(height: 28),
+                const TituloSeccion('Clientes con más puntos'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                  child: Text(
+                    'Abre un cliente para acreditar compras o canjear.',
+                    style: t.bodySmall?.copyWith(color: k.tenue),
+                  ),
                 ),
-                const SizedBox(height: 14),
                 if (ranking.isEmpty)
                   const EstadoVacio(
-                    icono: Icons.stars_rounded,
+                    icono: Iconos.estrella,
                     titulo: 'Aún no hay puntos',
                     mensaje: 'Acredita la primera compra desde la ficha de un cliente.',
-                  ),
-                // Cada cliente es una tira de su color: el largo son sus puntos.
-                for (final (id, nombre, puntos) in ranking)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => context.push(Rutas.puntosCliente(id)),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Expanded(
-                                child: Text(nombre, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleMedium),
-                              ),
-                              const SizedBox(width: 12),
-                              Text('$puntos pts', style: t.headlineSmall),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          LayoutBuilder(
-                            builder: (context, caja) => Container(
-                              height: 16,
-                              width: (caja.maxWidth * (puntos / mayor).clamp(0.04, 1.0)),
-                              decoration: BoxDecoration(
-                                color: Pintura.para(id).muro(b),
-                                borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
-                              ),
+                  )
+                else
+                  // El largo de la línea son sus puntos, contra el que más tiene.
+                  HojaFilas(
+                    sangria: 16,
+                    hijos: [
+                      for (final (id, nombre, puntos) in ranking)
+                        InkWell(
+                          onTap: () => context.push(Rutas.puntosCliente(id)),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        nombre,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: t.titleSmall?.copyWith(fontSize: 15.5),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text('$puntos pts', style: t.titleMedium),
+                                  ],
+                                ),
+                                Text(
+                                  '${Dinero.formatear(ProgramaPuntos.valorCentavos(puntos))} de descuento',
+                                  style: t.bodySmall?.copyWith(color: k.tenue),
+                                ),
+                                const SizedBox(height: 9),
+                                Avance(valor: (puntos / mayor).clamp(0.04, 1.0)),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${Dinero.formatear(ProgramaPuntos.valorCentavos(puntos))} de descuento',
-                            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
+                        ),
+                    ],
                   ),
               ],
             ),

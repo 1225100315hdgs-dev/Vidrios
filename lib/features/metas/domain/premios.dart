@@ -36,8 +36,8 @@ class Premios {
   static const catalogo = [
     Premio(
       id: 'color_esmeralda',
-      titulo: 'Pintura Nopal',
-      descripcion: 'Verde de nopal para tu fachada.',
+      titulo: 'Vidrio esmeralda',
+      descripcion: 'Un verde más intenso para toda la app.',
       tipo: TipoPremio.color,
       logroId: 'primera',
       acento: Acento.esmeralda,
@@ -52,8 +52,8 @@ class Premios {
     ),
     Premio(
       id: 'color_atardecer',
-      titulo: 'Pintura Óxido',
-      descripcion: 'Rojo de tierra para celebrar tu primera venta.',
+      titulo: 'Vidrio ámbar',
+      descripcion: 'Color ámbar para celebrar tu primera venta.',
       tipo: TipoPremio.color,
       logroId: 'venta',
       acento: Acento.atardecer,
@@ -68,8 +68,8 @@ class Premios {
     ),
     Premio(
       id: 'color_violeta',
-      titulo: 'Pintura Jacaranda',
-      descripcion: 'Morado de jacaranda por tener 10 clientes.',
+      titulo: 'Vidrio violeta',
+      descripcion: 'Color violeta por tener 10 clientes.',
       tipo: TipoPremio.color,
       logroId: 'clientes',
       acento: Acento.violeta,
@@ -84,8 +84,8 @@ class Premios {
     ),
     Premio(
       id: 'color_oro',
-      titulo: 'Pintura Cempasúchil',
-      descripcion: 'La de los mejores: 10 cotizaciones aprobadas.',
+      titulo: 'Vidrio dorado',
+      descripcion: 'El de los mejores: 10 cotizaciones aprobadas.',
       tipo: TipoPremio.color,
       logroId: 'cierres',
       acento: Acento.oro,
@@ -116,8 +116,8 @@ class Premios {
     ),
     Premio(
       id: 'color_oceano',
-      titulo: 'Pintura Añil',
-      descripcion: 'Azul añil por llegar a 50 cotizaciones.',
+      titulo: 'Vidrio azul mar',
+      descripcion: 'Azul mar por llegar a 50 cotizaciones.',
       tipo: TipoPremio.color,
       logroId: 'cincuenta',
       acento: Acento.oceano,
@@ -132,7 +132,7 @@ class Premios {
     ),
     Premio(
       id: 'color_medianoche',
-      titulo: 'Pintura Medianoche',
+      titulo: 'Vidrio medianoche',
       descripcion: 'Azul profundo para un vendedor estrella.',
       tipo: TipoPremio.color,
       logroId: 'cierres25',
@@ -140,7 +140,7 @@ class Premios {
     ),
     Premio(
       id: 'color_aurora',
-      titulo: 'Pintura Turquesa',
+      titulo: 'Vidrio turquesa',
       descripcion: 'Turquesa por cotizar 30 días seguidos.',
       tipo: TipoPremio.color,
       logroId: 'racha30',
@@ -148,8 +148,8 @@ class Premios {
     ),
     Premio(
       id: 'color_rubi',
-      titulo: 'Pintura Granada',
-      descripcion: 'La de las leyendas: 100 cotizaciones.',
+      titulo: 'Vidrio rubí',
+      descripcion: 'El de las leyendas: 100 cotizaciones.',
       tipo: TipoPremio.color,
       logroId: 'cien',
       acento: Acento.rubi,
