@@ -39,8 +39,8 @@ enum ModoManoObra {
   final String valor;
   final String etiqueta;
 
-  static ModoManoObra desde(String? v) => ModoManoObra.values
-      .firstWhere((m) => m.valor == v, orElse: () => ModoManoObra.fijo);
+  static ModoManoObra desde(String? v) =>
+      ModoManoObra.values.firstWhere((m) => m.valor == v, orElse: () => ModoManoObra.fijo);
 }
 
 enum TipoDescuento {
@@ -51,8 +51,8 @@ enum TipoDescuento {
   final String valor;
   final String etiqueta;
 
-  static TipoDescuento desde(String? v) => TipoDescuento.values
-      .firstWhere((t) => t.valor == v, orElse: () => TipoDescuento.porcentaje);
+  static TipoDescuento desde(String? v) =>
+      TipoDescuento.values.firstWhere((t) => t.valor == v, orElse: () => TipoDescuento.porcentaje);
 }
 
 /// Parámetros del negocio que se congelan en cada presupuesto.
@@ -91,15 +91,13 @@ class ParametrosCalculo {
   /// Reglas en una línea, para que el administrador sepa qué se cobra.
   String resumenReglas() {
     final partes = <String>[
-      redondeoCm > 0
-          ? 'Medidas al múltiplo de ${Numero.corto(redondeoCm)} cm'
-          : 'Medidas exactas',
+      redondeoCm > 0 ? 'Medidas al múltiplo de ${Numero.corto(redondeoCm)} cm' : 'Medidas exactas',
       if (areaMinimaM2 > 0) 'mínimo ${Numero.corto(areaMinimaM2)} m² por pieza',
       if (desperdicioPct > 0) '+${Numero.corto(desperdicioPct)}% desperdicio',
       if (margenPct > 0) '+${Numero.corto(margenPct)}% cargo',
       'máx. ${Numero.corto(medidaMaximaCm)} cm',
     ];
-    return partes.join(' · ');
+    return partes.join(', ');
   }
 
   ParametrosCalculo copyWith({
@@ -110,30 +108,28 @@ class ParametrosCalculo {
     double? ivaPct,
     double? medidaMaximaCm,
     double? redondeoCm,
-  }) =>
-      ParametrosCalculo(
-        desperdicioPct: desperdicioPct ?? this.desperdicioPct,
-        areaMinimaM2: areaMinimaM2 ?? this.areaMinimaM2,
-        margenPct: margenPct ?? this.margenPct,
-        aplicaIva: aplicaIva ?? this.aplicaIva,
-        ivaPct: ivaPct ?? this.ivaPct,
-        medidaMaximaCm: medidaMaximaCm ?? this.medidaMaximaCm,
-        redondeoCm: redondeoCm ?? this.redondeoCm,
-      );
+  }) => ParametrosCalculo(
+    desperdicioPct: desperdicioPct ?? this.desperdicioPct,
+    areaMinimaM2: areaMinimaM2 ?? this.areaMinimaM2,
+    margenPct: margenPct ?? this.margenPct,
+    aplicaIva: aplicaIva ?? this.aplicaIva,
+    ivaPct: ivaPct ?? this.ivaPct,
+    medidaMaximaCm: medidaMaximaCm ?? this.medidaMaximaCm,
+    redondeoCm: redondeoCm ?? this.redondeoCm,
+  );
 
   Map<String, dynamic> aMapa() => {
-        'desperdicioPct': desperdicioPct,
-        'areaMinimaM2': areaMinimaM2,
-        'margenPct': margenPct,
-        'aplicaIva': aplicaIva,
-        'ivaPct': ivaPct,
-        'medidaMaximaCm': medidaMaximaCm,
-        'redondeoCm': redondeoCm,
-      };
+    'desperdicioPct': desperdicioPct,
+    'areaMinimaM2': areaMinimaM2,
+    'margenPct': margenPct,
+    'aplicaIva': aplicaIva,
+    'ivaPct': ivaPct,
+    'medidaMaximaCm': medidaMaximaCm,
+    'redondeoCm': redondeoCm,
+  };
 
   factory ParametrosCalculo.desdeMapa(Map<String, dynamic> m) {
-    double d(String k, double porDefecto) =>
-        (m[k] is num) ? (m[k] as num).toDouble() : porDefecto;
+    double d(String k, double porDefecto) => (m[k] is num) ? (m[k] as num).toDouble() : porDefecto;
     return ParametrosCalculo(
       desperdicioPct: d('desperdicioPct', 0),
       areaMinimaM2: d('areaMinimaM2', 0),
@@ -148,11 +144,7 @@ class ParametrosCalculo {
 
 /// Accesorio dentro de un elemento (precio copiado del catálogo).
 class AccesorioCalculo {
-  const AccesorioCalculo({
-    required this.nombre,
-    required this.precioCentavos,
-    required this.cantidad,
-  });
+  const AccesorioCalculo({required this.nombre, required this.precioCentavos, required this.cantidad});
 
   final String nombre;
   final int precioCentavos;
@@ -227,7 +219,7 @@ class ResultadoElemento {
   final int subtotal;
 
   /// Explicación del cobro del vidrio, p. ej.
-  /// "Se cobra 95 × 60 cm (ancho × alto) · 0.5700 m² · +5% desp. = 0.5985 m²
+  /// "Se cobra 95 × 60 cm (ancho × alto), 0.5700 m², +5% desp. = 0.5985 m²
   /// por pieza".
   String explicacion(ParametrosCalculo p) {
     final partes = <String>[
@@ -240,21 +232,21 @@ class ResultadoElemento {
         '+${Numero.corto(p.desperdicioPct)}% desp. = '
             '${Numero.area(areaConDesperdicioPiezaM2)}',
     ];
-    return '${partes.join(' · ')} por pieza';
+    return '${partes.join(', ')} por pieza';
   }
 
   Map<String, dynamic> aMapa() => {
-        'altoCobrableCm': altoCobrableCm,
-        'anchoCobrableCm': anchoCobrableCm,
-        'areaPiezaM2': areaPiezaM2,
-        'areaCobrablePiezaM2': areaCobrablePiezaM2,
-        'areaTotalM2': areaTotalM2,
-        'vidrio': vidrio,
-        'procesados': procesados,
-        'accesorios': accesorios,
-        'manoObra': manoObra,
-        'subtotal': subtotal,
-      };
+    'altoCobrableCm': altoCobrableCm,
+    'anchoCobrableCm': anchoCobrableCm,
+    'areaPiezaM2': areaPiezaM2,
+    'areaCobrablePiezaM2': areaCobrablePiezaM2,
+    'areaTotalM2': areaTotalM2,
+    'vidrio': vidrio,
+    'procesados': procesados,
+    'accesorios': accesorios,
+    'manoObra': manoObra,
+    'subtotal': subtotal,
+  };
 }
 
 class ResultadoPresupuesto {
@@ -293,15 +285,15 @@ class ResultadoPresupuesto {
   final int total;
 
   Map<String, dynamic> aMapa() => {
-        'sumaElementos': sumaElementos,
-        'adicionales': adicionales,
-        'margen': margen,
-        'subtotalAntesDescuento': subtotalAntesDescuento,
-        'descuento': descuento,
-        'baseGravable': baseGravable,
-        'iva': iva,
-        'total': total,
-      };
+    'sumaElementos': sumaElementos,
+    'adicionales': adicionales,
+    'margen': margen,
+    'subtotalAntesDescuento': subtotalAntesDescuento,
+    'descuento': descuento,
+    'baseGravable': baseGravable,
+    'iva': iva,
+    'total': total,
+  };
 }
 
 /// Error de validación con todos los mensajes para mostrar.
@@ -320,17 +312,17 @@ class CalculadoraPresupuesto {
     if (e.altoCm <= 0) err.add('El alto debe ser mayor que cero');
     if (e.anchoCm <= 0) err.add('El ancho debe ser mayor que cero');
     if (e.altoCm > p.medidaMaximaCm || e.anchoCm > p.medidaMaximaCm) {
-      err.add('Ninguna medida puede pasar de '
-          '${Numero.corto(p.medidaMaximaCm)} cm');
+      err.add(
+        'Ninguna medida puede pasar de '
+        '${Numero.corto(p.medidaMaximaCm)} cm',
+      );
     }
     if (e.cantidad < 1) err.add('La cantidad debe ser 1 o más');
     if (e.precioM2Centavos < 0) err.add('El precio por m² no puede ser negativo');
     if (e.tarifaManoObraCentavos < 0) {
       err.add('La mano de obra no puede ser negativa');
     }
-    if (e.perforaciones < 0 ||
-        e.precioPerforacionCentavos < 0 ||
-        e.precioPulidoMlCentavos < 0) {
+    if (e.perforaciones < 0 || e.precioPerforacionCentavos < 0 || e.precioPulidoMlCentavos < 0) {
       err.add('Los procesados no pueden ser negativos');
     }
     for (final a in e.accesorios) {
@@ -370,9 +362,7 @@ class CalculadoraPresupuesto {
     }
     final pct = tipo == TipoDescuento.porcentaje
         ? porcentaje
-        : (baseCentavos <= 0
-            ? (montoCentavos > 0 ? 100.0 : 0.0)
-            : montoCentavos * 100 / baseCentavos);
+        : (baseCentavos <= 0 ? (montoCentavos > 0 ? 100.0 : 0.0) : montoCentavos * 100 / baseCentavos);
     if (pct > 100 + 1e-9) return 'El descuento no puede pasar del 100%';
     if (maximoPct != null && pct > maximoPct + 1e-9) {
       return 'Tu descuento máximo es ${Numero.corto(maximoPct)}%';
@@ -387,20 +377,26 @@ class CalculadoraPresupuesto {
     final av = <String>[];
     for (final (nombre, cm) in [('alto', e.altoCm), ('ancho', e.anchoCm)]) {
       if (cm > 0 && cm < 10) {
-        av.add('El $nombre es de ${Numero.corto(cm)} cm. ¿Lo escribiste en '
-            'metros? ${Numero.corto(cm)} m = ${Numero.corto(cm * 100)} cm');
+        av.add(
+          'El $nombre es de ${Numero.corto(cm)} cm. ¿Lo escribiste en '
+          'metros? ${Numero.corto(cm)} m = ${Numero.corto(cm * 100)} cm',
+        );
       }
     }
     if (e.altoCm > 0 && e.anchoCm > 0) {
       final mayor = e.altoCm > e.anchoCm ? e.altoCm : e.anchoCm;
       final menor = e.altoCm > e.anchoCm ? e.anchoCm : e.altoCm;
       if (mayor / menor >= 12) {
-        av.add('Proporción poco común (${Numero.medida(e.anchoCm)} × '
-            '${Numero.medida(e.altoCm)} cm). Revisa que no falte o sobre un dígito');
+        av.add(
+          'Proporción poco común (${Numero.medida(e.anchoCm)} × '
+          '${Numero.medida(e.altoCm)} cm). Revisa que no falte o sobre un dígito',
+        );
       }
       if (areaM2(e.altoCm, e.anchoCm) > 6) {
-        av.add('Pieza de más de 6 m². Confirma que el vidrio se fabrica en '
-            'ese tamaño');
+        av.add(
+          'Pieza de más de 6 m². Confirma que el vidrio se fabrica en '
+          'ese tamaño',
+        );
       }
     }
     if (e.precioM2Centavos == 0) av.add('El precio del vidrio está en \$0');
@@ -415,8 +411,7 @@ class CalculadoraPresupuesto {
     final altoCob = p.medidaCobrable(e.altoCm);
     final anchoCob = p.medidaCobrable(e.anchoCm);
     final areaRedondeada = areaM2(altoCob, anchoCob);
-    final areaCobrable =
-        areaRedondeada < p.areaMinimaM2 ? p.areaMinimaM2 : areaRedondeada; // 2
+    final areaCobrable = areaRedondeada < p.areaMinimaM2 ? p.areaMinimaM2 : areaRedondeada; // 2
     final areaDesp = areaCobrable * (1 + p.desperdicioPct / 100); // 3
 
     // El dinero se calcula con enteros (milímetros, mm² y centésimas de
@@ -439,20 +434,21 @@ class CalculadoraPresupuesto {
     final pulido = e.pulirCantos
         ? _Exacto.dividir(
             BigInt.from(perimetroMm) * BigInt.from(e.cantidad) * BigInt.from(e.precioPulidoMlCentavos),
-            BigInt.from(1000))
+            BigInt.from(1000),
+          )
         : 0;
-    final procesados =
-        pulido + e.perforaciones * e.precioPerforacionCentavos; // 5
+    final procesados = pulido + e.perforaciones * e.precioPerforacionCentavos; // 5
 
     final accesorios = e.accesorios.fold<int>(0, (s, a) => s + a.importe);
 
     final manoObra = switch (e.modoManoObra) {
       ModoManoObra.porPieza => e.tarifaManoObraCentavos * e.cantidad,
       ModoManoObra.porM2 => _Exacto.dividir(
-          BigInt.from(e.tarifaManoObraCentavos) *
-              BigInt.from(_Exacto.mm(e.altoCm) * _Exacto.mm(e.anchoCm)) *
-              BigInt.from(e.cantidad),
-          BigInt.from(1000000)),
+        BigInt.from(e.tarifaManoObraCentavos) *
+            BigInt.from(_Exacto.mm(e.altoCm) * _Exacto.mm(e.anchoCm)) *
+            BigInt.from(e.cantidad),
+        BigInt.from(1000000),
+      ),
       ModoManoObra.fijo => e.tarifaManoObraCentavos,
     }; // 6
 
@@ -501,9 +497,7 @@ class CalculadoraPresupuesto {
     if (descuento > antes) descuento = antes;
 
     final base = antes - descuento; // 12
-    final iva = parametros.aplicaIva
-        ? _Exacto.porcentaje(base, parametros.ivaPct)
-        : 0; // 13
+    final iva = parametros.aplicaIva ? _Exacto.porcentaje(base, parametros.ivaPct) : 0; // 13
 
     return ResultadoPresupuesto(
       elementos: res,
@@ -542,6 +536,5 @@ class _Exacto {
   }
 
   /// [pct] por ciento de [base] centavos, redondeado al centavo.
-  static int porcentaje(int base, double pct) =>
-      dividir(BigInt.from(base) * BigInt.from(bp(pct)), BigInt.from(10000));
+  static int porcentaje(int base, double pct) => dividir(BigInt.from(base) * BigInt.from(bp(pct)), BigInt.from(10000));
 }

@@ -1,117 +1,85 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/espacios.dart';
-import '../theme/cristal_theme.dart';
-import 'animaciones.dart';
-import 'glass_card.dart';
-import 'prisma.dart';
-import 'moderno.dart';
+import '../theme/app_palette.dart';
+import '../theme/fachada_theme.dart';
+import 'fachada.dart';
 import 'shimmer.dart';
 
-/// Estado vacío con ilustración (paneles de vidrio dibujados con los
-/// colores del tema), mensaje amable y una acción.
+/// Estado vacío: una casa sin ventanas todavía, qué falta y cómo empezar.
 class EstadoVacio extends StatelessWidget {
-  const EstadoVacio({
-    super.key,
-    required this.icono,
-    required this.titulo,
-    this.mensaje,
-    this.accion,
-  });
+  const EstadoVacio({super.key, required this.icono, required this.titulo, this.mensaje, this.accion, this.pintura});
 
   final IconData icono;
   final String titulo;
   final String? mensaje;
   final Widget? accion;
+  final Pintura? pintura;
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final b = Theme.of(context).brightness;
+    final p = pintura ?? FachadaTheme.of(context).pintura;
     return Center(
       child: SingleChildScrollView(
-        padding: Espacios.lista(context, const EdgeInsets.all(32)),
-        child: EntradaEscalonada(
-          indice: 0,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 168,
-                height: 132,
-                child: CustomPaint(
-                  painter: _IlustracionVidrio(c, CristalTheme.of(context)),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Icon(icono, size: 44, color: c.primary),
+        padding: Espacios.lista(context, const EdgeInsets.all(28)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(34),
+              child: SizedBox(
+                width: 196,
+                height: 164,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: ColoredBox(
+                        color: p.muro(b),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(44, 26, 44, 20),
+                              child: Ventanas(
+                                vanos: const [Vano(120, 100)],
+                                estado: LuzVentana.trazo,
+                                marco: p.tinta(b),
+                                grosor: 3.5,
+                              ),
+                            ),
+                            Icon(icono, size: 40, color: p.tinta(b)),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    SizedBox(height: 28, child: ColoredBox(color: p.zoclo(b))),
+                  ],
                 ),
               ),
-              const SizedBox(height: 18),
-              Text(titulo,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge),
-              if (mensaje != null) ...[
-                const SizedBox(height: 6),
-                Text(mensaje!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: c.onSurfaceVariant)),
-              ],
-              if (accion != null) ...[const SizedBox(height: 20), accion!],
+            ),
+            const SizedBox(height: 22),
+            Text(titulo, textAlign: TextAlign.center, style: t.headlineSmall),
+            if (mensaje != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                mensaje!,
+                textAlign: TextAlign.center,
+                style: t.bodyLarge?.copyWith(color: c.onSurfaceVariant),
+              ),
             ],
-          ),
+            if (accion != null) ...[const SizedBox(height: 24), accion!],
+          ],
         ),
       ),
     );
   }
 }
 
-class _IlustracionVidrio extends CustomPainter {
-  _IlustracionVidrio(this.c, this.k);
-  final ColorScheme c;
-  final CristalTheme k;
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final sombra = Paint()..color = c.primary.withValues(alpha: 0.10);
-    canvas.drawOval(Rect.fromLTWH(s.width * 0.12, s.height * 0.86, s.width * 0.76, 14), sombra);
-    void panel(Rect r, double giro, Color color) {
-      canvas.save();
-      canvas.translate(r.center.dx, r.center.dy);
-      canvas.rotate(giro);
-      final rr = RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset.zero, width: r.width, height: r.height),
-          const Radius.circular(14));
-      canvas.drawRRect(rr, Paint()..color = color);
-      canvas.drawRRect(
-          rr,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5
-            ..color = k.bordeVidrio);
-      final brillo = Paint()
-        ..color = k.brillo
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(-r.width * 0.25, r.height * 0.05),
-          Offset(-r.width * 0.02, -r.height * 0.28), brillo);
-      canvas.restore();
-    }
-
-    panel(Rect.fromLTWH(s.width * 0.08, s.height * 0.12, s.width * 0.46, s.height * 0.66),
-        -0.16, k.manchas[0]);
-    panel(Rect.fromLTWH(s.width * 0.44, s.height * 0.10, s.width * 0.46, s.height * 0.66),
-        0.14, k.manchas[1]);
-    panel(Rect.fromLTWH(s.width * 0.26, s.height * 0.04, s.width * 0.48, s.height * 0.76),
-        0, k.vidrio);
-  }
-
-  @override
-  bool shouldRepaint(_IlustracionVidrio old) => old.c != c || old.k != k;
-}
-
-/// Lista "esqueleto" con brillo mientras cargan los datos.
+/// Lista "esqueleto" mientras cargan los datos.
 class ListaEsqueleto extends StatelessWidget {
   const ListaEsqueleto({super.key, this.filas = 6});
   final int filas;
@@ -123,24 +91,20 @@ class ListaEsqueleto extends StatelessWidget {
       child: Shimmer(
         child: ListView.separated(
           physics: const NeverScrollableScrollPhysics(),
-          padding: Espacios.lista(context, const EdgeInsets.all(16)),
+          padding: Espacios.lista(context, const EdgeInsets.all(20)),
           itemCount: filas,
-          separatorBuilder: (_, _) => const SizedBox(height: 14),
+          separatorBuilder: (_, _) => const SizedBox(height: 18),
           itemBuilder: (_, _) => const Row(
             children: [
-              SkeletonBox(alto: 48, circulo: true),
-              SizedBox(width: 12),
+              SkeletonBox(alto: 52, circulo: true),
+              SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SkeletonBox(ancho: 180, alto: 14),
-                    SizedBox(height: 8),
-                    SkeletonBox(ancho: 110, alto: 12),
-                  ],
+                  children: [SkeletonBox(ancho: 170, alto: 17), SizedBox(height: 9), SkeletonBox(ancho: 110, alto: 12)],
                 ),
               ),
-              SkeletonBox(ancho: 64, alto: 14),
+              SkeletonBox(ancho: 64, alto: 18),
             ],
           ),
         ),
@@ -149,7 +113,50 @@ class ListaEsqueleto extends StatelessWidget {
   }
 }
 
-/// Sección con título dentro de una tarjeta de vidrio.
+/// Aviso corto dentro de una pantalla: un bloque del tono con su ícono.
+class Nota extends StatelessWidget {
+  const Nota(this.texto, {super.key, required this.tono, this.icono = Icons.info_rounded, this.margen, this.accion});
+
+  final String texto;
+  final Tono tono;
+  final IconData icono;
+  final EdgeInsetsGeometry? margen;
+
+  /// Botón debajo del texto.
+  final Widget? accion;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      margin: margen,
+      padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+      decoration: BoxDecoration(color: tono.fondo, borderRadius: BorderRadius.circular(18)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icono, size: 21, color: tono.contenido),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  texto,
+                  style: t.bodyMedium?.copyWith(color: tono.contenido, fontWeight: FontWeight.w600),
+                ),
+                if (accion != null) ...[const SizedBox(height: 6), accion!],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sección: título grande y su contenido directo en la página, sin caja. Lo
+/// que separa una sección de otra es el tamaño del título y el aire.
 class Seccion extends StatelessWidget {
   const Seccion({super.key, required this.titulo, required this.child, this.accion, this.icono});
 
@@ -157,55 +164,41 @@ class Seccion extends StatelessWidget {
   final Widget child;
   final Widget? accion;
 
-  /// Ícono de color junto al título (opcional).
+  /// Se conserva para lectores de pantalla y pruebas; ya no se dibuja.
   final IconData? icono;
 
   @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-    // Etiqueta pequeña en mayúsculas arriba de la tarjeta (estilo moderno de
-    // ajustes); la tarjeta lleva solo el contenido.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 0, 4, 8),
-          child: Row(children: [
-            const Padding(
-              padding: EdgeInsets.only(right: 8),
-              child: LineaPrisma(key: Key('seccion_prisma'), ancho: 3, alto: 14, vertical: true),
-            ),
-            if (icono != null) ...[
-              Icon(icono, size: 16, color: colorVivo(context, icono!)),
-              const SizedBox(width: 6),
-            ],
-            Expanded(
-              child: Text(
-                titulo.toUpperCase(),
-                style: t.labelMedium?.copyWith(
-                  color: c.onSurfaceVariant,
-                  letterSpacing: 1.1,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            ?accion,
-          ]),
-        ),
-        GlassCard(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: child,
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TituloSeccion(titulo, accion: accion),
+      const SizedBox(height: 10),
+      child,
+    ],
+  );
 }
 
-/// Fila etiqueta — importe.
+/// Título de sección, con una acción a la derecha si hace falta.
+class TituloSeccion extends StatelessWidget {
+  const TituloSeccion(this.titulo, {super.key, this.accion});
+
+  final String titulo;
+  final Widget? accion;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Semantics(header: true, child: Text(titulo, style: Theme.of(context).textTheme.headlineSmall)),
+      ),
+      ?accion,
+    ],
+  );
+}
+
+/// Fila etiqueta — importe. Con [resaltar] es el total: letra de rótulo.
 class FilaImporte extends StatelessWidget {
-  const FilaImporte(this.etiqueta, this.valor,
-      {super.key, this.resaltar = false, this.color});
+  const FilaImporte(this.etiqueta, this.valor, {super.key, this.resaltar = false, this.color});
 
   final String etiqueta;
   final String valor;
@@ -214,17 +207,34 @@ class FilaImporte extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final estilo = TextStyle(
-      fontSize: resaltar ? 18 : 14,
-      fontWeight: resaltar ? FontWeight.bold : FontWeight.normal,
-      color: color,
-    );
+    final t = Theme.of(context).textTheme;
+    final c = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(children: [
-        Expanded(child: Text(etiqueta, style: estilo)),
-        Text(valor, style: estilo),
-      ]),
+      padding: EdgeInsets.symmetric(vertical: resaltar ? 6 : 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              etiqueta,
+              style: resaltar
+                  ? t.titleMedium?.copyWith(color: color)
+                  : t.bodyMedium?.copyWith(color: color ?? c.onSurfaceVariant),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Los textos largos bajan de renglón en vez de empujar la etiqueta.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.56),
+            child: Text(
+              valor,
+              textAlign: TextAlign.end,
+              style: resaltar
+                  ? t.headlineMedium?.copyWith(color: color)
+                  : t.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: color ?? c.onSurface),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -237,10 +247,12 @@ class Avisos {
     final c = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(mensaje),
-        backgroundColor: error ? c.error : null,
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: error ? Text(mensaje, style: TextStyle(color: c.onError)) : Text(mensaje),
+          backgroundColor: error ? c.error : null,
+        ),
+      );
   }
 
   static Future<bool> confirmar(
@@ -258,14 +270,9 @@ class Avisos {
           title: Text(titulo),
           content: Text(mensaje),
           actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
             FilledButton(
-              style: destructivo
-                  ? FilledButton.styleFrom(
-                      backgroundColor: c.error, foregroundColor: c.onError)
-                  : null,
+              style: destructivo ? FilledButton.styleFrom(backgroundColor: c.error, foregroundColor: c.onError) : null,
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(aceptar),
             ),

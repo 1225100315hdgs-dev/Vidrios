@@ -1,14 +1,10 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
-import '../theme/cristal_theme.dart';
+import '../theme/fachada_theme.dart';
 import 'animaciones.dart';
 
-/// Botón flotante de cristal: píldora con el degradado de marca, sombra
-/// suave, escala al presionar y texto que se oculta al hacer scroll si se
-/// pasa [extendido] = false.
+/// Botón flotante: píldora de tinta con la luz a la izquierda. Es lo único
+/// de la pantalla que lleva sombra, porque de verdad flota sobre la lista.
 class BotonFlotante extends StatelessWidget {
   const BotonFlotante({
     super.key,
@@ -23,11 +19,13 @@ class BotonFlotante extends StatelessWidget {
   final String texto;
   final VoidCallback onPressed;
   final Object? heroTag;
+
+  /// Con false se recoge y solo deja la luz con el ícono.
   final bool extendido;
 
   @override
   Widget build(BuildContext context) {
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     final t = Theme.of(context).textTheme;
     final boton = Semantics(
       button: true,
@@ -36,37 +34,33 @@ class BotonFlotante extends StatelessWidget {
         onTap: onPressed,
         escala: 0.94,
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: LinearGradient(colors: k.accion),
-            boxShadow: [
-              BoxShadow(
-                color: k.accion.last.withValues(alpha: 0.35),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
+          decoration: ShapeDecoration(shape: const StadiumBorder(), shadows: k.sombra),
           child: Material(
-            type: MaterialType.transparency,
+            color: k.tinta,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
-              borderRadius: BorderRadius.circular(28),
               onTap: onPressed,
               child: AnimatedSize(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: extendido ? 20 : 16, vertical: 16),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(icono, color: k.sobreAccion),
-                    if (extendido) ...[
-                      const SizedBox(width: 10),
-                      Text(texto,
-                          style: t.titleSmall?.copyWith(
-                              color: k.sobreAccion, fontWeight: FontWeight.w700)),
+                  padding: EdgeInsets.fromLTRB(7, 7, extendido ? 24 : 7, 7),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(color: k.luz, shape: BoxShape.circle),
+                        child: Icon(icono, color: k.sobreLuz, size: 24),
+                      ),
+                      if (extendido) ...[
+                        const SizedBox(width: 12),
+                        Text(texto, style: t.titleMedium?.copyWith(color: k.sobreTinta)),
+                      ],
                     ],
-                  ]),
+                  ),
                 ),
               ),
             ),
@@ -78,16 +72,10 @@ class BotonFlotante extends StatelessWidget {
   }
 }
 
-/// Botón secundario de vidrio: fondo translúcido con desenfoque, borde fino
-/// y texto en el color principal. Para acciones que acompañan a la principal.
+/// Botón secundario: píldora de tono suave, para lo que acompaña a la acción
+/// principal.
 class SecondaryButton extends StatelessWidget {
-  const SecondaryButton({
-    super.key,
-    required this.texto,
-    required this.onPressed,
-    this.icono,
-    this.expandido = true,
-  });
+  const SecondaryButton({super.key, required this.texto, required this.onPressed, this.icono, this.expandido = true});
 
   final String texto;
   final VoidCallback? onPressed;
@@ -97,52 +85,38 @@ class SecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
-    final borde = BorderRadius.circular(AppTheme.radio);
     final activo = onPressed != null;
+    final tinta = activo ? c.onSurface : c.onSurfaceVariant.withValues(alpha: 0.7);
     return Semantics(
       button: true,
       enabled: activo,
       child: PressableScale(
         onTap: onPressed,
-        child: Opacity(
-          opacity: activo ? 1 : 0.5,
-          child: ClipRRect(
-            borderRadius: borde,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-              child: Material(
-                color: k.vidrio,
-                shape: RoundedRectangleBorder(
-                  borderRadius: borde,
-                  side: BorderSide(color: c.primary.withValues(alpha: 0.35)),
-                ),
-                child: InkWell(
-                  borderRadius: borde,
-                  onTap: onPressed,
-                  child: ConstrainedBox(
-                    constraints:
-                        const BoxConstraints(minHeight: AppTheme.alturaMinimaTactil),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: Row(
-                        mainAxisSize: expandido ? MainAxisSize.max : MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (icono != null) ...[
-                            Icon(icono, color: c.primary, size: 20),
-                            const SizedBox(width: 8),
-                          ],
-                          Flexible(
-                            child: Text(texto,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    color: c.primary, fontWeight: FontWeight.w700)),
-                          ),
-                        ],
+        child: Material(
+          color: c.surfaceContainerHigh,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 54),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Row(
+                  mainAxisSize: expandido ? MainAxisSize.max : MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icono != null) ...[Icon(icono, color: tinta, size: 21), const SizedBox(width: 10)],
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          texto,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: tinta, height: 1.2),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -153,16 +127,17 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-/// Botón de ícono redondo de vidrio (atrás, favorito, editar, borrar).
-/// [destacado] lo pinta con el color principal.
-class GlassIconButton extends StatelessWidget {
-  const GlassIconButton({
+/// Botón de solo ícono en un cuadro redondeado (atrás, favorito, editar).
+/// [destacado] lo prende: tinta con el ícono en luz.
+class BotonIcono extends StatelessWidget {
+  const BotonIcono({
     super.key,
     required this.icono,
     required this.tooltip,
     required this.onPressed,
     this.destacado = false,
     this.tamano = 48,
+    this.color,
   });
 
   final IconData icono;
@@ -171,29 +146,35 @@ class GlassIconButton extends StatelessWidget {
   final bool destacado;
   final double tamano;
 
+  /// Fondo propio (por ejemplo, encima de una foto).
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     return Tooltip(
       message: tooltip,
       child: PressableScale(
         onTap: onPressed,
         escala: 0.9,
         child: Material(
-          color: destacado ? c.primary : k.vidrio,
-          shape: CircleBorder(
-              side: BorderSide(color: destacado ? c.primary : k.bordeVidrio)),
+          color: destacado ? k.tinta : (color ?? c.surfaceContainerHigh),
+          borderRadius: BorderRadius.circular(tamano * 0.36),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
-            customBorder: const CircleBorder(),
             onTap: onPressed,
             child: SizedBox(
               width: tamano,
               height: tamano,
-              child: Icon(icono,
-                  size: tamano * 0.46,
-                  color: destacado ? c.onPrimary : c.onSurface,
-                  semanticLabel: tooltip),
+              child: Icon(
+                icono,
+                size: tamano * 0.48,
+                color: destacado
+                    ? (Theme.of(context).brightness == Brightness.dark ? k.sobreTinta : k.luz)
+                    : c.onSurface,
+                semanticLabel: tooltip,
+              ),
             ),
           ),
         ),

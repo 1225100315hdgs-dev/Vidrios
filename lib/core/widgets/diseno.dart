@@ -1,35 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'moderno.dart';
+import '../theme/app_palette.dart';
+import 'azulejos.dart';
 
-/// Ícono dentro de un cuadrito redondeado con fondo de color suave: le da a
-/// las listas (Ajustes, menús, detalles) un aire más moderno que el ícono
-/// suelto.
-class IconoTintado extends StatelessWidget {
-  const IconoTintado(this.icono, {super.key, this.color, this.tamano = 40});
+/// Ícono dentro de un azulejo chico. Cada ícono tiene siempre la misma
+/// pintura, así las listas largas se reconocen por color.
+class IconoAzulejo extends StatelessWidget {
+  const IconoAzulejo(this.icono, {super.key, this.color, this.pintura, this.tamano = 44});
 
   final IconData icono;
+
+  /// Color liso propio (por ejemplo, el de un estado). Gana a [pintura].
   final Color? color;
+  final Pintura? pintura;
   final double tamano;
 
   @override
   Widget build(BuildContext context) {
-    // Sin color propio, cada ícono toma uno vivo y fijo de la paleta: las
-    // listas se ven de colores, como en los ajustes de un teléfono moderno.
-    final base = color ?? colorVivo(context, icono);
-    return Container(
-      width: tamano,
-      height: tamano,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(tamano * 0.32),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [base.withValues(alpha: 0.24), base.withValues(alpha: 0.10)],
+    final b = Theme.of(context).brightness;
+    final p = pintura ?? Pintura.para(icono);
+    final fondo = color ?? p.muro(b);
+    final sombra = color == null ? p.zoclo(b) : AppPalette.tinta;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(tamano * 0.30),
+      child: SizedBox.square(
+        dimension: tamano,
+        child: ColoredBox(
+          color: fondo,
+          child: CustomPaint(
+            painter: PintorAzulejo(Color.lerp(fondo, sombra, 0.22)!, radio: 0.27),
+            child: Icon(icono, size: tamano * 0.52, color: AppPalette.tintaSobre(fondo)),
+          ),
         ),
-        border: Border.all(color: base.withValues(alpha: 0.18)),
       ),
-      child: Icon(icono, size: tamano * 0.52, color: base),
     );
   }
 }
@@ -46,32 +49,40 @@ class TituloPestana extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(titulo, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-        if (subtitulo != null && subtitulo!.isNotEmpty)
-          Text(
-            subtitulo!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+    // Ya es la letra más grande de la pantalla: crece poco para no salirse de
+    // la barra.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(titulo, maxLines: 1, style: t.displaySmall),
           ),
-      ],
+          if (subtitulo != null && subtitulo!.isNotEmpty)
+            Text(
+              subtitulo!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+            ),
+        ],
+      ),
     );
   }
 }
 
-/// Círculo con las iniciales (cliente, usuario) sobre el degradado de la app.
+/// La casita de una persona: la pared con su pintura, el guardapolvo y sus
+/// iniciales. Es la misma casa en toda la app.
 class AvatarIniciales extends StatelessWidget {
-  const AvatarIniciales(this.nombre, {super.key, this.tamano = 44, this.colores});
+  const AvatarIniciales(this.nombre, {super.key, this.tamano = 48, this.pintura});
 
   final String nombre;
   final double tamano;
-
-  /// Degradado propio (por ejemplo, el color del estado de la cotización).
-  final List<Color>? colores;
+  final Pintura? pintura;
 
   static String iniciales(String nombre) {
     final partes = nombre.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -82,22 +93,34 @@ class AvatarIniciales extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Cada persona tiene su color (siempre el mismo para el mismo nombre).
-    return Container(
-      width: tamano,
-      height: tamano,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: colores ?? coloresPara(nombre),
+    final b = Theme.of(context).brightness;
+    final p = pintura ?? Pintura.para(nombre);
+    final franja = tamano * 0.17;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(tamano * 0.28),
+      child: SizedBox.square(
+        dimension: tamano,
+        child: Column(
+          children: [
+            Expanded(
+              child: ColoredBox(
+                color: p.muro(b),
+                child: Center(
+                  child: Text(
+                    iniciales(nombre),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(color: p.tinta(b), fontSize: tamano * 0.46, fontWeight: FontWeight.w900, height: 1),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              height: franja,
+              width: tamano,
+              child: ColoredBox(color: p.zoclo(b)),
+            ),
+          ],
         ),
-      ),
-      child: Text(
-        iniciales(nombre),
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: tamano * 0.38),
       ),
     );
   }

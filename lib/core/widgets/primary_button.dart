@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
-import '../theme/cristal_theme.dart';
+import '../theme/fachada_theme.dart';
 import 'animaciones.dart';
 
-/// Botón principal con degradado ámbar (color de acción), escala al presionar y estado de
-/// carga. Úsalo para la acción más importante de cada pantalla.
+/// Botón de la acción más importante de la pantalla: píldora de tinta con el
+/// ícono dentro de una luz encendida a la derecha.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -14,6 +13,7 @@ class PrimaryButton extends StatelessWidget {
     this.icono,
     this.cargando = false,
     this.expandido = true,
+    this.enBarra = false,
   });
 
   final String texto;
@@ -22,86 +22,75 @@ class PrimaryButton extends StatelessWidget {
   final bool cargando;
   final bool expandido;
 
+  /// Dentro de la barra de tinta los colores se invierten: la píldora es la
+  /// luz y el ícono va en tinta.
+  final bool enBarra;
+
+  static const double alto = 60;
+
   @override
   Widget build(BuildContext context) {
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
+    final c = Theme.of(context).colorScheme;
     final activo = onPressed != null && !cargando;
-    final borde = BorderRadius.circular(AppTheme.radio);
-    final contenido = Row(
-      mainAxisSize: expandido ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (cargando)
-          SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2.4, color: k.sobreAccion),
-          )
-        else if (icono != null)
-          Icon(icono, color: k.sobreAccion, size: 22),
-        if (cargando || icono != null) const SizedBox(width: 10),
-        Flexible(
-          child: Text(
-            texto,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(color: k.sobreAccion, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ],
+    final apagado = !activo && !cargando;
+    final conLuz = icono != null || cargando;
+    final fondo = enBarra ? k.luz : k.tinta;
+    final foco = enBarra ? k.sobreLuz : k.luz;
+    final sobreFoco = enBarra ? k.luz : k.sobreLuz;
+    final tinta = apagado ? c.onSurfaceVariant : (enBarra ? k.sobreLuz : k.sobreTinta);
+    // En pantallas angostas el texto se achica un poco; nunca se corta.
+    final etiqueta = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        texto,
+        maxLines: 1,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(color: tinta, height: 1.2),
+      ),
     );
     return Semantics(
       button: true,
       enabled: activo,
       child: PressableScale(
         onTap: activo ? onPressed : null,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 150),
-          opacity: activo || cargando ? 1 : 0.5,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: borde,
-              gradient: LinearGradient(colors: k.accion),
-              boxShadow: activo ? k.sombra : null,
-            ),
-            child: Stack(
-              // passthrough: el botón se mide igual que antes del brillo.
-              fit: StackFit.passthrough,
-              children: [
-                // Brillo de vidrio: luz arriba que se desvanece a la mitad y
-                // un canto claro, para que el botón se vea con volumen.
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: borde,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.center,
-                          colors: [Colors.white.withValues(alpha: 0.30), Colors.white.withValues(alpha: 0)],
+        child: Material(
+          color: apagado ? c.surfaceContainerHigh : fondo,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: activo ? onPressed : null,
+            child: SizedBox(
+              height: alto,
+              child: Padding(
+                padding: EdgeInsets.only(left: 26, right: conLuz ? 7 : 26),
+                child: Row(
+                  mainAxisSize: expandido ? MainAxisSize.max : MainAxisSize.min,
+                  mainAxisAlignment: conLuz ? MainAxisAlignment.start : MainAxisAlignment.center,
+                  children: [
+                    if (conLuz && expandido) Expanded(child: etiqueta) else Flexible(child: etiqueta),
+                    if (conLuz) ...[
+                      const SizedBox(width: 14),
+                      Container(
+                        width: alto - 14,
+                        height: alto - 14,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: apagado ? c.surfaceContainerHighest : foco,
+                          shape: BoxShape.circle,
                         ),
+                        child: cargando
+                            ? SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(strokeWidth: 3, color: sobreFoco),
+                              )
+                            : Icon(icono, color: apagado ? c.onSurfaceVariant : sobreFoco, size: 23),
                       ),
-                    ),
-                  ),
+                    ],
+                  ],
                 ),
-                Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    borderRadius: borde,
-                    onTap: activo ? onPressed : null,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: AppTheme.alturaMinimaTactil),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: contenido,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

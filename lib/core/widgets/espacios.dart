@@ -18,13 +18,15 @@ class Espacios {
       base + EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom);
 
   /// Relleno inferior para una lista: lo que tapa la barra + [extra].
-  static double finalDeLista(BuildContext context, {double extra = 16}) =>
-      MediaQuery.paddingOf(context).bottom + extra;
+  static double finalDeLista(BuildContext context, {double extra = 16}) => MediaQuery.paddingOf(context).bottom + extra;
 
   /// Lo que hay que subir un botón flotante (FAB) para que quede arriba de
   /// la cápsula. El Scaffold ya respeta la barra del sistema (viewPadding),
   /// pero no la cápsula.
-  static double sobreBarra(BuildContext context) => math.max(
-      0,
-      MediaQuery.paddingOf(context).bottom - MediaQuery.viewPaddingOf(context).bottom);
+  static double sobreBarra(BuildContext context) =>
+      math.max(0, MediaQuery.paddingOf(context).bottom - MediaQuery.viewPaddingOf(context).bottom);
+
+  /// Cuánto creció la letra en los ajustes del teléfono (1 = normal, 1.8 como
+  /// máximo). Lo usan las cajas de alto fijo para crecer junto con su texto.
+  static double escala(BuildContext context) => (MediaQuery.textScalerOf(context).scale(100) / 100).clamp(1.0, 1.8);
 }

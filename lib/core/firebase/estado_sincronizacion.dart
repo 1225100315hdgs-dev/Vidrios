@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../sesion/sesion.dart';
+import '../theme/fachada_theme.dart';
 import 'rutas_firestore.dart';
 
 /// ¿Hay internet y cuántos cambios faltan por subir?
@@ -19,9 +20,7 @@ class EstadoSincronizacion {
 
   @override
   bool operator ==(Object other) =>
-      other is EstadoSincronizacion &&
-      other.sinConexion == sinConexion &&
-      other.pendientes == pendientes;
+      other is EstadoSincronizacion && other.sinConexion == sinConexion && other.pendientes == pendientes;
 
   @override
   int get hashCode => Object.hash(sinConexion, pendientes);
@@ -29,8 +28,7 @@ class EstadoSincronizacion {
 
 /// Se calcula con los metadatos de Firestore (no necesita otro paquete):
 /// isFromCache = sin servidor; hasPendingWrites = cambio sin subir.
-final estadoSincronizacionProvider =
-    StreamProvider.autoDispose<EstadoSincronizacion>((ref) {
+final estadoSincronizacionProvider = StreamProvider.autoDispose<EstadoSincronizacion>((ref) {
   final n = ref.watch(sesionActualProvider).negocioId;
   if (n == null) return Stream.value(const EstadoSincronizacion());
   final rutas = ref.watch(rutasFsProvider);
@@ -39,24 +37,17 @@ final estadoSincronizacionProvider =
   var sinConexion = false;
   var pendPresupuestos = 0;
   var pendClientes = 0;
-  void emitir() => salida.add(EstadoSincronizacion(
-      sinConexion: sinConexion, pendientes: pendPresupuestos + pendClientes));
+  void emitir() =>
+      salida.add(EstadoSincronizacion(sinConexion: sinConexion, pendientes: pendPresupuestos + pendClientes));
 
-  int pendientes(QuerySnapshot<Map<String, dynamic>> s) =>
-      s.docs.where((d) => d.metadata.hasPendingWrites).length;
+  int pendientes(QuerySnapshot<Map<String, dynamic>> s) => s.docs.where((d) => d.metadata.hasPendingWrites).length;
 
-  final a = rutas
-      .presupuestos(n)
-      .snapshots(includeMetadataChanges: true)
-      .listen((s) {
+  final a = rutas.presupuestos(n).snapshots(includeMetadataChanges: true).listen((s) {
     sinConexion = s.metadata.isFromCache;
     pendPresupuestos = pendientes(s);
     emitir();
   }, onError: (_) {});
-  final b = rutas
-      .clientes(n)
-      .snapshots(includeMetadataChanges: true)
-      .listen((s) {
+  final b = rutas.clientes(n).snapshots(includeMetadataChanges: true).listen((s) {
     pendClientes = pendientes(s);
     emitir();
   }, onError: (_) {});
@@ -106,20 +97,19 @@ class _AvisoState extends ConsumerState<AvisoSincronizacion> {
       final v = s.value;
       if (v != null) _actualizar(v.sinConexion);
     });
-    final estado = ref.watch(estadoSincronizacionProvider).value ??
-        const EstadoSincronizacion();
-    final c = Theme.of(context).colorScheme;
+    final estado = ref.watch(estadoSincronizacionProvider).value ?? const EstadoSincronizacion();
+    final tono = FachadaTheme.of(context).advertencia;
 
     String? texto;
     IconData icono = Icons.cloud_off_rounded;
     if (_mostrarSinConexion && estado.sinConexion) {
       texto = estado.pendientes > 0
-          ? 'Sin internet · ${estado.pendientes} cambio(s) guardados en el '
-              'teléfono, se suben al reconectar'
-          : 'Sin internet · puedes seguir cotizando, todo se guarda en el teléfono';
+          ? 'Sin internet. ${estado.pendientes} cambio(s) guardados en el '
+                'teléfono, se suben al reconectar'
+          : 'Sin internet. Puedes seguir cotizando, todo se guarda en el teléfono';
     } else if (estado.pendientes > 0) {
       icono = Icons.cloud_upload_rounded;
-      texto = 'Subiendo ${estado.pendientes} cambio(s)…';
+      texto = 'Subiendo ${estado.pendientes} cambio(s)';
     }
 
     return AnimatedSize(
@@ -128,17 +118,21 @@ class _AvisoState extends ConsumerState<AvisoSincronizacion> {
           ? const SizedBox(width: double.infinity)
           : Material(
               key: const Key('aviso_sincronizacion'),
-              color: c.tertiaryContainer,
+              color: tono.fondo,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(children: [
-                  Icon(icono, size: 18, color: c.onTertiaryContainer),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(texto,
-                        style: TextStyle(color: c.onTertiaryContainer)),
-                  ),
-                ]),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: Row(
+                  children: [
+                    Icon(icono, size: 20, color: tono.contenido),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        texto,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: tono.contenido),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
     );

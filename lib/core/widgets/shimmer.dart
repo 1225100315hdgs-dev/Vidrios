@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/espacios.dart';
 
-/// Brillo que recorre los esqueletos de carga. Los colores salen del tema.
+/// Pulso suave de los esqueletos de carga (como una luz que tarda en
+/// prender). Sin degradados.
 class Shimmer extends StatefulWidget {
   const Shimmer({super.key, required this.child});
   final Widget child;
@@ -12,9 +13,12 @@ class Shimmer extends StatefulWidget {
 }
 
 class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1300))
-    ..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat(reverse: true);
+  late final Animation<double> _pulso = Tween(
+    begin: 0.45,
+    end: 1.0,
+  ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
 
   @override
   void dispose() {
@@ -23,32 +27,12 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final base = c.surfaceContainerHighest;
-    final luz = c.surfaceContainerLowest;
-    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
-    return AnimatedBuilder(
-      animation: _c,
-      child: widget.child,
-      builder: (context, child) => ShaderMask(
-        blendMode: BlendMode.srcATop,
-        shaderCallback: (r) {
-          final x = -1.0 + 3 * _c.value;
-          return LinearGradient(
-            begin: Alignment(x - 1, -0.3),
-            end: Alignment(x, 0.3),
-            colors: [base, luz, base],
-            stops: const [0.25, 0.5, 0.75],
-          ).createShader(r);
-        },
-        child: child,
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context) ? widget.child : FadeTransition(opacity: _pulso, child: widget.child);
 }
 
-/// Bloque gris redondeado para armar esqueletos.
+/// Bloque redondeado para armar esqueletos ([circulo] = casita de una
+/// persona).
 class SkeletonBox extends StatelessWidget {
   const SkeletonBox({super.key, this.ancho, required this.alto, this.radio = 10, this.circulo = false});
   final double? ancho;
@@ -58,14 +42,13 @@ class SkeletonBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: circulo ? alto : ancho,
-        height: alto,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          shape: circulo ? BoxShape.circle : BoxShape.rectangle,
-          borderRadius: circulo ? null : BorderRadius.circular(radio),
-        ),
-      );
+    width: circulo ? alto : ancho,
+    height: alto,
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(circulo ? alto * 0.28 : radio),
+    ),
+  );
 }
 
 /// Cuadrícula esqueleto (catálogo, galería).
@@ -76,29 +59,29 @@ class GridEsqueleto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Cargando',
-        child: Shimmer(
-          child: GridView.count(
-            crossAxisCount: columnas,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: Espacios.lista(context, const EdgeInsets.all(16)),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.78,
-            children: [
-              for (var i = 0; i < elementos; i++)
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: SkeletonBox(alto: double.infinity, radio: 18)),
-                    SizedBox(height: 10),
-                    SkeletonBox(ancho: 110, alto: 14),
-                    SizedBox(height: 6),
-                    SkeletonBox(ancho: 70, alto: 12),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      );
+    label: 'Cargando',
+    child: Shimmer(
+      child: GridView.count(
+        crossAxisCount: columnas,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: Espacios.lista(context, const EdgeInsets.all(16)),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.78,
+        children: [
+          for (var i = 0; i < elementos; i++)
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: SkeletonBox(alto: double.infinity, radio: 18)),
+                SizedBox(height: 10),
+                SkeletonBox(ancho: 110, alto: 14),
+                SizedBox(height: 6),
+                SkeletonBox(ancho: 70, alto: 12),
+              ],
+            ),
+        ],
+      ),
+    ),
+  );
 }
