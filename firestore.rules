@@ -217,13 +217,13 @@ service cloud.firestore {
             && textoOpc(d.nota, 150)
             && cotizacion().estado == 'aceptado';
         }
-        allow read: if activoEn(n);
-        allow get: if clienteEn(n) && cotizacion().clienteId == miCliente(n);
         // Lo ya cobrado (el anticipo) solo lo escribe la vidriería.
         function sinCobrosPrevios() {
           return !('anteriorCentavos' in request.resource.data)
             && !('anteriorEn' in request.resource.data);
         }
+        allow read: if activoEn(n);
+        allow get: if clienteEn(n) && cotizacion().clienteId == miCliente(n);
         // El cliente solo AVISA; no puede confirmar su propio pago.
         allow create: if clienteEn(n) && cotizacion().clienteId == miCliente(n)
           && pagoValido() && sinCobrosPrevios()
