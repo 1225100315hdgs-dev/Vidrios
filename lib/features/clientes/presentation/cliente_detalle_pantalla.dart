@@ -11,6 +11,9 @@ import '../../../core/utilidades/contacto.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/diseno.dart';
+import '../../../core/widgets/glass_card.dart';
+import '../../../core/theme/cristal_theme.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../../presupuestos/presentation/estado_chip.dart';
@@ -123,54 +126,33 @@ class ClienteDetallePantalla extends ConsumerWidget {
           body: ListView(
             padding: Espacios.lista(context, const EdgeInsets.all(16)),
             children: [
-              Row(children: [
-                CircleAvatar(radius: 28, child: Text(c.iniciales)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(c.nombre,
-                          style: Theme.of(context).textTheme.titleLarge),
-                      Text(c.archivado
-                          ? 'Archivado · cliente desde ${Fechas.corta(c.creadoEn)}'
-                          : 'Cliente desde ${Fechas.corta(c.creadoEn)}'),
-                    ],
+              _Encabezado(
+                cliente: c,
+                acciones: [
+                  _AccionRedonda(
+                    icono: Icons.call_rounded,
+                    texto: 'Llamar',
+                    onTap: () => _abrir(context, Contacto.llamar(c.telefono)),
                   ),
-                ),
-              ]),
-              const SizedBox(height: 16),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _abrir(context, Contacto.llamar(c.telefono)),
-                    icon: const Icon(Icons.call_outlined),
-                    label: const Text('Llamar'),
+                  _AccionRedonda(
+                    icono: Icons.chat_rounded,
+                    texto: 'WhatsApp',
+                    onTap: () => _abrir(context, Contacto.whatsApp(c.telefono)),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _abrir(context, Contacto.whatsApp(c.telefono)),
-                    icon: const Icon(Icons.chat_outlined),
-                    label: const Text('WhatsApp'),
-                  ),
-                ),
-                if (c.direccion != null) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _abrir(context, Contacto.mapa(c.direccion!)),
-                      icon: const Icon(Icons.map_outlined),
-                      label: const Text('Mapa'),
+                  if (c.direccion != null)
+                    _AccionRedonda(
+                      icono: Icons.map_rounded,
+                      texto: 'Mapa',
+                      onTap: () => _abrir(context, Contacto.mapa(c.direccion!)),
                     ),
-                  ),
                 ],
-              ]),
+              ),
+              const SizedBox(height: 16),
               const SizedBox(height: 8),
               if (!c.archivado)
                 FilledButton.icon(
                   key: const Key('cliente_nueva_cotizacion'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: () => context.push(Rutas.presupuestoParaCliente(c.id)),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Nueva cotización para este cliente'),
@@ -202,6 +184,7 @@ class ClienteDetallePantalla extends ConsumerWidget {
               const SizedBox(height: 8),
               Seccion(
                 titulo: 'Datos',
+                icono: Icons.badge_rounded,
                 child: Column(children: [
                   _Dato(Icons.phone_outlined, c.telefonoFormateado),
                   if (c.correo != null) _Dato(Icons.email_outlined, c.correo!),
@@ -229,6 +212,7 @@ class _Historial extends ConsumerWidget {
     final h = ref.watch(_historialProvider(clienteId));
     return Seccion(
       titulo: 'Presupuestos y ventas',
+      icono: Icons.receipt_long_rounded,
       child: h.when(
         loading: () => const LinearProgressIndicator(),
         error: (e, _) => Text(Fallo.mensajeDe(e)),
@@ -239,10 +223,30 @@ class _Historial extends ConsumerWidget {
           final aceptados =
               lista.where((p) => p.estado == EstadoPresupuesto.aceptado);
           final vendido = aceptados.fold<int>(0, (s, p) => s + p.totalCentavos);
+          final t = Theme.of(context).textTheme;
+          final cs = Theme.of(context).colorScheme;
+          Widget cifra(String valor, String etiqueta) => Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                FittedBox(child: Text(valor, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+                Text(etiqueta, style: t.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+              ]),
+            ),
+          );
           return Column(children: [
-            FilaImporte('Presupuestos', '${lista.length}'),
-            FilaImporte('Aceptados', '${aceptados.length} · ${Dinero.formatear(vendido)}'),
-            const Divider(),
+            Row(children: [
+              cifra('${lista.length}', 'Presupuestos'),
+              const SizedBox(width: 8),
+              cifra('${aceptados.length}', 'Aceptados'),
+              const SizedBox(width: 8),
+              cifra(Dinero.formatear(vendido), 'Vendido'),
+            ]),
+            const SizedBox(height: 4),
             for (final p in lista)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -267,11 +271,97 @@ class _Dato extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [
-          Icon(icono, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
-          const SizedBox(width: 10),
+          IconoTintado(icono, tamano: 34),
+          const SizedBox(width: 12),
           Expanded(child: Text(texto)),
         ]),
       );
+}
+
+/// Encabezado del cliente: avatar grande, nombre y botones redondos.
+class _Encabezado extends StatelessWidget {
+  const _Encabezado({required this.cliente, required this.acciones});
+  final Cliente cliente;
+  final List<Widget> acciones;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = CristalTheme.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final sobre = cs.brightness == Brightness.dark ? cs.onSurface : cs.onPrimary;
+    final c = cliente;
+    return GlassCard(
+      degradado: k.encabezado,
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+      child: Column(children: [
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: sobre.withValues(alpha: 0.5), width: 2),
+          ),
+          child: AvatarIniciales(c.nombre, tamano: 72),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          c.nombre,
+          textAlign: TextAlign.center,
+          style: t.titleLarge?.copyWith(color: sobre, fontWeight: FontWeight.w800),
+        ),
+        Text(
+          c.archivado
+              ? 'Archivado · cliente desde ${Fechas.corta(c.creadoEn)}'
+              : 'Cliente desde ${Fechas.corta(c.creadoEn)}',
+          style: t.bodySmall?.copyWith(color: sobre.withValues(alpha: 0.85)),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: acciones,
+        ),
+      ]),
+    );
+  }
+}
+
+class _AccionRedonda extends StatelessWidget {
+  const _AccionRedonda({required this.icono, required this.texto, required this.onTap});
+  final IconData icono;
+  final String texto;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final sobre = cs.brightness == Brightness.dark ? cs.onSurface : cs.onPrimary;
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      label: texto,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Column(children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: sobre.withValues(alpha: 0.16),
+                border: Border.all(color: sobre.withValues(alpha: 0.22)),
+              ),
+              child: Icon(icono, color: sobre),
+            ),
+            const SizedBox(height: 4),
+            Text(texto, style: t.labelSmall?.copyWith(color: sobre)),
+          ]),
+        ),
+      ),
+    );
+  }
 }

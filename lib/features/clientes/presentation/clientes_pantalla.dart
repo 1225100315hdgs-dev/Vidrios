@@ -9,6 +9,8 @@ import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/moderno.dart';
+import '../../../core/utilidades/contacto.dart';
 import '../data/clientes_repositorio.dart';
 import '../domain/cliente.dart';
 
@@ -47,22 +49,19 @@ class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
       ),
       body: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
           child: Row(children: [
             Expanded(
-              child: TextField(
+              child: BarraBusqueda(
+                pista: 'Buscar por nombre o teléfono',
                 onChanged: (v) => setState(() => _consulta = v),
-                decoration: const InputDecoration(
-                  hintText: 'Buscar por nombre o teléfono',
-                  prefixIcon: Icon(Icons.search_rounded),
-                ),
               ),
             ),
-            IconButton(
+            const SizedBox(width: 4),
+            IconButton.filledTonal(
               tooltip: _archivados ? 'Ocultar archivados' : 'Ver archivados',
-              icon: Icon(_archivados
-                  ? Icons.inventory_2_rounded
-                  : Icons.inventory_2_outlined),
+              isSelected: _archivados,
+              icon: Icon(_archivados ? Icons.inventory_2_rounded : Icons.inventory_2_outlined),
               onPressed: () => setState(() => _archivados = !_archivados),
             ),
           ]),
@@ -94,32 +93,69 @@ class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
               }
               return ListView.separated(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, Espacios.finalDeLista(context, extra: 96)),
-                itemCount: lista.length,
+                itemCount: lista.length + 1,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, i) {
+                itemBuilder: (context, indice) {
+                  if (indice == 0) {
+                    final t = Theme.of(context).textTheme;
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                      child: Text(
+                        lista.length == 1 ? '1 cliente' : '${lista.length} clientes',
+                        style: t.labelLarge?.copyWith(color: esquema.onSurfaceVariant),
+                      ),
+                    );
+                  }
+                  final i = indice - 1;
                   final c = lista[i];
                   return EntradaEscalonada(
                     indice: i,
+                    // Sin onTap en la tarjeta: su capa de toque taparía los
+                    // botones de WhatsApp y Llamar.
                     child: GlassCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      onTap: () => context.push(Rutas.cliente(c.id)),
+                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
                       child: Row(children: [
-                        AvatarIniciales(c.nombre),
-                        const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(c.nombre, style: Theme.of(context).textTheme.titleSmall),
-                              Text(
-                                  c.archivado
-                                      ? '${c.telefonoFormateado} · Archivado'
-                                      : c.telefonoFormateado,
-                                  style: TextStyle(color: esquema.onSurfaceVariant)),
-                            ],
+                          child: InkWell(
+                            key: Key('cliente_fila_$i'),
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => context.push(Rutas.cliente(c.id)),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Row(children: [
+                                AvatarIniciales(c.nombre, tamano: 46),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(c.nombre, style: Theme.of(context).textTheme.titleSmall),
+                                      Text(
+                                        c.archivado ? '${c.telefonoFormateado} · Archivado' : c.telefonoFormateado,
+                                        style: TextStyle(color: esquema.onSurfaceVariant),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ]),
+                            ),
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, color: esquema.onSurfaceVariant),
+                        if (c.telefono.isNotEmpty) ...[
+                          IconButton(
+                            tooltip: 'WhatsApp',
+                            onPressed: () => Contacto.whatsApp(c.telefono),
+                            icon: const Icon(Icons.chat_rounded),
+                            color: const Color(0xFF25D366),
+                          ),
+                          IconButton(
+                            tooltip: 'Llamar',
+                            onPressed: () => Contacto.llamar(c.telefono),
+                            icon: const Icon(Icons.call_rounded),
+                            color: esquema.primary,
+                          ),
+                        ] else
+                          Icon(Icons.chevron_right_rounded, color: esquema.onSurfaceVariant),
                       ]),
                     ),
                   );
