@@ -41,17 +41,17 @@ class PagosRepositorio {
         .pagos(_n)
         .where('estado', isEqualTo: EstadoPago.avisado.valor)
         .snapshots()
-        .map((s) => [for (final d in s.docs) AvisoPago.desdeMapa(d.id, d.data())]
-          ..sort((a, b) => (b.avisadoEn ?? DateTime(2000)).compareTo(a.avisadoEn ?? DateTime(2000))));
+        .map(
+          (s) =>
+              [for (final d in s.docs) AvisoPago.desdeMapa(d.id, d.data())]
+                ..sort((a, b) => (b.avisadoEn ?? DateTime(2000)).compareTo(a.avisadoEn ?? DateTime(2000))),
+        );
   }
 
   /// Solo administrador: todos los pagos del negocio (para el resumen).
   Stream<List<AvisoPago>> todos() {
     if (!_sesion.esAdmin || _sesion.negocioId == null) return Stream.value(const []);
-    return _rutas
-        .pagos(_n)
-        .snapshots()
-        .map((s) => [for (final d in s.docs) AvisoPago.desdeMapa(d.id, d.data())]);
+    return _rutas.pagos(_n).snapshots().map((s) => [for (final d in s.docs) AvisoPago.desdeMapa(d.id, d.data())]);
   }
 
   /// Los pagos de varias cotizaciones (el cliente solo puede leerlos uno por
@@ -64,15 +64,20 @@ class PagosRepositorio {
     control = StreamController<List<AvisoPago>>(
       onListen: () {
         for (final id in ids) {
-          subs.add(observar(id).listen((a) {
-            ultimos[id] = a;
-            if (ultimos.length == ids.length) {
-              control.add([for (final v in ultimos.values) ?v]);
-            }
-          }, onError: (Object _) {
-            // Sin permiso o sin red para uno: se cuenta como sin pago.
-            ultimos[id] = null;
-          }));
+          subs.add(
+            observar(id).listen(
+              (a) {
+                ultimos[id] = a;
+                if (ultimos.length == ids.length) {
+                  control.add([for (final v in ultimos.values) ?v]);
+                }
+              },
+              onError: (Object _) {
+                // Sin permiso o sin red para uno: se cuenta como sin pago.
+                ultimos[id] = null;
+              },
+            ),
+          );
         }
       },
       onCancel: () async {
@@ -93,27 +98,34 @@ class PagosRepositorio {
     return null;
   }
 
-  Map<String, Object?> _datos(Presupuesto p, int monto, MetodoPago metodo, Entrega entrega,
-          String referencia, EstadoPago estado) =>
-      {
-        'clienteId': p.clienteId,
-        'folio': p.folio,
-        'montoCentavos': monto,
-        'totalCentavos': p.totalCentavos,
-        'metodo': metodo.valor,
-        'entrega': entrega.valor,
-        'estado': estado.valor,
-        'referencia': referencia.trim(),
-        'nota': '',
-        'avisadoEn': FieldValue.serverTimestamp(),
-      };
+  Map<String, Object?> _datos(
+    Presupuesto p,
+    int monto,
+    MetodoPago metodo,
+    Entrega entrega,
+    String referencia,
+    EstadoPago estado,
+  ) => {
+    'clienteId': p.clienteId,
+    'folio': p.folio,
+    'montoCentavos': monto,
+    'totalCentavos': p.totalCentavos,
+    'metodo': metodo.valor,
+    'entrega': entrega.valor,
+    'estado': estado.valor,
+    'referencia': referencia.trim(),
+    'nota': '',
+    'avisadoEn': FieldValue.serverTimestamp(),
+  };
 
   /// El cliente avisa que ya pagó (con liga o transferencia).
-  Future<void> avisar(Presupuesto p,
-      {required int montoCentavos,
-      required MetodoPago metodo,
-      required Entrega entrega,
-      String referencia = ''}) async {
+  Future<void> avisar(
+    Presupuesto p, {
+    required int montoCentavos,
+    required MetodoPago metodo,
+    required Entrega entrega,
+    String referencia = '',
+  }) async {
     final error = validar(p, montoCentavos);
     if (error != null) throw Fallo(error);
     if (referencia.trim().length > 100) throw const Fallo('La referencia es muy larga.');
@@ -129,8 +141,12 @@ class PagosRepositorio {
   }
 
   /// El administrador registra un pago que recibió en la vidriería.
-  Future<void> registrar(Presupuesto p,
-      {required int montoCentavos, required MetodoPago metodo, required Entrega entrega}) async {
+  Future<void> registrar(
+    Presupuesto p, {
+    required int montoCentavos,
+    required MetodoPago metodo,
+    required Entrega entrega,
+  }) async {
     final error = validar(p, montoCentavos);
     if (error != null) throw Fallo(error);
     final lote = _rutas.db.batch()
@@ -139,8 +155,15 @@ class PagosRepositorio {
         'revisadoEn': FieldValue.serverTimestamp(),
         'revisadoPor': _sesion.uid,
       });
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'pago', coleccion: 'pagos', documentoId: p.id, despues: 'registrado $montoCentavos');
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'pago',
+      coleccion: 'pagos',
+      documentoId: p.id,
+      despues: 'registrado $montoCentavos',
+    );
     await _commit(lote);
   }
 
@@ -154,12 +177,16 @@ class PagosRepositorio {
         'revisadoEn': FieldValue.serverTimestamp(),
         'revisadoPor': _sesion.uid,
       });
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'pago',
-        coleccion: 'pagos',
-        documentoId: a.presupuestoId,
-        antes: a.estado.valor,
-        despues: llego ? 'confirmado' : 'rechazado');
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'pago',
+      coleccion: 'pagos',
+      documentoId: a.presupuestoId,
+      antes: a.estado.valor,
+      despues: llego ? 'confirmado' : 'rechazado',
+    );
     await _commit(lote);
   }
 
@@ -172,17 +199,19 @@ class PagosRepositorio {
   }
 }
 
-final pagosRepositorioProvider = Provider<PagosRepositorio>((ref) =>
-    PagosRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final pagosRepositorioProvider = Provider<PagosRepositorio>(
+  (ref) => PagosRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
 final pagoProvider = StreamProvider.autoDispose.family<AvisoPago?, String>(
-    (ref, id) => ref.watch(pagosRepositorioProvider).observar(id));
+  (ref, id) => ref.watch(pagosRepositorioProvider).observar(id),
+);
 
 final pagosPorRevisarProvider = StreamProvider<List<AvisoPago>>(
-    (ref) => ref.watch(pagosRepositorioProvider).porRevisar());
+  (ref) => ref.watch(pagosRepositorioProvider).porRevisar(),
+);
 
-final pagosTodosProvider = StreamProvider<List<AvisoPago>>(
-    (ref) => ref.watch(pagosRepositorioProvider).todos());
+final pagosTodosProvider = StreamProvider<List<AvisoPago>>((ref) => ref.watch(pagosRepositorioProvider).todos());
 
 /// Pagos de las cotizaciones aceptadas del cliente que tiene la sesión.
 final misPagosProvider = StreamProvider<List<AvisoPago>>((ref) {

@@ -39,12 +39,12 @@ class EnlacePublico {
   String get url => Portal.url(token);
 
   factory EnlacePublico.desdeMapa(String id, Map<String, dynamic> m) => EnlacePublico(
-        token: id,
-        presupuestoId: Leer.texto(m['presupuestoId']),
-        respuesta: RespuestaCliente.desde(Leer.texto(m['respuesta'])),
-        respondidoEn: Fechas.leer(m['respondidoEn']),
-        comentario: Leer.texto(m['comentario']),
-      );
+    token: id,
+    presupuestoId: Leer.texto(m['presupuestoId']),
+    respuesta: RespuestaCliente.desde(Leer.texto(m['respuesta'])),
+    respondidoEn: Fechas.leer(m['respondidoEn']),
+    comentario: Leer.texto(m['comentario']),
+  );
 }
 
 /// Portal del cliente: una página web (public/c.html, en Firebase Hosting)
@@ -60,8 +60,7 @@ class Portal {
   /// Token aleatorio difícil de adivinar (≈ 140 bits).
   static String nuevoToken([Random? azar]) {
     final r = azar ?? Random.secure();
-    return String.fromCharCodes(
-        List.generate(largoToken, (_) => _alfabeto.codeUnitAt(r.nextInt(_alfabeto.length))));
+    return String.fromCharCodes(List.generate(largoToken, (_) => _alfabeto.codeUnitAt(r.nextInt(_alfabeto.length))));
   }
 
   static bool tokenValido(String t) => RegExp(r'^[A-Za-z0-9]{24}$').hasMatch(t);
@@ -117,8 +116,7 @@ class Portal {
               p.elementos[i].nombre,
               p.elementos[i].descripcionMaterial,
             ].where((s) => s.trim().isNotEmpty).join(' · '),
-            'medidas':
-                '${_medida(p.elementos[i].anchoCm)} × ${_medida(p.elementos[i].altoCm)} cm',
+            'medidas': '${_medida(p.elementos[i].anchoCm)} × ${_medida(p.elementos[i].altoCm)} cm',
             'cantidad': p.elementos[i].cantidad,
             'importeCentavos': i < res.length ? res[i].subtotal : 0,
           },

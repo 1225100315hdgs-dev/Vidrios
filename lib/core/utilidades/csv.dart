@@ -21,6 +21,5 @@ class Csv {
   }
 
   static Uint8List bytes(List<String> encabezados, List<List<Object?>> filas) =>
-      Uint8List.fromList(
-          [0xEF, 0xBB, 0xBF, ...utf8.encode(texto(encabezados, filas))]);
+      Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(texto(encabezados, filas))]);
 }

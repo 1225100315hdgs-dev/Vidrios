@@ -6,19 +6,49 @@ class ImporteLetra {
   ImporteLetra._();
 
   static const _unidades = [
-    '', 'UNO', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO',
-    'NUEVE', 'DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE',
-    'DIECISÉIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE', 'VEINTE',
-    'VEINTIUNO', 'VEINTIDÓS', 'VEINTITRÉS', 'VEINTICUATRO', 'VEINTICINCO',
-    'VEINTISÉIS', 'VEINTISIETE', 'VEINTIOCHO', 'VEINTINUEVE',
+    '',
+    'UNO',
+    'DOS',
+    'TRES',
+    'CUATRO',
+    'CINCO',
+    'SEIS',
+    'SIETE',
+    'OCHO',
+    'NUEVE',
+    'DIEZ',
+    'ONCE',
+    'DOCE',
+    'TRECE',
+    'CATORCE',
+    'QUINCE',
+    'DIECISÉIS',
+    'DIECISIETE',
+    'DIECIOCHO',
+    'DIECINUEVE',
+    'VEINTE',
+    'VEINTIUNO',
+    'VEINTIDÓS',
+    'VEINTITRÉS',
+    'VEINTICUATRO',
+    'VEINTICINCO',
+    'VEINTISÉIS',
+    'VEINTISIETE',
+    'VEINTIOCHO',
+    'VEINTINUEVE',
   ];
-  static const _decenas = [
-    '', '', '', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA',
-    'OCHENTA', 'NOVENTA',
-  ];
+  static const _decenas = ['', '', '', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
   static const _centenas = [
-    '', 'CIENTO', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS',
-    'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS',
+    '',
+    'CIENTO',
+    'DOSCIENTOS',
+    'TRESCIENTOS',
+    'CUATROCIENTOS',
+    'QUINIENTOS',
+    'SEISCIENTOS',
+    'SETECIENTOS',
+    'OCHOCIENTOS',
+    'NOVECIENTOS',
   ];
 
   static String desdeCentavos(int centavos, {Moneda? moneda}) {
@@ -45,9 +75,7 @@ class ImporteLetra {
     final resto = n % 1000;
 
     if (millones > 0) {
-      partes.add(millones == 1
-          ? 'UN MILLÓN'
-          : '${_apocopar(_hasta999999(millones))} MILLONES');
+      partes.add(millones == 1 ? 'UN MILLÓN' : '${_apocopar(_hasta999999(millones))} MILLONES');
     }
     if (miles > 0) {
       partes.add(miles == 1 ? 'MIL' : '${_apocopar(_hasta999(miles))} MIL');

@@ -11,11 +11,11 @@ enum PeriodoReporte {
 
   /// Fecha desde la que cuenta el periodo (null = sin límite).
   DateTime? desde(DateTime ahora) => switch (this) {
-        mes => DateTime(ahora.year, ahora.month),
-        tresMeses => DateTime(ahora.year, ahora.month - 2),
-        anio => DateTime(ahora.year, ahora.month - 11),
-        todo => null,
-      };
+    mes => DateTime(ahora.year, ahora.month),
+    tresMeses => DateTime(ahora.year, ahora.month - 2),
+    anio => DateTime(ahora.year, ahora.month - 11),
+    todo => null,
+  };
 }
 
 class FilaReporte {
@@ -118,9 +118,11 @@ class Reporte {
 
     // Meses del periodo (máximo 12) aunque no tengan datos.
     final meses = <String>[];
-    final inicio = desde ?? (lista.isEmpty
-        ? DateTime(ahora.year, ahora.month)
-        : lista.map((p) => p.fecha).reduce((a, b) => a.isBefore(b) ? a : b));
+    final inicio =
+        desde ??
+        (lista.isEmpty
+            ? DateTime(ahora.year, ahora.month)
+            : lista.map((p) => p.fecha).reduce((a, b) => a.isBefore(b) ? a : b));
     var cursor = DateTime(inicio.year, inicio.month);
     final fin = DateTime(ahora.year, ahora.month);
     while (!cursor.isAfter(fin)) {
@@ -137,8 +139,7 @@ class Reporte {
       aprobadoCentavos: aprobado,
       porMes: [for (final m in ultimos) (m, mesCot[m] ?? 0, mesApr[m] ?? 0)],
       porMaterial: [
-        for (final e in mat.entries)
-          FilaReporte(e.key, cantidad: e.value.$1, centavos: e.value.$3, m2: e.value.$4),
+        for (final e in mat.entries) FilaReporte(e.key, cantidad: e.value.$1, centavos: e.value.$3, m2: e.value.$4),
       ]..sort((a, b) => b.m2.compareTo(a.m2)),
       porEmpleado: [
         for (final e in emp.entries)
@@ -155,8 +156,10 @@ class Reporte {
       ..writeln('Periodo: $periodo')
       ..writeln('Cotizaciones: $cotizaciones (aprobadas $aprobadas, rechazadas $rechazadas)')
       ..writeln('Tasa de aprobación: ${(tasaAprobacion * 100).toStringAsFixed(0)} %')
-      ..writeln('Cotizado: ${pesos(cotizadoCentavos)}; aprobado: ${pesos(aprobadoCentavos)}; '
-          'ticket promedio: ${pesos(ticketPromedio)}')
+      ..writeln(
+        'Cotizado: ${pesos(cotizadoCentavos)}; aprobado: ${pesos(aprobadoCentavos)}; '
+        'ticket promedio: ${pesos(ticketPromedio)}',
+      )
       ..writeln('Por mes (cotizado / aprobado):');
     for (final m in porMes) {
       b.writeln('  ${etiquetaMes(m.$1)}: ${pesos(m.$2)} / ${pesos(m.$3)}');
@@ -174,22 +177,32 @@ class Reporte {
       }
     }
     if (motivosRechazo.isNotEmpty) {
-      b.writeln('Motivos de rechazo: '
-          '${motivosRechazo.entries.map((e) => '${e.key} (${e.value})').join(', ')}');
+      b.writeln(
+        'Motivos de rechazo: '
+        '${motivosRechazo.entries.map((e) => '${e.key} (${e.value})').join(', ')}',
+      );
     }
     return b.toString().trim();
   }
 
   /// Filas para exportar las cotizaciones del periodo a CSV (Excel).
   static List<String> get encabezadosCsv => const [
-        'Folio', 'Fecha', 'Cliente', 'Teléfono', 'Estado', 'Trabajo', 'Piezas', 'm²',
-        'Total', 'Elaboró', 'Motivo de rechazo',
-      ];
+    'Folio',
+    'Fecha',
+    'Cliente',
+    'Teléfono',
+    'Estado',
+    'Trabajo',
+    'Piezas',
+    'm²',
+    'Total',
+    'Elaboró',
+    'Motivo de rechazo',
+  ];
 
   static List<List<Object?>> filasCsv(List<Presupuesto> todos, PeriodoReporte periodo, DateTime ahora) {
     final desde = periodo.desde(ahora);
-    String d(DateTime f) =>
-        '${f.year}-${f.month.toString().padLeft(2, '0')}-${f.day.toString().padLeft(2, '0')}';
+    String d(DateTime f) => '${f.year}-${f.month.toString().padLeft(2, '0')}-${f.day.toString().padLeft(2, '0')}';
     return [
       for (final p in todos)
         if (desde == null || !p.fecha.isBefore(desde))
@@ -201,9 +214,7 @@ class Reporte {
             p.estadoEfectivo(ahora).etiqueta,
             p.tipoTrabajo.etiqueta,
             p.elementos.fold<int>(0, (s, e) => s + e.cantidad),
-            p.elementos
-                .fold<double>(0, (s, e) => s + e.anchoCm * e.altoCm / 10000 * e.cantidad)
-                .toStringAsFixed(2),
+            p.elementos.fold<double>(0, (s, e) => s + e.anchoCm * e.altoCm / 10000 * e.cantidad).toStringAsFixed(2),
             (p.totalCentavos / 100).toStringAsFixed(2),
             p.creadoPorNombre,
             p.motivoRechazo?.etiqueta ?? '',

@@ -5,8 +5,7 @@ import 'dinero.dart';
 class Validadores {
   Validadores._();
 
-  static final RegExp _correo =
-      RegExp(r'^[\w.+\-]+@([\w\-]+\.)+[A-Za-z]{2,}$');
+  static final RegExp _correo = RegExp(r'^[\w.+\-]+@([\w\-]+\.)+[A-Za-z]{2,}$');
 
   static String? requerido(String? v, [String campo = 'Este campo']) =>
       (v == null || v.trim().isEmpty) ? '$campo es obligatorio' : null;
@@ -16,8 +15,7 @@ class Validadores {
     return _correo.hasMatch(v.trim()) ? null : 'Correo electrónico no válido';
   }
 
-  static String? correoOpcional(String? v) =>
-      (v == null || v.trim().isEmpty) ? null : correo(v);
+  static String? correoOpcional(String? v) => (v == null || v.trim().isEmpty) ? null : correo(v);
 
   static String? contrasena(String? v) {
     if (v == null || v.isEmpty) return 'Escribe tu contraseña';
@@ -40,14 +38,12 @@ class Validadores {
   /// RFC opcional (persona física 13 o moral 12 caracteres).
   static String? rfcOpcional(String? v) {
     if (v == null || v.trim().isEmpty) return null;
-    final ok = RegExp(r'^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$')
-        .hasMatch(v.trim().toUpperCase());
+    final ok = RegExp(r'^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$').hasMatch(v.trim().toUpperCase());
     return ok ? null : 'RFC no válido';
   }
 
   /// Medida en cm: mayor que cero y no mayor que [maximoCm].
-  static String? medida(String? v,
-      {required String campo, required double maximoCm}) {
+  static String? medida(String? v, {required String campo, required double maximoCm}) {
     if (v == null || v.trim().isEmpty) return '$campo es obligatorio';
     final n = Numero.desdeTexto(v);
     if (n == null) return '$campo debe ser un número';

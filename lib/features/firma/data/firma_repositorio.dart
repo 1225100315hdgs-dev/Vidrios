@@ -62,14 +62,19 @@ class FirmaRepositorio {
         'fecha': FieldValue.serverTimestamp(),
         'creadoPor': _sesion.uid,
       });
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'firmar', coleccion: 'firmas', documentoId: presupuestoId, despues: nombre);
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'firmar',
+      coleccion: 'firmas',
+      documentoId: presupuestoId,
+      despues: nombre,
+    );
     try {
       await lote.commit().sinEsperarServidor();
     } on FirebaseException catch (e) {
-      throw Fallo(e.code == 'permission-denied'
-          ? 'Esta cotización ya tiene firma.'
-          : Fallo.mensajeFirestore(e.code));
+      throw Fallo(e.code == 'permission-denied' ? 'Esta cotización ya tiene firma.' : Fallo.mensajeFirestore(e.code));
     }
   }
 
@@ -82,8 +87,10 @@ class FirmaRepositorio {
   }
 }
 
-final firmaRepositorioProvider = Provider<FirmaRepositorio>((ref) =>
-    FirmaRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final firmaRepositorioProvider = Provider<FirmaRepositorio>(
+  (ref) => FirmaRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
 final firmaProvider = StreamProvider.autoDispose.family<FirmaCliente?, String>(
-    (ref, id) => ref.watch(firmaRepositorioProvider).observar(id));
+  (ref, id) => ref.watch(firmaRepositorioProvider).observar(id),
+);

@@ -34,8 +34,7 @@ class Rutas {
   /// Nueva cotización con medidas ya escritas ("120x90,60x45", en cm),
   /// p. ej. las que salen de "Medir con foto".
   /// "Duplicar": nueva cotización con el cliente y las piezas de [id].
-  static String presupuestoCopia(String id) =>
-      '$presupuestoNuevo?desde=${Uri.encodeQueryComponent(id)}';
+  static String presupuestoCopia(String id) => '$presupuestoNuevo?desde=${Uri.encodeQueryComponent(id)}';
 
   /// Nueva cotización con el cliente ya elegido.
   static String presupuestoParaCliente(String clienteId) =>
@@ -43,19 +42,22 @@ class Rutas {
 
   static String presupuestoNuevoConMedidas(String medidas) =>
       '$presupuestoNuevo?medidas=${Uri.encodeQueryComponent(medidas)}';
+
   /// Cotización armada al dictarla: medidas, cliente y vidrio.
   static String presupuestoDictado({
     required String medidas,
     String nombre = '',
     String telefono = '',
     String? material,
-  }) =>
-      Uri(path: presupuestoNuevo, queryParameters: {
-        'medidas': medidas,
-        if (nombre.isNotEmpty) 'nombre': nombre,
-        if (telefono.isNotEmpty) 'telefono': telefono,
-        if (material != null) 'material': material,
-      }).toString();
+  }) => Uri(
+    path: presupuestoNuevo,
+    queryParameters: {
+      'medidas': medidas,
+      if (nombre.isNotEmpty) 'nombre': nombre,
+      if (telefono.isNotEmpty) 'telefono': telefono,
+      if (material != null) 'material': material,
+    },
+  ).toString();
   static String presupuesto(String id) => '/presupuestos/$id';
   static String presupuestoEditar(String id) => '/presupuestos/$id/editar';
   static String vistaPrevia(String id) => '/presupuestos/$id/vista-previa';
@@ -83,13 +85,11 @@ class Rutas {
   static const String asistenteIA = '/herramientas/ia';
   static const String leerHojaIA = '/herramientas/ia-hoja';
   static const String cotizarVoz = '/herramientas/voz';
-  static String mensajesPara(String clienteId) =>
-      '$mensajes?cliente=${Uri.encodeQueryComponent(clienteId)}';
+  static String mensajesPara(String clienteId) => '$mensajes?cliente=${Uri.encodeQueryComponent(clienteId)}';
 
   // --- Agenda, trabajos y puntos (pantalla completa) ---
   static const String agenda = '/agenda';
-  static String agendaVisita(String visitaId) =>
-      '$agenda?visita=${Uri.encodeQueryComponent(visitaId)}';
+  static String agendaVisita(String visitaId) => '$agenda?visita=${Uri.encodeQueryComponent(visitaId)}';
   static String visitaNueva({DateTime? fecha, String? clienteId}) {
     final q = <String, String>{
       if (fecha != null)
@@ -98,6 +98,7 @@ class Rutas {
     };
     return Uri(path: '$agenda/nueva', queryParameters: q.isEmpty ? null : q).toString();
   }
+
   static String visitaEditar(String id) => '$agenda/$id/editar';
   static const String trabajos = '/trabajos';
   static const String inventario = '/inventario';
@@ -129,27 +130,18 @@ class Rutas {
   static String clienteCotizacion(String id) => '$clienteInicio/$id';
   static String clienteFirma(String id) => '$clienteInicio/$id/firmar';
 
-  static bool esDeCliente(String ruta) =>
-      ruta == clienteInicio || ruta.startsWith('$clienteInicio/');
+  static bool esDeCliente(String ruta) => ruta == clienteInicio || ruta.startsWith('$clienteInicio/');
 
   /// Rutas a las que se puede entrar sin sesión.
   static const Set<String> publicas = {login, registro, invitacion, recuperar};
 
   /// Prefijos de rutas exclusivas del administrador.
-  static const Set<String> soloAdmin = {
-    catalogoEdicion,
-    reportes,
-    configuracion,
-    usuarios,
-    bitacora,
-    onboarding,
-  };
+  static const Set<String> soloAdmin = {catalogoEdicion, reportes, configuracion, usuarios, bitacora, onboarding};
 
   /// Los documentos legales se leen con o sin sesión.
   static bool esLegal(String ruta) => ruta == legal || ruta.startsWith('$legal/');
 
   static bool esPublica(String ruta) => publicas.contains(ruta) || esLegal(ruta);
 
-  static bool esSoloAdmin(String ruta) =>
-      soloAdmin.any((r) => ruta == r || ruta.startsWith('$r/'));
+  static bool esSoloAdmin(String ruta) => soloAdmin.any((r) => ruta == r || ruta.startsWith('$r/'));
 }

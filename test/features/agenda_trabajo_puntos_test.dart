@@ -16,22 +16,25 @@ void main() {
     precioM2Centavos: 60000,
   );
 
-  Presupuesto p(String id, EstadoPresupuesto estado,
-          {String clienteId = 'c1', List<CambioEstado> historial = const []}) =>
-      Presupuesto(
-        id: id,
-        folio: 'VP-$id',
-        fecha: DateTime(2026, 12, 1, 9),
-        estado: estado,
-        cliente: {'id': clienteId, 'nombre': 'Ana López', 'telefono': '4181234567'},
-        negocio: const {},
-        tipoTrabajo: TipoTrabajo.ventanas,
-        elementos: const [pieza],
-        parametros: const ParametrosCalculo(),
-        historial: historial,
-        creadoPor: 'u1',
-        actualizadoEn: DateTime(2026, 12, 1),
-      );
+  Presupuesto p(
+    String id,
+    EstadoPresupuesto estado, {
+    String clienteId = 'c1',
+    List<CambioEstado> historial = const [],
+  }) => Presupuesto(
+    id: id,
+    folio: 'VP-$id',
+    fecha: DateTime(2026, 12, 1, 9),
+    estado: estado,
+    cliente: {'id': clienteId, 'nombre': 'Ana López', 'telefono': '4181234567'},
+    negocio: const {},
+    tipoTrabajo: TipoTrabajo.ventanas,
+    elementos: const [pieza],
+    parametros: const ParametrosCalculo(),
+    historial: historial,
+    creadoPor: 'u1',
+    actualizadoEn: DateTime(2026, 12, 1),
+  );
 
   group('Seguimiento del trabajo', () {
     test('etapa según el estado de la cotización y el seguimiento', () {
@@ -60,10 +63,11 @@ void main() {
 
     test('fechas: cotizado = fecha de la cotización; aprobado = historial', () {
       final aprobada = DateTime(2026, 12, 3, 12);
-      final cot = p('a', EstadoPresupuesto.aceptado, historial: [
-        CambioEstado(
-            estado: EstadoPresupuesto.aceptado, fecha: aprobada, usuarioNombre: 'Hugo'),
-      ]);
+      final cot = p(
+        'a',
+        EstadoPresupuesto.aceptado,
+        historial: [CambioEstado(estado: EstadoPresupuesto.aceptado, fecha: aprobada, usuarioNombre: 'Hugo')],
+      );
       expect(LineaTrabajo.fechaDe(EtapaTrabajo.cotizado, cot, null), cot.fecha);
       expect(LineaTrabajo.fechaDe(EtapaTrabajo.aprobado, cot, null), aprobada);
       expect(LineaTrabajo.fechaDe(EtapaTrabajo.corte, cot, null), isNull);
@@ -74,20 +78,23 @@ void main() {
         presupuestoId: 'a',
         etapa: EtapaTrabajo.corte,
         historial: [
-          for (var i = 0; i < 50; i++)
-            PasoSeguimiento(etapa: EtapaTrabajo.corte, fecha: DateTime(2026, 12, 1)),
+          for (var i = 0; i < 50; i++) PasoSeguimiento(etapa: EtapaTrabajo.corte, fecha: DateTime(2026, 12, 1)),
         ],
       );
-      final h = LineaTrabajo.historialCon(largo, EtapaTrabajo.instalacion,
-          cuando: DateTime(2026, 12, 5), porNombre: 'Hugo', aFecha: (d) => d);
+      final h = LineaTrabajo.historialCon(
+        largo,
+        EtapaTrabajo.instalacion,
+        cuando: DateTime(2026, 12, 5),
+        porNombre: 'Hugo',
+        aFecha: (d) => d,
+      );
       expect(h, hasLength(50));
       expect(h.last['etapa'], 'instalacion');
       expect(h.last['porNombre'], 'Hugo');
     });
 
     test('mensaje al cliente con primer nombre, folio y negocio', () {
-      final m = EtapaTrabajo.corte
-          .mensajeCliente(cliente: 'Ana López', folio: 'VP-7', negocio: 'Vidriería Cristal');
+      final m = EtapaTrabajo.corte.mensajeCliente(cliente: 'Ana López', folio: 'VP-7', negocio: 'Vidriería Cristal');
       expect(m, startsWith('Hola Ana,'));
       expect(m, contains('VP-7'));
       expect(m, endsWith('— Vidriería Cristal'));
@@ -155,17 +162,21 @@ void main() {
   });
 
   group('Programa de puntos', () {
-    MovimientoPuntos m(String cliente, int puntos,
-            {TipoMovimiento tipo = TipoMovimiento.ajuste, String presupuestoId = '', String nombre = ''}) =>
-        MovimientoPuntos(
-          id: '$cliente$puntos$presupuestoId',
-          clienteId: cliente,
-          clienteNombre: nombre,
-          tipo: tipo,
-          puntos: puntos,
-          presupuestoId: presupuestoId,
-          fecha: DateTime(2026, 12, 1),
-        );
+    MovimientoPuntos m(
+      String cliente,
+      int puntos, {
+      TipoMovimiento tipo = TipoMovimiento.ajuste,
+      String presupuestoId = '',
+      String nombre = '',
+    }) => MovimientoPuntos(
+      id: '$cliente$puntos$presupuestoId',
+      clienteId: cliente,
+      clienteNombre: nombre,
+      tipo: tipo,
+      puntos: puntos,
+      presupuestoId: presupuestoId,
+      fecha: DateTime(2026, 12, 1),
+    );
 
     test('1 punto por cada \$20 y 1 punto = \$1', () {
       expect(ProgramaPuntos.puntosPorCompra(100000), 50); // $1,000

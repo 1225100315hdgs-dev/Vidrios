@@ -9,15 +9,13 @@ class Entorno {
   /// Host del emulador. En el emulador de Android, la computadora es 10.0.2.2;
   /// en un teléfono físico usa la IP local de tu computadora:
   /// `--dart-define=EMULATOR_HOST=192.168.1.50`.
-  static const String hostEmulador =
-      String.fromEnvironment('EMULATOR_HOST', defaultValue: '');
+  static const String hostEmulador = String.fromEnvironment('EMULATOR_HOST', defaultValue: '');
 
   /// Token de depuración de App Check para pruebas con `flutter run`
   /// (`--dart-define=APPCHECK_DEBUG_TOKEN=...`). Debe estar registrado en
   /// Firebase › App Check › Apps › Administrar tokens de depuración.
   /// Vacío: el SDK genera uno y lo imprime en la consola.
-  static const String tokenDepuracionAppCheck =
-      String.fromEnvironment('APPCHECK_DEBUG_TOKEN', defaultValue: '');
+  static const String tokenDepuracionAppCheck = String.fromEnvironment('APPCHECK_DEBUG_TOKEN', defaultValue: '');
 
   /// Duración mínima del Splash para que no parpadee en equipos rápidos.
   static const Duration duracionMinimaSplash = Duration(milliseconds: 1200);

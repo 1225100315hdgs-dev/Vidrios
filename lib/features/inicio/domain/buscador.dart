@@ -2,9 +2,7 @@
 class Buscador {
   Buscador._();
 
-  static const _acentos = {
-    'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n',
-  };
+  static const _acentos = {'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n'};
 
   /// Minúsculas, sin acentos y sin espacios repetidos.
   static String normalizar(String texto) {
@@ -38,8 +36,20 @@ class Buscador {
     final q = normalizar(consulta);
     if (q.contains('?') || q.contains('¿')) return true;
     const inicios = [
-      'que ', 'cual', 'cuanto', 'como ', 'por que', 'dame', 'redacta', 'escribe',
-      'ayudame', 'recomienda', 'explica', 'calcula', 'sugiere', 'necesito',
+      'que ',
+      'cual',
+      'cuanto',
+      'como ',
+      'por que',
+      'dame',
+      'redacta',
+      'escribe',
+      'ayudame',
+      'recomienda',
+      'explica',
+      'calcula',
+      'sugiere',
+      'necesito',
     ];
     return q.split(' ').length >= 3 && inicios.any(q.startsWith);
   }

@@ -31,11 +31,7 @@ class MedidaTexto {
     }
     final unidad = (m.group(4) ?? 'cm').toLowerCase();
     // Una fracción solo tiene sentido en pulgadas.
-    final esPulgada = unidad == 'in' ||
-        unidad.startsWith('pulg') ||
-        unidad == '"' ||
-        unidad == '”' ||
-        unidad == '″';
+    final esPulgada = unidad == 'in' || unidad.startsWith('pulg') || unidad == '"' || unidad == '”' || unidad == '″';
     if (num != null && !esPulgada) return null;
 
     final cm = switch (unidad) {

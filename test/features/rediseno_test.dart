@@ -15,8 +15,7 @@ import 'package:vidrio_presupuestos/features/presupuestos/domain/venta.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/presentation/medida_visual.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/presentation/resumen_cotizacion.dart';
 
-MaterialCatalogo m(String id, String nombre,
-        {String categoria = 'Vidrio', String tipo = '', bool activo = true}) =>
+MaterialCatalogo m(String id, String nombre, {String categoria = 'Vidrio', String tipo = '', bool activo = true}) =>
     MaterialCatalogo(
       id: id,
       nombre: nombre,
@@ -58,25 +57,21 @@ void main() {
     });
 
     test('chips de tipo y favoritos', () {
-      expect(filtrarCatalogo(todos, consulta: '', filtro: 'espejo').map((x) => x.id),
-          ['c']);
-      expect(
-          filtrarCatalogo(todos, consulta: '', filtro: 'favoritos', favoritos: {'a'})
-              .map((x) => x.id),
-          ['a']);
+      expect(filtrarCatalogo(todos, consulta: '', filtro: 'espejo').map((x) => x.id), ['c']);
+      expect(filtrarCatalogo(todos, consulta: '', filtro: 'favoritos', favoritos: {'a'}).map((x) => x.id), ['a']);
     });
   });
 
   group('Ventas por mes para la gráfica', () {
     Venta v(int total, DateTime fecha, {bool cancelada = false}) => Venta(
-          id: '$total',
-          folio: 'VP',
-          clienteNombre: 'X',
-          totalCentavos: total,
-          pagadoCentavos: 0,
-          estado: cancelada ? EstadoVenta.cancelada : EstadoVenta.registrada,
-          fecha: fecha,
-        );
+      id: '$total',
+      folio: 'VP',
+      clienteNombre: 'X',
+      totalCentavos: total,
+      pagadoCentavos: 0,
+      estado: cancelada ? EstadoVenta.cancelada : EstadoVenta.registrada,
+      fecha: fecha,
+    );
 
     test('6 meses, del más antiguo al actual, sin canceladas', () {
       final serie = VentasMensuales.calcular([
@@ -127,10 +122,11 @@ void main() {
       expect(Dinero.formatear(144803), r'$1,448.03');
       Dinero.moneda = Moneda.usd;
       expect(Dinero.formatear(144803), r'US$1,448.03');
-      expect(ImporteLetra.desdeCentavos(100),
-          'UN DÓLAR 00/100 USD');
-      expect(ImporteLetra.desdeCentavos(144803, moneda: Moneda.mxn),
-          'MIL CUATROCIENTOS CUARENTA Y OCHO PESOS 03/100 M.N.');
+      expect(ImporteLetra.desdeCentavos(100), 'UN DÓLAR 00/100 USD');
+      expect(
+        ImporteLetra.desdeCentavos(144803, moneda: Moneda.mxn),
+        'MIL CUATROCIENTOS CUARENTA Y OCHO PESOS 03/100 M.N.',
+      );
     });
 
     test('códigos desconocidos caen en MXN', () {
@@ -206,8 +202,7 @@ void main() {
       expect(Presupuesto.desdeMapa('p1', p.aMapa()).fotosHoja, ['h1', 'h2']);
       expect(p.copyWith(folio: 'VP-2').fotosHoja, ['h1', 'h2']);
       // Cotizaciones anteriores sin el campo siguen funcionando.
-      expect(Presupuesto.desdeMapa('p1', p.aMapa()..remove('fotosHoja')).fotosHoja,
-          isEmpty);
+      expect(Presupuesto.desdeMapa('p1', p.aMapa()..remove('fotosHoja')).fotosHoja, isEmpty);
     });
   });
 }

@@ -16,13 +16,11 @@ class ProgramaPuntos {
   static const int valorPuntoCentavos = 100;
   static const int minimoCanje = 100;
 
-  static int puntosPorCompra(int totalCentavos) =>
-      totalCentavos <= 0 ? 0 : totalCentavos ~/ centavosPorPunto;
+  static int puntosPorCompra(int totalCentavos) => totalCentavos <= 0 ? 0 : totalCentavos ~/ centavosPorPunto;
 
   static int valorCentavos(int puntos) => puntos * valorPuntoCentavos;
 
-  static int saldo(Iterable<MovimientoPuntos> movimientos) =>
-      movimientos.fold(0, (s, m) => s + m.puntos);
+  static int saldo(Iterable<MovimientoPuntos> movimientos) => movimientos.fold(0, (s, m) => s + m.puntos);
 
   static String idCompra(String presupuestoId) => 'compra_$presupuestoId';
 
@@ -47,8 +45,7 @@ class ProgramaPuntos {
   }
 
   /// Saldo por cliente, de mayor a menor (solo saldos positivos).
-  static List<(String clienteId, String nombre, int saldo)> ranking(
-      Iterable<MovimientoPuntos> movimientos) {
+  static List<(String clienteId, String nombre, int saldo)> ranking(Iterable<MovimientoPuntos> movimientos) {
     final saldos = <String, int>{};
     final nombres = <String, String>{};
     for (final m in movimientos) {
@@ -80,8 +77,7 @@ enum TipoMovimiento {
   final String valor;
   final String etiqueta;
 
-  static TipoMovimiento desde(String? v) =>
-      TipoMovimiento.values.firstWhere((e) => e.valor == v, orElse: () => ajuste);
+  static TipoMovimiento desde(String? v) => TipoMovimiento.values.firstWhere((e) => e.valor == v, orElse: () => ajuste);
 }
 
 /// Movimiento de puntos (negocios/{n}/puntos/{id}). Los canjes son negativos.
@@ -109,14 +105,14 @@ class MovimientoPuntos {
   final String creadoPorNombre;
 
   factory MovimientoPuntos.desdeMapa(String id, Map<String, dynamic> m) => MovimientoPuntos(
-        id: id,
-        clienteId: Leer.texto(m['clienteId']),
-        clienteNombre: Leer.texto(m['clienteNombre']),
-        tipo: TipoMovimiento.desde(Leer.texto(m['tipo'])),
-        puntos: Leer.entero(m['puntos']),
-        descripcion: Leer.texto(m['descripcion']),
-        presupuestoId: Leer.texto(m['presupuestoId']),
-        fecha: Fechas.leerOAhora(m['fecha']),
-        creadoPorNombre: Leer.texto(m['creadoPorNombre']),
-      );
+    id: id,
+    clienteId: Leer.texto(m['clienteId']),
+    clienteNombre: Leer.texto(m['clienteNombre']),
+    tipo: TipoMovimiento.desde(Leer.texto(m['tipo'])),
+    puntos: Leer.entero(m['puntos']),
+    descripcion: Leer.texto(m['descripcion']),
+    presupuestoId: Leer.texto(m['presupuestoId']),
+    fecha: Fechas.leerOAhora(m['fecha']),
+    creadoPorNombre: Leer.texto(m['creadoPorNombre']),
+  );
 }

@@ -32,26 +32,11 @@ enum Rol {
 }
 
 /// En qué punto está la sesión. El router decide la pantalla con esto.
-enum EstadoSesion {
-  cargando,
-  sinSesion,
-  correoNoVerificado,
-  sinNegocio,
-  inactivo,
-  activa,
-}
+enum EstadoSesion { cargando, sinSesion, correoNoVerificado, sinNegocio, inactivo, activa }
 
 /// Instantánea inmutable de la sesión.
 class Sesion {
-  const Sesion({
-    required this.estado,
-    this.uid,
-    this.correo,
-    this.nombre,
-    this.negocioId,
-    this.rol,
-    this.clienteId,
-  });
+  const Sesion({required this.estado, this.uid, this.correo, this.nombre, this.negocioId, this.rol, this.clienteId});
 
   static const Sesion cargando = Sesion(estado: EstadoSesion.cargando);
   static const Sesion sinSesion = Sesion(estado: EstadoSesion.sinSesion);
@@ -82,17 +67,14 @@ class Sesion {
       other.clienteId == clienteId;
 
   @override
-  int get hashCode =>
-      Object.hash(estado, uid, correo, nombre, negocioId, rol, clienteId);
+  int get hashCode => Object.hash(estado, uid, correo, nombre, negocioId, rol, clienteId);
 
   @override
-  String toString() =>
-      'Sesion($estado, uid: $uid, negocio: $negocioId, rol: $rol)';
+  String toString() => 'Sesion($estado, uid: $uid, negocio: $negocioId, rol: $rol)';
 }
 
 /// Acceso a FirebaseAuth (se reemplaza en pruebas).
-final firebaseAuthProvider =
-    Provider<FirebaseAuth>((ref) => FirebaseAuth.instance);
+final firebaseAuthProvider = Provider<FirebaseAuth>((ref) => FirebaseAuth.instance);
 
 /// Sesión actual:
 /// 1. Firebase Auth: ¿hay usuario? ¿verificó su correo?
@@ -111,12 +93,7 @@ final sesionProvider = StreamProvider<Sesion>((ref) async* {
   final rutas = ref.watch(rutasFsProvider);
   yield* cambiarFlujo<User?, Sesion>(
     auth.userChanges(),
-    (u) => flujoSesion(
-      uid: u?.uid,
-      correo: u?.email,
-      correoVerificado: u?.emailVerified ?? false,
-      rutas: rutas,
-    ),
+    (u) => flujoSesion(uid: u?.uid, correo: u?.email, correoVerificado: u?.emailVerified ?? false, rutas: rutas),
   );
 });
 
@@ -130,60 +107,52 @@ Stream<Sesion> flujoSesion({
 }) {
   if (uid == null) return Stream.value(Sesion.sinSesion);
   if (!correoVerificado) {
-    return Stream.value(
-        Sesion(estado: EstadoSesion.correoNoVerificado, uid: uid, correo: correo));
+    return Stream.value(Sesion(estado: EstadoSesion.correoNoVerificado, uid: uid, correo: correo));
   }
-  final sinNegocio =
-      Sesion(estado: EstadoSesion.sinNegocio, uid: uid, correo: correo);
+  final sinNegocio = Sesion(estado: EstadoSesion.sinNegocio, uid: uid, correo: correo);
 
   return _conRespaldo(
-    cambiarFlujo<DocumentSnapshot<Map<String, dynamic>>, Sesion>(
-      rutas.miembro(uid).snapshots(),
-      (m) {
-        final negocioId = m.data()?['negocioId'];
-        if (!m.exists || negocioId is! String || negocioId.isEmpty) {
-          return Stream.value(sinNegocio);
-        }
-        return rutas.usuarios(negocioId).doc(uid).snapshots().map((p) {
-          final d = p.data();
-          final rol = Rol.desde(d?['rol'] as String?);
-          final base = Sesion(
-            estado: EstadoSesion.inactivo,
-            uid: uid,
-            correo: correo,
-            nombre: d?['nombre'] as String?,
-            negocioId: negocioId,
-            rol: rol,
-            clienteId: d?['clienteId'] as String?,
-          );
-          if (d == null || rol == null || d['activo'] != true) return base;
-          // Un cliente sin ficha vinculada no puede ver nada: queda inactivo.
-          if (rol == Rol.cliente && base.clienteId == null) return base;
-          return Sesion(
-            estado: EstadoSesion.activa,
-            uid: uid,
-            correo: correo,
-            nombre: base.nombre,
-            negocioId: negocioId,
-            rol: rol,
-            clienteId: base.clienteId,
-          );
-        });
-      },
-    ),
+    cambiarFlujo<DocumentSnapshot<Map<String, dynamic>>, Sesion>(rutas.miembro(uid).snapshots(), (m) {
+      final negocioId = m.data()?['negocioId'];
+      if (!m.exists || negocioId is! String || negocioId.isEmpty) {
+        return Stream.value(sinNegocio);
+      }
+      return rutas.usuarios(negocioId).doc(uid).snapshots().map((p) {
+        final d = p.data();
+        final rol = Rol.desde(d?['rol'] as String?);
+        final base = Sesion(
+          estado: EstadoSesion.inactivo,
+          uid: uid,
+          correo: correo,
+          nombre: d?['nombre'] as String?,
+          negocioId: negocioId,
+          rol: rol,
+          clienteId: d?['clienteId'] as String?,
+        );
+        if (d == null || rol == null || d['activo'] != true) return base;
+        // Un cliente sin ficha vinculada no puede ver nada: queda inactivo.
+        if (rol == Rol.cliente && base.clienteId == null) return base;
+        return Sesion(
+          estado: EstadoSesion.activa,
+          uid: uid,
+          correo: correo,
+          nombre: base.nombre,
+          negocioId: negocioId,
+          rol: rol,
+          clienteId: base.clienteId,
+        );
+      });
+    }),
     sinNegocio,
   );
 }
 
 /// Si Firestore niega la lectura (p. ej. el negocio se eliminó), la sesión
 /// cae a "sin negocio" en lugar de quedarse cargando para siempre.
-Stream<Sesion> _conRespaldo(Stream<Sesion> s, Sesion respaldo) =>
-    s.transform(StreamTransformer<Sesion, Sesion>.fromHandlers(
-      handleError: (error, stack, sink) => sink.add(respaldo),
-    ));
+Stream<Sesion> _conRespaldo(Stream<Sesion> s, Sesion respaldo) => s.transform(
+  StreamTransformer<Sesion, Sesion>.fromHandlers(handleError: (error, stack, sink) => sink.add(respaldo)),
+);
 
 /// Sesión actual sin AsyncValue (Sesion.cargando mientras se resuelve).
 /// Los repositorios la usan para saber el negocio y el usuario.
-final sesionActualProvider = Provider<Sesion>(
-  (ref) => ref.watch(sesionProvider).value ?? Sesion.cargando,
-);
+final sesionActualProvider = Provider<Sesion>((ref) => ref.watch(sesionProvider).value ?? Sesion.cargando);

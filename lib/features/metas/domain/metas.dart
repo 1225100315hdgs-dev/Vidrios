@@ -6,8 +6,18 @@ class Metas {
   Metas._();
 
   static const _meses = [
-    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-    'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
   ];
 
   static String nombreMes(DateTime d) => _meses[d.month - 1];
@@ -43,7 +53,7 @@ class Metas {
   static int racha(Iterable<Presupuesto> lista, DateTime ahora) {
     final dias = {
       for (final p in lista)
-        if (p.estado != EstadoPresupuesto.borrador) _dia(p.fecha)
+        if (p.estado != EstadoPresupuesto.borrador) _dia(p.fecha),
     };
     var d = _dia(ahora);
     if (!dias.contains(d)) d = d.subtract(const Duration(days: 1));
@@ -59,19 +69,13 @@ class Metas {
   static const retoDiario = 3;
   static int cotizacionesHoy(Iterable<Presupuesto> lista, DateTime ahora) {
     final hoy = _dia(ahora);
-    return lista
-        .where((p) => p.estado != EstadoPresupuesto.borrador && _dia(p.fecha) == hoy)
-        .length;
+    return lista.where((p) => p.estado != EstadoPresupuesto.borrador && _dia(p.fecha) == hoy).length;
   }
 }
 
 /// Progreso hacia la meta de ventas del mes.
 class ProgresoMeta {
-  const ProgresoMeta({
-    required this.metaCentavos,
-    required this.vendidoCentavos,
-    required this.diasRestantes,
-  });
+  const ProgresoMeta({required this.metaCentavos, required this.vendidoCentavos, required this.diasRestantes});
 
   final int metaCentavos;
   final int vendidoCentavos;
@@ -86,8 +90,7 @@ class ProgresoMeta {
   int get faltanCentavos => definida ? (metaCentavos - vendidoCentavos).clamp(0, metaCentavos) : 0;
 
   /// Cuánto hay que vender por día para llegar.
-  int get porDiaCentavos =>
-      faltanCentavos == 0 ? 0 : (faltanCentavos / diasRestantes.clamp(1, 31)).ceil();
+  int get porDiaCentavos => faltanCentavos == 0 ? 0 : (faltanCentavos / diasRestantes.clamp(1, 31)).ceil();
 
   static ProgresoMeta calcular(Iterable<Presupuesto> lista, int metaCentavos, DateTime ahora) {
     final finMes = DateTime(ahora.year, ahora.month + 1, 0);
@@ -111,8 +114,7 @@ class Nivel {
   final int? hasta;
   final int xp;
 
-  double get fraccion =>
-      hasta == null ? 1 : ((xp - desde) / (hasta! - desde)).clamp(0.0, 1.0);
+  double get fraccion => hasta == null ? 1 : ((xp - desde) / (hasta! - desde)).clamp(0.0, 1.0);
   int get faltan => hasta == null ? 0 : hasta! - xp;
 
   static const _niveles = [
@@ -172,11 +174,11 @@ class Logro {
   static const ventaGrandeCentavos = 1000000;
 
   Rareza get rareza => switch (id) {
-        'primera' || 'reto' || 'venta' || 'racha3' => Rareza.comun,
-        'diez' || 'clientes' || 'fieles' || 'ticket' => Rareza.raro,
-        'racha7' || 'cierres' || 'meta' || 'mes20' || 'cincuenta' => Rareza.epico,
-        _ => Rareza.legendario,
-      };
+    'primera' || 'reto' || 'venta' || 'racha3' => Rareza.comun,
+    'diez' || 'clientes' || 'fieles' || 'ticket' => Rareza.raro,
+    'racha7' || 'cierres' || 'meta' || 'mes20' || 'cincuenta' => Rareza.epico,
+    _ => Rareza.legendario,
+  };
 
   static List<Logro> calcular(Iterable<Presupuesto> lista, ProgresoMeta meta, DateTime ahora) {
     final hechas = lista.where((p) => p.estado != EstadoPresupuesto.borrador).length;
@@ -184,7 +186,7 @@ class Logro {
     final racha = Metas.racha(lista, ahora);
     final clientes = {
       for (final p in lista)
-        if (p.clienteId.isNotEmpty) p.clienteId
+        if (p.clienteId.isNotEmpty) p.clienteId,
     }.length;
     final hoy = Metas.cotizacionesHoy(lista, ahora);
     final porCliente = <String, int>{};
@@ -205,8 +207,7 @@ class Logro {
       Logro('clientes', 'Clientela', 'Cotiza a 10 clientes distintos', clientes, 10),
       Logro('racha7', 'Semana perfecta', 'Cotiza 7 días seguidos', racha, 7),
       Logro('cierres', 'Cierre de oro', 'Logra 10 cotizaciones aprobadas', aprobadas, 10),
-      Logro('meta', 'Meta cumplida', 'Alcanza tu meta de ventas del mes',
-          meta.cumplida ? 1 : 0, 1),
+      Logro('meta', 'Meta cumplida', 'Alcanza tu meta de ventas del mes', meta.cumplida ? 1 : 0, 1),
       Logro('cincuenta', 'Maestro cotizador', 'Llega a 50 cotizaciones', hechas, 50),
       Logro('fieles', 'Cliente fiel', 'Cotiza 3 veces a un mismo cliente', fiel, 3),
       Logro('ticket', 'Venta grande', 'Que te aprueben una cotización de \$10,000 o más', ventaGrande ? 1 : 0, 1),
@@ -227,15 +228,14 @@ class NivelCliente {
   final int? hasta;
   final int ganados;
 
-  double get fraccion =>
-      hasta == null ? 1 : ((ganados - desde) / (hasta! - desde)).clamp(0.0, 1.0);
+  double get fraccion => hasta == null ? 1 : ((ganados - desde) / (hasta! - desde)).clamp(0.0, 1.0);
   int get faltan => hasta == null ? 0 : hasta! - ganados;
   String? get siguiente => switch (nombre) {
-        'Bronce' => 'Plata',
-        'Plata' => 'Oro',
-        'Oro' => 'Diamante',
-        _ => null,
-      };
+    'Bronce' => 'Plata',
+    'Plata' => 'Oro',
+    'Oro' => 'Diamante',
+    _ => null,
+  };
 
   static const _niveles = [(0, 'Bronce'), (300, 'Plata'), (1000, 'Oro'), (3000, 'Diamante')];
 

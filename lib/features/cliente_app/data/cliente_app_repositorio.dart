@@ -25,8 +25,7 @@ class ClienteAppRepositorio {
         .presupuestos(_sesion.negocioId!)
         .where('clienteId', isEqualTo: _sesion.clienteId)
         .snapshots()
-        .map((s) => ordenarParaCliente(
-            [for (final d in s.docs) Presupuesto.desdeMapa(d.id, d.data())]));
+        .map((s) => ordenarParaCliente([for (final d in s.docs) Presupuesto.desdeMapa(d.id, d.data())]));
   }
 
   /// Sus movimientos de puntos, más recientes primero.
@@ -36,18 +35,19 @@ class ClienteAppRepositorio {
         .puntos(_sesion.negocioId!)
         .where('clienteId', isEqualTo: _sesion.clienteId)
         .snapshots()
-        .map((s) => [
-              for (final d in s.docs) MovimientoPuntos.desdeMapa(d.id, d.data())
-            ]..sort((a, b) => b.fecha.compareTo(a.fecha)));
+        .map(
+          (s) =>
+              [for (final d in s.docs) MovimientoPuntos.desdeMapa(d.id, d.data())]
+                ..sort((a, b) => b.fecha.compareTo(a.fecha)),
+        );
   }
 
   /// Quita borradores y ordena: primero las que esperan respuesta del
   /// cliente, luego el resto por fecha (más reciente primero).
-  static List<Presupuesto> ordenarParaCliente(List<Presupuesto> lista,
-      [DateTime? ahora]) {
+  static List<Presupuesto> ordenarParaCliente(List<Presupuesto> lista, [DateTime? ahora]) {
     final visibles = [
       for (final p in lista)
-        if (p.estado != EstadoPresupuesto.borrador) p
+        if (p.estado != EstadoPresupuesto.borrador) p,
     ];
     int peso(Presupuesto p) => esperaRespuesta(p, ahora) ? 0 : 1;
     visibles.sort((a, b) {
@@ -74,16 +74,19 @@ class ClienteAppRepositorio {
 
   /// Trabajos en marcha o terminados: cotizaciones aprobadas.
   static List<Presupuesto> trabajos(List<Presupuesto> lista) => [
-        for (final p in lista)
-          if (p.estado == EstadoPresupuesto.aceptado) p
-      ];
+    for (final p in lista)
+      if (p.estado == EstadoPresupuesto.aceptado) p,
+  ];
 }
 
-final clienteAppRepositorioProvider = Provider<ClienteAppRepositorio>((ref) =>
-    ClienteAppRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final clienteAppRepositorioProvider = Provider<ClienteAppRepositorio>(
+  (ref) => ClienteAppRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
 final misCotizacionesProvider = StreamProvider<List<Presupuesto>>(
-    (ref) => ref.watch(clienteAppRepositorioProvider).misCotizaciones());
+  (ref) => ref.watch(clienteAppRepositorioProvider).misCotizaciones(),
+);
 
 final misPuntosProvider = StreamProvider<List<MovimientoPuntos>>(
-    (ref) => ref.watch(clienteAppRepositorioProvider).misPuntos());
+  (ref) => ref.watch(clienteAppRepositorioProvider).misPuntos(),
+);

@@ -39,20 +39,20 @@ class DatosCobro {
   }
 
   Map<String, Object> aMapa() => {
-        'ligaPago': ligaPago.trim(),
-        'banco': banco.trim(),
-        'titular': titular.trim(),
-        'clabe': clabe.replaceAll(RegExp(r'\D'), ''),
-        'porcentajeAnticipo': porcentajeAnticipo,
-      };
+    'ligaPago': ligaPago.trim(),
+    'banco': banco.trim(),
+    'titular': titular.trim(),
+    'clabe': clabe.replaceAll(RegExp(r'\D'), ''),
+    'porcentajeAnticipo': porcentajeAnticipo,
+  };
 
   factory DatosCobro.desdeMapa(Map<String, Object?> m) => DatosCobro(
-        ligaPago: (m['ligaPago'] as String?) ?? '',
-        banco: (m['banco'] as String?) ?? '',
-        titular: (m['titular'] as String?) ?? '',
-        clabe: (m['clabe'] as String?) ?? '',
-        porcentajeAnticipo: (m['porcentajeAnticipo'] as int?) ?? 50,
-      );
+    ligaPago: (m['ligaPago'] as String?) ?? '',
+    banco: (m['banco'] as String?) ?? '',
+    titular: (m['titular'] as String?) ?? '',
+    clabe: (m['clabe'] as String?) ?? '',
+    porcentajeAnticipo: (m['porcentajeAnticipo'] as int?) ?? 50,
+  );
 
   /// Mensaje de WhatsApp para pedir el anticipo de una cotización.
   String mensajeAnticipo({
@@ -65,9 +65,11 @@ class DatosCobro {
     final anticipo = anticipoCentavos(totalCentavos);
     final b = StringBuffer()
       ..writeln(nombre.isEmpty ? 'Hola,' : 'Hola $nombre,')
-      ..writeln('para iniciar tu trabajo ($folio) el anticipo es de '
-          '${Dinero.formatear(anticipo)} ($porcentajeAnticipo % de '
-          '${Dinero.formatear(totalCentavos)}).');
+      ..writeln(
+        'para iniciar tu trabajo ($folio) el anticipo es de '
+        '${Dinero.formatear(anticipo)} ($porcentajeAnticipo % de '
+        '${Dinero.formatear(totalCentavos)}).',
+      );
     if (ligaPago.isNotEmpty) {
       b
         ..writeln()

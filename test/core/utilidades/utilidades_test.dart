@@ -22,8 +22,7 @@ void main() {
 
   group('Importe con letra', () {
     test('ejemplos', () {
-      expect(ImporteLetra.desdeCentavos(144803),
-          'MIL CUATROCIENTOS CUARENTA Y OCHO PESOS 03/100 M.N.');
+      expect(ImporteLetra.desdeCentavos(144803), 'MIL CUATROCIENTOS CUARENTA Y OCHO PESOS 03/100 M.N.');
       expect(ImporteLetra.numeroALetras(21), 'VEINTIÚN');
       expect(ImporteLetra.numeroALetras(100), 'CIEN');
       expect(ImporteLetra.desdeCentavos(100), 'UN PESO 00/100 M.N.');

@@ -7,7 +7,10 @@ void main() {
     expect(EstadoPresupuesto.pendiente.puedeCambiarA(EstadoPresupuesto.borrador), isTrue);
     expect(EstadoPresupuesto.aceptado.puedeCambiarA(EstadoPresupuesto.borrador), isFalse);
     expect(
-      [for (final e in EstadoPresupuesto.values) if (e.editable) e],
+      [
+        for (final e in EstadoPresupuesto.values)
+          if (e.editable) e,
+      ],
       [EstadoPresupuesto.borrador, EstadoPresupuesto.pendiente, EstadoPresupuesto.enviado],
     );
   });

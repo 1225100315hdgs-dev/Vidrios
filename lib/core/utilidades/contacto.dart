@@ -6,15 +6,13 @@ import 'package:url_launcher/url_launcher.dart';
 class Contacto {
   Contacto._();
 
-  static Future<bool> llamar(String telefono) =>
-      _abrir(Uri(scheme: 'tel', path: telefono));
+  static Future<bool> llamar(String telefono) => _abrir(Uri(scheme: 'tel', path: telefono));
 
   /// Teléfono mexicano de 10 dígitos -> +52.
   static Future<bool> whatsApp(String telefono, {String mensaje = ''}) {
     final digitos = telefono.replaceAll(RegExp(r'\D'), '');
     final internacional = digitos.length == 10 ? '52$digitos' : digitos;
-    return _abrir(Uri.https('wa.me', '/$internacional',
-        mensaje.isEmpty ? null : {'text': mensaje}));
+    return _abrir(Uri.https('wa.me', '/$internacional', mensaje.isEmpty ? null : {'text': mensaje}));
   }
 
   /// Abre una página https (p. ej. la liga de pago) en el navegador.

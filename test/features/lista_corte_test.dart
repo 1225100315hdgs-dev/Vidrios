@@ -4,18 +4,23 @@ import 'package:vidrio_presupuestos/features/presupuestos/domain/lista_corte.dar
 import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dart';
 
 void main() {
-  ElementoPresupuesto pieza(String nombre, String vidrio, double ancho, double alto,
-          int cantidad, {bool pulir = false}) =>
-      ElementoPresupuesto(
-        id: nombre,
-        nombre: nombre,
-        materialNombre: vidrio,
-        altoCm: alto,
-        anchoCm: ancho,
-        cantidad: cantidad,
-        precioM2Centavos: 60000,
-        pulirCantos: pulir,
-      );
+  ElementoPresupuesto pieza(
+    String nombre,
+    String vidrio,
+    double ancho,
+    double alto,
+    int cantidad, {
+    bool pulir = false,
+  }) => ElementoPresupuesto(
+    id: nombre,
+    nombre: nombre,
+    materialNombre: vidrio,
+    altoCm: alto,
+    anchoCm: ancho,
+    cantidad: cantidad,
+    precioM2Centavos: 60000,
+    pulirCantos: pulir,
+  );
 
   test('agrupa por vidrio, ancho × alto, sin precios', () {
     final p = Presupuesto(

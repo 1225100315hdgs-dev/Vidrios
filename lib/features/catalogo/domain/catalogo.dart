@@ -12,21 +12,13 @@ enum UnidadMedida {
   final String valor;
   final String etiqueta;
 
-  static UnidadMedida desde(String? v) => UnidadMedida.values
-      .firstWhere((u) => u.valor == v, orElse: () => UnidadMedida.pieza);
+  static UnidadMedida desde(String? v) =>
+      UnidadMedida.values.firstWhere((u) => u.valor == v, orElse: () => UnidadMedida.pieza);
 }
 
 class CategoriasMaterial {
   CategoriasMaterial._();
-  static const todas = [
-    'Vidrio',
-    'Espejo',
-    'Aluminio',
-    'Herrajes',
-    'Silicón',
-    'Accesorios',
-    'Otros',
-  ];
+  static const todas = ['Vidrio', 'Espejo', 'Aluminio', 'Herrajes', 'Silicón', 'Accesorios', 'Otros'];
   static bool esVidrio(String c) => c == 'Vidrio' || c == 'Espejo';
 }
 
@@ -89,60 +81,56 @@ class MaterialCatalogo {
 
   String get etiqueta {
     if (grosorMm <= 0) return nombre;
-    final g = grosorMm == grosorMm.roundToDouble()
-        ? grosorMm.toInt().toString()
-        : grosorMm.toString();
+    final g = grosorMm == grosorMm.roundToDouble() ? grosorMm.toInt().toString() : grosorMm.toString();
     return '$nombre $g mm';
   }
 
-  factory MaterialCatalogo.desdeMapa(String id, Map<String, dynamic> m) =>
-      MaterialCatalogo(
-        id: id,
-        nombre: Leer.texto(m['nombre']),
-        categoria: Leer.texto(m['categoria'], 'Otros'),
-        tipoVidrio: Leer.texto(m['tipoVidrio']),
-        grosorMm: Leer.decimal(m['grosorMm']),
-        precioCentavos: Leer.entero(m['precioCentavos']),
-        unidad: UnidadMedida.desde(m['unidad'] as String?),
-        descripcion: Leer.texto(m['descripcion']),
-        activo: Leer.booleano(m['activo'], true),
-        hojaAltoCm: (m['hojaAltoCm'] as num?)?.toDouble(),
-        hojaAnchoCm: (m['hojaAnchoCm'] as num?)?.toDouble(),
-        largoTramoCm: (m['largoTramoCm'] as num?)?.toDouble(),
-        actualizadoEn: Fechas.leerOAhora(m['actualizadoEn']),
-      );
+  factory MaterialCatalogo.desdeMapa(String id, Map<String, dynamic> m) => MaterialCatalogo(
+    id: id,
+    nombre: Leer.texto(m['nombre']),
+    categoria: Leer.texto(m['categoria'], 'Otros'),
+    tipoVidrio: Leer.texto(m['tipoVidrio']),
+    grosorMm: Leer.decimal(m['grosorMm']),
+    precioCentavos: Leer.entero(m['precioCentavos']),
+    unidad: UnidadMedida.desde(m['unidad'] as String?),
+    descripcion: Leer.texto(m['descripcion']),
+    activo: Leer.booleano(m['activo'], true),
+    hojaAltoCm: (m['hojaAltoCm'] as num?)?.toDouble(),
+    hojaAnchoCm: (m['hojaAnchoCm'] as num?)?.toDouble(),
+    largoTramoCm: (m['largoTramoCm'] as num?)?.toDouble(),
+    actualizadoEn: Fechas.leerOAhora(m['actualizadoEn']),
+  );
 
   Map<String, dynamic> aMapa() => {
-        'nombre': nombre.trim(),
-        'categoria': categoria,
-        'tipoVidrio': tipoVidrio.trim(),
-        'grosorMm': grosorMm,
-        'precioCentavos': precioCentavos,
-        'unidad': unidad.valor,
-        'descripcion': descripcion.trim(),
-        'activo': activo,
-        'hojaAltoCm': hojaAltoCm,
-        'hojaAnchoCm': hojaAnchoCm,
-        'largoTramoCm': largoTramoCm,
-        'actualizadoEn': Fechas.aTimestamp(actualizadoEn),
-      };
+    'nombre': nombre.trim(),
+    'categoria': categoria,
+    'tipoVidrio': tipoVidrio.trim(),
+    'grosorMm': grosorMm,
+    'precioCentavos': precioCentavos,
+    'unidad': unidad.valor,
+    'descripcion': descripcion.trim(),
+    'activo': activo,
+    'hojaAltoCm': hojaAltoCm,
+    'hojaAnchoCm': hojaAnchoCm,
+    'largoTramoCm': largoTramoCm,
+    'actualizadoEn': Fechas.aTimestamp(actualizadoEn),
+  };
 
-  MaterialCatalogo copyWith({int? precioCentavos, bool? activo}) =>
-      MaterialCatalogo(
-        id: id,
-        nombre: nombre,
-        categoria: categoria,
-        tipoVidrio: tipoVidrio,
-        grosorMm: grosorMm,
-        precioCentavos: precioCentavos ?? this.precioCentavos,
-        unidad: unidad,
-        descripcion: descripcion,
-        activo: activo ?? this.activo,
-        hojaAltoCm: hojaAltoCm,
-        hojaAnchoCm: hojaAnchoCm,
-        largoTramoCm: largoTramoCm,
-        actualizadoEn: DateTime.now(),
-      );
+  MaterialCatalogo copyWith({int? precioCentavos, bool? activo}) => MaterialCatalogo(
+    id: id,
+    nombre: nombre,
+    categoria: categoria,
+    tipoVidrio: tipoVidrio,
+    grosorMm: grosorMm,
+    precioCentavos: precioCentavos ?? this.precioCentavos,
+    unidad: unidad,
+    descripcion: descripcion,
+    activo: activo ?? this.activo,
+    hojaAltoCm: hojaAltoCm,
+    hojaAnchoCm: hojaAnchoCm,
+    largoTramoCm: largoTramoCm,
+    actualizadoEn: DateTime.now(),
+  );
 }
 
 class Accesorio {
@@ -165,21 +153,21 @@ class Accesorio {
   final DateTime actualizadoEn;
 
   factory Accesorio.desdeMapa(String id, Map<String, dynamic> m) => Accesorio(
-        id: id,
-        nombre: Leer.texto(m['nombre']),
-        categoria: Leer.texto(m['categoria'], 'Otros'),
-        precioCentavos: Leer.entero(m['precioCentavos']),
-        unidad: UnidadMedida.desde(m['unidad'] as String?),
-        activo: Leer.booleano(m['activo'], true),
-        actualizadoEn: Fechas.leerOAhora(m['actualizadoEn']),
-      );
+    id: id,
+    nombre: Leer.texto(m['nombre']),
+    categoria: Leer.texto(m['categoria'], 'Otros'),
+    precioCentavos: Leer.entero(m['precioCentavos']),
+    unidad: UnidadMedida.desde(m['unidad'] as String?),
+    activo: Leer.booleano(m['activo'], true),
+    actualizadoEn: Fechas.leerOAhora(m['actualizadoEn']),
+  );
 
   Map<String, dynamic> aMapa() => {
-        'nombre': nombre.trim(),
-        'categoria': categoria,
-        'precioCentavos': precioCentavos,
-        'unidad': unidad.valor,
-        'activo': activo,
-        'actualizadoEn': Fechas.aTimestamp(actualizadoEn),
-      };
+    'nombre': nombre.trim(),
+    'categoria': categoria,
+    'precioCentavos': precioCentavos,
+    'unidad': unidad.valor,
+    'activo': activo,
+    'actualizadoEn': Fechas.aTimestamp(actualizadoEn),
+  };
 }

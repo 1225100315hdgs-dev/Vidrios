@@ -4,10 +4,7 @@ import 'rutas.dart';
 /// Decide a dónde mandar al usuario según su sesión y la ruta pedida.
 /// Devuelve null si puede quedarse donde está. Función pura, probada en
 /// test/core/redireccion_test.dart.
-String? calcularRedireccion({
-  required Sesion sesion,
-  required String ubicacion,
-}) {
+String? calcularRedireccion({required Sesion sesion, required String ubicacion}) {
   // Los documentos legales siempre se pueden leer (se enlazan en el registro).
   if (Rutas.esLegal(ubicacion) && sesion.estado != EstadoSesion.cargando) {
     return null;
@@ -30,7 +27,8 @@ String? calcularRedireccion({
       if (sesion.rol == Rol.cliente) {
         return Rutas.esDeCliente(ubicacion) ? null : Rutas.clienteInicio;
       }
-      final enAcceso = ubicacion == Rutas.splash ||
+      final enAcceso =
+          ubicacion == Rutas.splash ||
           ubicacion == Rutas.estadoCuenta ||
           Rutas.esPublica(ubicacion) ||
           Rutas.esDeCliente(ubicacion);

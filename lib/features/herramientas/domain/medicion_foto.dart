@@ -11,14 +11,22 @@ class Referencia {
   /// Qué lado marcar en la foto.
   final String indicacion;
 
-  static const tarjeta = Referencia('Tarjeta bancaria o INE', 8.56,
-      'Marca las dos esquinas del lado LARGO de la tarjeta.');
-  static const hojaCartaLarga = Referencia('Hoja carta (lado largo)', 27.94,
-      'Marca las dos esquinas del lado largo de la hoja.');
-  static const hojaCartaCorta = Referencia('Hoja carta (lado corto)', 21.59,
-      'Marca las dos esquinas del lado corto de la hoja.');
-  static const flexometro = Referencia('Flexómetro abierto a 50 cm', 50,
-      'Marca el 0 y el 50 del flexómetro.');
+  static const tarjeta = Referencia(
+    'Tarjeta bancaria o INE',
+    8.56,
+    'Marca las dos esquinas del lado LARGO de la tarjeta.',
+  );
+  static const hojaCartaLarga = Referencia(
+    'Hoja carta (lado largo)',
+    27.94,
+    'Marca las dos esquinas del lado largo de la hoja.',
+  );
+  static const hojaCartaCorta = Referencia(
+    'Hoja carta (lado corto)',
+    21.59,
+    'Marca las dos esquinas del lado corto de la hoja.',
+  );
+  static const flexometro = Referencia('Flexómetro abierto a 50 cm', 50, 'Marca el 0 y el 50 del flexómetro.');
 
   static const comunes = [tarjeta, hojaCartaLarga, hojaCartaCorta, flexometro];
 
@@ -84,11 +92,7 @@ class MedicionFoto {
     // Error relativo: el de la referencia (dos toques) más el de la medida.
     double rel(double px) => 2 * errorToquePx / refPx + 2 * errorToquePx / px;
     final margen = max(rel(anchoPx), rel(altoPx)) * 100;
-    return Medicion(
-      anchoCm: anchoPx * e,
-      altoCm: altoPx * e,
-      margenPct: margen,
-    );
+    return Medicion(anchoCm: anchoPx * e, altoCm: altoPx * e, margenPct: margen);
   }
 
   /// "120x90,60.5x45x2" → medidas en cm (ancho, alto, piezas) para abrir la
@@ -97,8 +101,7 @@ class MedicionFoto {
     if (texto == null || texto.trim().isEmpty) return const [];
     final salida = <(double, double, int)>[];
     for (final parte in texto.split(',')) {
-      final m = RegExp(r'^\s*(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)(?:\s*x\s*(\d{1,3}))?\s*$')
-          .firstMatch(parte);
+      final m = RegExp(r'^\s*(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)(?:\s*x\s*(\d{1,3}))?\s*$').firstMatch(parte);
       if (m == null) continue;
       final a = double.parse(m.group(1)!);
       final b = double.parse(m.group(2)!);

@@ -26,12 +26,7 @@ class ParametroPlantilla {
 /// Accesorio que la plantilla necesita, por categoría del catálogo.
 /// La cantidad se calcula con los valores escritos.
 class RolAccesorio {
-  const RolAccesorio({
-    required this.clave,
-    required this.etiqueta,
-    required this.categoria,
-    required this.cantidad,
-  });
+  const RolAccesorio({required this.clave, required this.etiqueta, required this.categoria, required this.cantidad});
 
   final String clave;
   final String etiqueta;
@@ -89,8 +84,7 @@ class PlantillaTrabajo {
   final List<PiezaPlantilla> Function(Map<String, double> v) piezas;
   final List<RolAccesorio> accesorios;
 
-  Map<String, double> get valoresIniciales =>
-      {for (final p in parametros) p.clave: p.defecto};
+  Map<String, double> get valoresIniciales => {for (final p in parametros) p.clave: p.defecto};
 
   /// Revisa que cada valor exista y esté en su rango.
   List<String> validar(Map<String, double> v) {
@@ -100,8 +94,7 @@ class PlantillaTrabajo {
       if (x == null) {
         err.add('Falta ${p.etiqueta.toLowerCase()}');
       } else if (x < p.minimo || x > p.maximo) {
-        err.add('${p.etiqueta}: entre ${_n(p.minimo)} y ${_n(p.maximo)} ${p.sufijo}'
-            .trim());
+        err.add('${p.etiqueta}: entre ${_n(p.minimo)} y ${_n(p.maximo)} ${p.sufijo}'.trim());
       } else if (p.entero && x != x.roundToDouble()) {
         err.add('${p.etiqueta} debe ser un número entero');
       }
@@ -116,18 +109,15 @@ class PlantillaTrabajo {
     final r = piezas(v);
     for (final p in r) {
       if (p.altoCm <= 0 || p.anchoCm <= 0) {
-        throw const ErrorPlantilla(
-            ['Con estas medidas alguna pieza queda en cero. Revisa los datos.']);
+        throw const ErrorPlantilla(['Con estas medidas alguna pieza queda en cero. Revisa los datos.']);
       }
     }
     return r;
   }
 
-  Map<String, int> cantidadesAccesorios(Map<String, double> v) =>
-      {for (final a in accesorios) a.clave: a.cantidad(v)};
+  Map<String, int> cantidadesAccesorios(Map<String, double> v) => {for (final a in accesorios) a.clave: a.cantidad(v)};
 
-  static String _n(double x) =>
-      x == x.roundToDouble() ? x.toInt().toString() : x.toString();
+  static String _n(double x) => x == x.roundToDouble() ? x.toInt().toString() : x.toString();
 }
 
 /// Redondea al milímetro. La pequeña tolerancia evita que 73.45 (que en la
@@ -140,10 +130,8 @@ int _i(Map<String, double> v, String k) => (v[k] ?? 0).round();
 class Plantillas {
   Plantillas._();
 
-  static const _ancho = ParametroPlantilla(
-      clave: 'ancho', etiqueta: 'Ancho del hueco', defecto: 150, maximo: 600);
-  static const _alto = ParametroPlantilla(
-      clave: 'alto', etiqueta: 'Alto del hueco', defecto: 120, maximo: 400);
+  static const _ancho = ParametroPlantilla(clave: 'ancho', etiqueta: 'Ancho del hueco', defecto: 150, maximo: 600);
+  static const _alto = ParametroPlantilla(clave: 'alto', etiqueta: 'Alto del hueco', defecto: 120, maximo: 400);
 
   static final ventanaCorrediza = PlantillaTrabajo(
     id: 'ventana_corrediza',
@@ -154,26 +142,23 @@ class Plantillas {
       _ancho,
       _alto,
       ParametroPlantilla(
-          clave: 'hojas',
-          etiqueta: 'Número de hojas',
-          defecto: 2,
-          sufijo: '',
-          minimo: 2,
-          maximo: 4,
-          entero: true),
+        clave: 'hojas',
+        etiqueta: 'Número de hojas',
+        defecto: 2,
+        sufijo: '',
+        minimo: 2,
+        maximo: 4,
+        entero: true,
+      ),
+      ParametroPlantilla(clave: 'traslape', etiqueta: 'Traslape entre hojas', defecto: 5, minimo: 0, maximo: 15),
       ParametroPlantilla(
-          clave: 'traslape',
-          etiqueta: 'Traslape entre hojas',
-          defecto: 5,
-          minimo: 0,
-          maximo: 15),
-      ParametroPlantilla(
-          clave: 'descuento',
-          etiqueta: 'Descuento por marco',
-          defecto: 4,
-          minimo: 0,
-          maximo: 20,
-          ayuda: 'Se resta al alto y al ancho de cada vidrio'),
+        clave: 'descuento',
+        etiqueta: 'Descuento por marco',
+        defecto: 4,
+        minimo: 0,
+        maximo: 20,
+        ayuda: 'Se resta al alto y al ancho de cada vidrio',
+      ),
     ],
     piezas: (v) {
       final n = _i(v, 'hojas');
@@ -189,15 +174,17 @@ class Plantillas {
     },
     accesorios: [
       RolAccesorio(
-          clave: 'rodamientos',
-          etiqueta: 'Rodamientos (2 por hoja)',
-          categoria: 'Rodamientos',
-          cantidad: (v) => 2 * _i(v, 'hojas')),
+        clave: 'rodamientos',
+        etiqueta: 'Rodamientos (2 por hoja)',
+        categoria: 'Rodamientos',
+        cantidad: (v) => 2 * _i(v, 'hojas'),
+      ),
       RolAccesorio(
-          clave: 'jaladeras',
-          etiqueta: 'Jaladeras (1 por hoja)',
-          categoria: 'Jaladeras',
-          cantidad: (v) => _i(v, 'hojas')),
+        clave: 'jaladeras',
+        etiqueta: 'Jaladeras (1 por hoja)',
+        categoria: 'Jaladeras',
+        cantidad: (v) => _i(v, 'hojas'),
+      ),
     ],
   );
 
@@ -209,12 +196,7 @@ class Plantillas {
     parametros: const [
       _ancho,
       _alto,
-      ParametroPlantilla(
-          clave: 'descuento',
-          etiqueta: 'Descuento por marco',
-          defecto: 2,
-          minimo: 0,
-          maximo: 20),
+      ParametroPlantilla(clave: 'descuento', etiqueta: 'Descuento por marco', defecto: 2, minimo: 0, maximo: 20),
     ],
     piezas: (v) => [
       PiezaPlantilla(
@@ -231,49 +213,29 @@ class Plantillas {
     descripcion: 'Un fijo y una corrediza de vidrio templado.',
     tipo: TipoTrabajo.canceles,
     parametros: const [
-      ParametroPlantilla(
-          clave: 'ancho', etiqueta: 'Ancho de la regadera', defecto: 120, maximo: 250),
-      ParametroPlantilla(
-          clave: 'alto', etiqueta: 'Alto del cancel', defecto: 190, maximo: 250),
-      ParametroPlantilla(
-          clave: 'traslape', etiqueta: 'Traslape', defecto: 5, minimo: 0, maximo: 15),
-      ParametroPlantilla(
-          clave: 'descuento',
-          etiqueta: 'Descuento por perfiles',
-          defecto: 3,
-          minimo: 0,
-          maximo: 15),
+      ParametroPlantilla(clave: 'ancho', etiqueta: 'Ancho de la regadera', defecto: 120, maximo: 250),
+      ParametroPlantilla(clave: 'alto', etiqueta: 'Alto del cancel', defecto: 190, maximo: 250),
+      ParametroPlantilla(clave: 'traslape', etiqueta: 'Traslape', defecto: 5, minimo: 0, maximo: 15),
+      ParametroPlantilla(clave: 'descuento', etiqueta: 'Descuento por perfiles', defecto: 3, minimo: 0, maximo: 15),
     ],
     piezas: (v) {
       final ancho = (v['ancho']! + v['traslape']!) / 2 - v['descuento']!;
       final alto = _r1(v['alto']! - v['descuento']!);
       return [
+        PiezaPlantilla(nombre: 'Hoja fija', altoCm: alto, anchoCm: _r1(ancho), pulirCantos: true),
         PiezaPlantilla(
-            nombre: 'Hoja fija', altoCm: alto, anchoCm: _r1(ancho), pulirCantos: true),
-        PiezaPlantilla(
-            nombre: 'Hoja corrediza',
-            altoCm: alto,
-            anchoCm: _r1(ancho),
-            pulirCantos: true,
-            perforaciones: 2),
+          nombre: 'Hoja corrediza',
+          altoCm: alto,
+          anchoCm: _r1(ancho),
+          pulirCantos: true,
+          perforaciones: 2,
+        ),
       ];
     },
     accesorios: [
-      RolAccesorio(
-          clave: 'riel',
-          etiqueta: 'Riel corredizo',
-          categoria: 'Rieles',
-          cantidad: (_) => 1),
-      RolAccesorio(
-          clave: 'rodamientos',
-          etiqueta: 'Rodamientos',
-          categoria: 'Rodamientos',
-          cantidad: (_) => 2),
-      RolAccesorio(
-          clave: 'jaladera',
-          etiqueta: 'Jaladera',
-          categoria: 'Jaladeras',
-          cantidad: (_) => 1),
+      RolAccesorio(clave: 'riel', etiqueta: 'Riel corredizo', categoria: 'Rieles', cantidad: (_) => 1),
+      RolAccesorio(clave: 'rodamientos', etiqueta: 'Rodamientos', categoria: 'Rodamientos', cantidad: (_) => 2),
+      RolAccesorio(clave: 'jaladera', etiqueta: 'Jaladera', categoria: 'Jaladeras', cantidad: (_) => 1),
     ],
   );
 
@@ -283,22 +245,10 @@ class Plantillas {
     descripcion: 'Puerta templada con bisagras, jaladera y chapa.',
     tipo: TipoTrabajo.puertas,
     parametros: const [
-      ParametroPlantilla(
-          clave: 'ancho', etiqueta: 'Ancho del claro', defecto: 90, maximo: 150),
-      ParametroPlantilla(
-          clave: 'alto', etiqueta: 'Alto del claro', defecto: 210, maximo: 260),
-      ParametroPlantilla(
-          clave: 'holguraLado',
-          etiqueta: 'Holgura por lado',
-          defecto: 0.3,
-          minimo: 0,
-          maximo: 3),
-      ParametroPlantilla(
-          clave: 'holguraPiso',
-          etiqueta: 'Holgura al piso',
-          defecto: 1,
-          minimo: 0,
-          maximo: 5),
+      ParametroPlantilla(clave: 'ancho', etiqueta: 'Ancho del claro', defecto: 90, maximo: 150),
+      ParametroPlantilla(clave: 'alto', etiqueta: 'Alto del claro', defecto: 210, maximo: 260),
+      ParametroPlantilla(clave: 'holguraLado', etiqueta: 'Holgura por lado', defecto: 0.3, minimo: 0, maximo: 3),
+      ParametroPlantilla(clave: 'holguraPiso', etiqueta: 'Holgura al piso', defecto: 1, minimo: 0, maximo: 5),
     ],
     piezas: (v) => [
       PiezaPlantilla(
@@ -311,17 +261,13 @@ class Plantillas {
     ],
     accesorios: [
       RolAccesorio(
-          clave: 'bisagras',
-          etiqueta: 'Bisagras',
-          categoria: 'Bisagras',
-          cantidad: (v) => v['alto']! > 200 ? 3 : 2),
-      RolAccesorio(
-          clave: 'jaladera',
-          etiqueta: 'Jaladera',
-          categoria: 'Jaladeras',
-          cantidad: (_) => 1),
-      RolAccesorio(
-          clave: 'chapa', etiqueta: 'Chapa', categoria: 'Chapas', cantidad: (_) => 1),
+        clave: 'bisagras',
+        etiqueta: 'Bisagras',
+        categoria: 'Bisagras',
+        cantidad: (v) => v['alto']! > 200 ? 3 : 2,
+      ),
+      RolAccesorio(clave: 'jaladera', etiqueta: 'Jaladera', categoria: 'Jaladeras', cantidad: (_) => 1),
+      RolAccesorio(clave: 'chapa', etiqueta: 'Chapa', categoria: 'Chapas', cantidad: (_) => 1),
     ],
   );
 
@@ -333,13 +279,7 @@ class Plantillas {
     parametros: const [
       ParametroPlantilla(clave: 'ancho', etiqueta: 'Ancho', defecto: 60, maximo: 300),
       ParametroPlantilla(clave: 'alto', etiqueta: 'Alto', defecto: 90, maximo: 300),
-      ParametroPlantilla(
-          clave: 'cantidad',
-          etiqueta: 'Cantidad',
-          defecto: 1,
-          sufijo: 'pzas',
-          maximo: 50,
-          entero: true),
+      ParametroPlantilla(clave: 'cantidad', etiqueta: 'Cantidad', defecto: 1, sufijo: 'pzas', maximo: 50, entero: true),
     ],
     piezas: (v) => [
       PiezaPlantilla(
@@ -352,10 +292,11 @@ class Plantillas {
     ],
     accesorios: [
       RolAccesorio(
-          clave: 'tornillos',
-          etiqueta: 'Tornillos con taquete (4 por espejo)',
-          categoria: 'Tornillos',
-          cantidad: (v) => 4 * _i(v, 'cantidad')),
+        clave: 'tornillos',
+        etiqueta: 'Tornillos con taquete (4 por espejo)',
+        categoria: 'Tornillos',
+        cantidad: (v) => 4 * _i(v, 'cantidad'),
+      ),
     ],
   );
 
@@ -365,23 +306,17 @@ class Plantillas {
     descripcion: 'Muro de vidrio en módulos iguales.',
     tipo: TipoTrabajo.divisiones,
     parametros: const [
+      ParametroPlantilla(clave: 'ancho', etiqueta: 'Largo del muro', defecto: 400, maximo: 2000),
+      ParametroPlantilla(clave: 'alto', etiqueta: 'Alto del muro', defecto: 240, maximo: 400),
       ParametroPlantilla(
-          clave: 'ancho', etiqueta: 'Largo del muro', defecto: 400, maximo: 2000),
-      ParametroPlantilla(
-          clave: 'alto', etiqueta: 'Alto del muro', defecto: 240, maximo: 400),
-      ParametroPlantilla(
-          clave: 'modulos',
-          etiqueta: 'Número de módulos',
-          defecto: 4,
-          sufijo: '',
-          maximo: 20,
-          entero: true),
-      ParametroPlantilla(
-          clave: 'junta',
-          etiqueta: 'Junta entre módulos',
-          defecto: 0.5,
-          minimo: 0,
-          maximo: 5),
+        clave: 'modulos',
+        etiqueta: 'Número de módulos',
+        defecto: 4,
+        sufijo: '',
+        maximo: 20,
+        entero: true,
+      ),
+      ParametroPlantilla(clave: 'junta', etiqueta: 'Junta entre módulos', defecto: 0.5, minimo: 0, maximo: 5),
     ],
     piezas: (v) {
       final n = _i(v, 'modulos');
@@ -398,10 +333,11 @@ class Plantillas {
     },
     accesorios: [
       RolAccesorio(
-          clave: 'perfil',
-          etiqueta: 'Perfiles (2 por módulo)',
-          categoria: 'Perfiles de aluminio',
-          cantidad: (v) => 2 * _i(v, 'modulos')),
+        clave: 'perfil',
+        etiqueta: 'Perfiles (2 por módulo)',
+        categoria: 'Perfiles de aluminio',
+        cantidad: (v) => 2 * _i(v, 'modulos'),
+      ),
     ],
   );
 

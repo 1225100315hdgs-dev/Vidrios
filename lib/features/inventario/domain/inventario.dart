@@ -42,38 +42,37 @@ class ArticuloInventario {
   bool get porAgotarse => minimo > 0 && cantidad <= minimo;
   bool get agotado => cantidad <= 0;
 
-  static String numero(double v) =>
-      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  static String numero(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
   String get existencia => '${numero(cantidad)} $unidad';
 
   factory ArticuloInventario.desdeMapa(String id, Map<String, dynamic> m) => ArticuloInventario(
-        id: id,
-        nombre: Leer.texto(m['nombre']),
-        categoria: CategoriaInventario.desde(Leer.texto(m['categoria'])),
-        unidad: Leer.texto(m['unidad'], 'piezas'),
-        cantidad: Leer.decimal(m['cantidad']),
-        minimo: Leer.decimal(m['minimo']),
-        notas: Leer.texto(m['notas']),
-        actualizadoEn: Fechas.leer(m['actualizadoEn']),
-      );
+    id: id,
+    nombre: Leer.texto(m['nombre']),
+    categoria: CategoriaInventario.desde(Leer.texto(m['categoria'])),
+    unidad: Leer.texto(m['unidad'], 'piezas'),
+    cantidad: Leer.decimal(m['cantidad']),
+    minimo: Leer.decimal(m['minimo']),
+    notas: Leer.texto(m['notas']),
+    actualizadoEn: Fechas.leer(m['actualizadoEn']),
+  );
 
   Map<String, Object?> aMapa() => {
-        'nombre': nombre.trim(),
-        'categoria': categoria.valor,
-        'unidad': unidad.trim().isEmpty ? categoria.unidadSugerida : unidad.trim(),
-        'cantidad': cantidad,
-        'minimo': minimo,
-        'notas': notas.trim(),
-      };
+    'nombre': nombre.trim(),
+    'categoria': categoria.valor,
+    'unidad': unidad.trim().isEmpty ? categoria.unidadSugerida : unidad.trim(),
+    'cantidad': cantidad,
+    'minimo': minimo,
+    'notas': notas.trim(),
+  };
 
   /// Ordena: primero lo agotado y por agotarse, luego por nombre.
-  static List<ArticuloInventario> ordenar(Iterable<ArticuloInventario> lista) =>
-      [...lista]..sort((a, b) {
-          int nivel(ArticuloInventario x) => x.agotado ? 0 : (x.porAgotarse ? 1 : 2);
-          final c = nivel(a).compareTo(nivel(b));
-          return c != 0 ? c : a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
-        });
+  static List<ArticuloInventario> ordenar(Iterable<ArticuloInventario> lista) => [...lista]
+    ..sort((a, b) {
+      int nivel(ArticuloInventario x) => x.agotado ? 0 : (x.porAgotarse ? 1 : 2);
+      final c = nivel(a).compareTo(nivel(b));
+      return c != 0 ? c : a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+    });
 
   /// Texto de pedido al proveedor con lo que está por agotarse.
   static String pedidoProveedor(Iterable<ArticuloInventario> lista, {String negocio = ''}) {

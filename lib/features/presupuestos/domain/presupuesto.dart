@@ -16,8 +16,8 @@ enum TipoTrabajo {
   final String valor;
   final String etiqueta;
 
-  static TipoTrabajo desde(String? v) => TipoTrabajo.values
-      .firstWhere((t) => t.valor == v, orElse: () => TipoTrabajo.otros);
+  static TipoTrabajo desde(String? v) =>
+      TipoTrabajo.values.firstWhere((t) => t.valor == v, orElse: () => TipoTrabajo.otros);
 }
 
 enum EstadoPresupuesto {
@@ -35,18 +35,18 @@ enum EstadoPresupuesto {
   final String valor;
   final String etiqueta;
 
-  static EstadoPresupuesto desde(String? v) => EstadoPresupuesto.values
-      .firstWhere((e) => e.valor == v, orElse: () => EstadoPresupuesto.borrador);
+  static EstadoPresupuesto desde(String? v) =>
+      EstadoPresupuesto.values.firstWhere((e) => e.valor == v, orElse: () => EstadoPresupuesto.borrador);
 
   /// Transiciones permitidas (las mismas que valida firestore.rules).
   List<EstadoPresupuesto> get siguientes => switch (this) {
-        borrador => const [pendiente, cancelado],
-        pendiente => const [enviado, aceptado, rechazado, cancelado, borrador],
-        // Regresar a borrador permite corregirla y volver a mandarla.
-        enviado => const [aceptado, rechazado, cancelado, borrador],
-        aceptado => const [cancelado],
-        rechazado || cancelado || vencido => const [],
-      };
+    borrador => const [pendiente, cancelado],
+    pendiente => const [enviado, aceptado, rechazado, cancelado, borrador],
+    // Regresar a borrador permite corregirla y volver a mandarla.
+    enviado => const [aceptado, rechazado, cancelado, borrador],
+    aceptado => const [cancelado],
+    rechazado || cancelado || vencido => const [],
+  };
 
   bool puedeCambiarA(EstadoPresupuesto e) => siguientes.contains(e);
 
@@ -88,23 +88,21 @@ class AccesorioElemento {
   final int precioCentavos;
   final int cantidad;
 
-  AccesorioCalculo get calculo => AccesorioCalculo(
-      nombre: nombre, precioCentavos: precioCentavos, cantidad: cantidad);
+  AccesorioCalculo get calculo => AccesorioCalculo(nombre: nombre, precioCentavos: precioCentavos, cantidad: cantidad);
 
-  factory AccesorioElemento.desdeMapa(Map<String, dynamic> m) =>
-      AccesorioElemento(
-        accesorioId: Leer.textoONulo(m['accesorioId']),
-        nombre: Leer.texto(m['nombre']),
-        precioCentavos: Leer.entero(m['precioCentavos']),
-        cantidad: Leer.entero(m['cantidad'], 1),
-      );
+  factory AccesorioElemento.desdeMapa(Map<String, dynamic> m) => AccesorioElemento(
+    accesorioId: Leer.textoONulo(m['accesorioId']),
+    nombre: Leer.texto(m['nombre']),
+    precioCentavos: Leer.entero(m['precioCentavos']),
+    cantidad: Leer.entero(m['cantidad'], 1),
+  );
 
   Map<String, dynamic> aMapa() => {
-        'accesorioId': accesorioId,
-        'nombre': nombre,
-        'precioCentavos': precioCentavos,
-        'cantidad': cantidad,
-      };
+    'accesorioId': accesorioId,
+    'nombre': nombre,
+    'precioCentavos': precioCentavos,
+    'cantidad': cantidad,
+  };
 }
 
 /// Elemento del presupuesto: SOLO datos de entrada con precios copiados.
@@ -159,23 +157,21 @@ class ElementoPresupuesto {
   final bool precioEspecial;
 
   ElementoCalculo get calculo => ElementoCalculo(
-        altoCm: altoCm,
-        anchoCm: anchoCm,
-        cantidad: cantidad,
-        precioM2Centavos: precioM2Centavos,
-        accesorios: [for (final a in accesorios) a.calculo],
-        modoManoObra: modoManoObra,
-        tarifaManoObraCentavos: tarifaManoObraCentavos,
-        pulirCantos: pulirCantos,
-        precioPulidoMlCentavos: precioPulidoMlCentavos,
-        perforaciones: perforaciones,
-        precioPerforacionCentavos: precioPerforacionCentavos,
-      );
+    altoCm: altoCm,
+    anchoCm: anchoCm,
+    cantidad: cantidad,
+    precioM2Centavos: precioM2Centavos,
+    accesorios: [for (final a in accesorios) a.calculo],
+    modoManoObra: modoManoObra,
+    tarifaManoObraCentavos: tarifaManoObraCentavos,
+    pulirCantos: pulirCantos,
+    precioPulidoMlCentavos: precioPulidoMlCentavos,
+    perforaciones: perforaciones,
+    precioPerforacionCentavos: precioPerforacionCentavos,
+  );
 
   String get descripcionMaterial {
-    final g = grosorMm <= 0
-        ? ''
-        : ' ${grosorMm == grosorMm.roundToDouble() ? grosorMm.toInt() : grosorMm} mm';
+    final g = grosorMm <= 0 ? '' : ' ${grosorMm == grosorMm.roundToDouble() ? grosorMm.toInt() : grosorMm} mm';
     final base = materialNombre.isNotEmpty ? materialNombre : tipoVidrio;
     return '$base$g'.trim();
   }
@@ -192,81 +188,77 @@ class ElementoPresupuesto {
     double? anchoCm,
     double? altoCm,
     int? cantidad,
-  }) =>
-      ElementoPresupuesto(
-        id: id ?? this.id,
-        nombre: nombre ?? this.nombre,
-        materialId: materialId,
-        materialNombre: materialNombre,
-        tipoVidrio: tipoVidrio,
-        grosorMm: grosorMm,
-        altoCm: altoCm ?? this.altoCm,
-        anchoCm: anchoCm ?? this.anchoCm,
-        cantidad: cantidad ?? this.cantidad,
-        precioM2Centavos: precioM2Centavos ?? this.precioM2Centavos,
-        accesorios: accesorios,
-        modoManoObra: modoManoObra,
-        tarifaManoObraCentavos: tarifaManoObraCentavos,
-        pulirCantos: pulirCantos,
-        precioPulidoMlCentavos: precioPulidoMlCentavos,
-        perforaciones: perforaciones,
-        precioPerforacionCentavos: precioPerforacionCentavos,
-        observaciones: observaciones,
-        fotos: fotos,
-        precioEspecial: precioEspecial ?? this.precioEspecial,
-      );
+  }) => ElementoPresupuesto(
+    id: id ?? this.id,
+    nombre: nombre ?? this.nombre,
+    materialId: materialId,
+    materialNombre: materialNombre,
+    tipoVidrio: tipoVidrio,
+    grosorMm: grosorMm,
+    altoCm: altoCm ?? this.altoCm,
+    anchoCm: anchoCm ?? this.anchoCm,
+    cantidad: cantidad ?? this.cantidad,
+    precioM2Centavos: precioM2Centavos ?? this.precioM2Centavos,
+    accesorios: accesorios,
+    modoManoObra: modoManoObra,
+    tarifaManoObraCentavos: tarifaManoObraCentavos,
+    pulirCantos: pulirCantos,
+    precioPulidoMlCentavos: precioPulidoMlCentavos,
+    perforaciones: perforaciones,
+    precioPerforacionCentavos: precioPerforacionCentavos,
+    observaciones: observaciones,
+    fotos: fotos,
+    precioEspecial: precioEspecial ?? this.precioEspecial,
+  );
 
-  factory ElementoPresupuesto.desdeMapa(Map<String, dynamic> m) =>
-      ElementoPresupuesto(
-        id: Leer.texto(m['id']),
-        nombre: Leer.texto(m['nombre']),
-        materialId: Leer.textoONulo(m['materialId']),
-        materialNombre: Leer.texto(m['materialNombre']),
-        tipoVidrio: Leer.texto(m['tipoVidrio']),
-        grosorMm: Leer.decimal(m['grosorMm']),
-        altoCm: Leer.decimal(m['altoCm']),
-        anchoCm: Leer.decimal(m['anchoCm']),
-        cantidad: Leer.entero(m['cantidad'], 1),
-        precioM2Centavos: Leer.entero(m['precioM2Centavos']),
-        accesorios: Leer.listaMapas(m['accesorios'])
-            .map(AccesorioElemento.desdeMapa)
-            .toList(),
-        modoManoObra: ModoManoObra.desde(m['modoManoObra'] as String?),
-        tarifaManoObraCentavos: Leer.entero(m['tarifaManoObraCentavos']),
-        pulirCantos: Leer.booleano(m['pulirCantos']),
-        precioPulidoMlCentavos: Leer.entero(m['precioPulidoMlCentavos']),
-        perforaciones: Leer.entero(m['perforaciones']),
-        precioPerforacionCentavos: Leer.entero(m['precioPerforacionCentavos']),
-        observaciones: Leer.texto(m['observaciones']),
-        fotos: [
-          for (final f in (m['fotos'] as List?) ?? const [])
-            if (f is String) f,
-        ],
-        precioEspecial: Leer.booleano(m['precioEspecial']),
-      );
+  factory ElementoPresupuesto.desdeMapa(Map<String, dynamic> m) => ElementoPresupuesto(
+    id: Leer.texto(m['id']),
+    nombre: Leer.texto(m['nombre']),
+    materialId: Leer.textoONulo(m['materialId']),
+    materialNombre: Leer.texto(m['materialNombre']),
+    tipoVidrio: Leer.texto(m['tipoVidrio']),
+    grosorMm: Leer.decimal(m['grosorMm']),
+    altoCm: Leer.decimal(m['altoCm']),
+    anchoCm: Leer.decimal(m['anchoCm']),
+    cantidad: Leer.entero(m['cantidad'], 1),
+    precioM2Centavos: Leer.entero(m['precioM2Centavos']),
+    accesorios: Leer.listaMapas(m['accesorios']).map(AccesorioElemento.desdeMapa).toList(),
+    modoManoObra: ModoManoObra.desde(m['modoManoObra'] as String?),
+    tarifaManoObraCentavos: Leer.entero(m['tarifaManoObraCentavos']),
+    pulirCantos: Leer.booleano(m['pulirCantos']),
+    precioPulidoMlCentavos: Leer.entero(m['precioPulidoMlCentavos']),
+    perforaciones: Leer.entero(m['perforaciones']),
+    precioPerforacionCentavos: Leer.entero(m['precioPerforacionCentavos']),
+    observaciones: Leer.texto(m['observaciones']),
+    fotos: [
+      for (final f in (m['fotos'] as List?) ?? const [])
+        if (f is String) f,
+    ],
+    precioEspecial: Leer.booleano(m['precioEspecial']),
+  );
 
   Map<String, dynamic> aMapa() => {
-        'id': id,
-        'nombre': nombre.trim(),
-        'materialId': materialId,
-        'materialNombre': materialNombre,
-        'tipoVidrio': tipoVidrio,
-        'grosorMm': grosorMm,
-        'altoCm': altoCm,
-        'anchoCm': anchoCm,
-        'cantidad': cantidad,
-        'precioM2Centavos': precioM2Centavos,
-        'accesorios': [for (final a in accesorios) a.aMapa()],
-        'modoManoObra': modoManoObra.valor,
-        'tarifaManoObraCentavos': tarifaManoObraCentavos,
-        'pulirCantos': pulirCantos,
-        'precioPulidoMlCentavos': precioPulidoMlCentavos,
-        'perforaciones': perforaciones,
-        'precioPerforacionCentavos': precioPerforacionCentavos,
-        'observaciones': observaciones.trim(),
-        'fotos': fotos,
-        'precioEspecial': precioEspecial,
-      };
+    'id': id,
+    'nombre': nombre.trim(),
+    'materialId': materialId,
+    'materialNombre': materialNombre,
+    'tipoVidrio': tipoVidrio,
+    'grosorMm': grosorMm,
+    'altoCm': altoCm,
+    'anchoCm': anchoCm,
+    'cantidad': cantidad,
+    'precioM2Centavos': precioM2Centavos,
+    'accesorios': [for (final a in accesorios) a.aMapa()],
+    'modoManoObra': modoManoObra.valor,
+    'tarifaManoObraCentavos': tarifaManoObraCentavos,
+    'pulirCantos': pulirCantos,
+    'precioPulidoMlCentavos': precioPulidoMlCentavos,
+    'perforaciones': perforaciones,
+    'precioPerforacionCentavos': precioPerforacionCentavos,
+    'observaciones': observaciones.trim(),
+    'fotos': fotos,
+    'precioEspecial': precioEspecial,
+  };
 }
 
 class CostoAdicional {
@@ -274,21 +266,13 @@ class CostoAdicional {
   final String concepto;
   final int montoCentavos;
 
-  factory CostoAdicional.desdeMapa(Map<String, dynamic> m) => CostoAdicional(
-        concepto: Leer.texto(m['concepto']),
-        montoCentavos: Leer.entero(m['montoCentavos']),
-      );
-  Map<String, dynamic> aMapa() =>
-      {'concepto': concepto, 'montoCentavos': montoCentavos};
+  factory CostoAdicional.desdeMapa(Map<String, dynamic> m) =>
+      CostoAdicional(concepto: Leer.texto(m['concepto']), montoCentavos: Leer.entero(m['montoCentavos']));
+  Map<String, dynamic> aMapa() => {'concepto': concepto, 'montoCentavos': montoCentavos};
 }
 
 class CambioEstado {
-  const CambioEstado({
-    required this.estado,
-    required this.fecha,
-    required this.usuarioNombre,
-    this.motivo,
-  });
+  const CambioEstado({required this.estado, required this.fecha, required this.usuarioNombre, this.motivo});
 
   final EstadoPresupuesto estado;
   final DateTime fecha;
@@ -296,18 +280,18 @@ class CambioEstado {
   final String? motivo;
 
   factory CambioEstado.desdeMapa(Map<String, dynamic> m) => CambioEstado(
-        estado: EstadoPresupuesto.desde(m['estado'] as String?),
-        fecha: Fechas.leerOAhora(m['fecha']),
-        usuarioNombre: Leer.texto(m['usuarioNombre']),
-        motivo: Leer.textoONulo(m['motivo']),
-      );
+    estado: EstadoPresupuesto.desde(m['estado'] as String?),
+    fecha: Fechas.leerOAhora(m['fecha']),
+    usuarioNombre: Leer.texto(m['usuarioNombre']),
+    motivo: Leer.textoONulo(m['motivo']),
+  );
 
   Map<String, dynamic> aMapa() => {
-        'estado': estado.valor,
-        'fecha': Fechas.aTimestamp(fecha),
-        'usuarioNombre': usuarioNombre,
-        if (motivo != null) 'motivo': motivo,
-      };
+    'estado': estado.valor,
+    'fecha': Fechas.aTimestamp(fecha),
+    'usuarioNombre': usuarioNombre,
+    if (motivo != null) 'motivo': motivo,
+  };
 }
 
 /// Presupuesto con copia (snapshot) de cliente, negocio, precios y
@@ -386,22 +370,20 @@ class Presupuesto {
   /// ve como "Vencido" sin necesidad de un proceso en el servidor.
   EstadoPresupuesto estadoEfectivo([DateTime? ahora]) {
     final hoy = ahora ?? DateTime.now();
-    if ((estado == EstadoPresupuesto.pendiente ||
-            estado == EstadoPresupuesto.enviado) &&
-        hoy.isAfter(vigenteHasta)) {
+    if ((estado == EstadoPresupuesto.pendiente || estado == EstadoPresupuesto.enviado) && hoy.isAfter(vigenteHasta)) {
       return EstadoPresupuesto.vencido;
     }
     return estado;
   }
 
   ResultadoPresupuesto get resultado => const CalculadoraPresupuesto().calcular(
-        elementos: [for (final e in elementos) e.calculo],
-        parametros: parametros,
-        adicionalesCentavos: [for (final a in adicionales) a.montoCentavos],
-        tipoDescuento: tipoDescuento,
-        descuentoPct: descuentoPct,
-        descuentoMontoCentavos: descuentoMontoCentavos,
-      );
+    elementos: [for (final e in elementos) e.calculo],
+    parametros: parametros,
+    adicionalesCentavos: [for (final a in adicionales) a.montoCentavos],
+    tipoDescuento: tipoDescuento,
+    descuentoPct: descuentoPct,
+    descuentoMontoCentavos: descuentoMontoCentavos,
+  );
 
   int get totalCentavos {
     try {
@@ -436,75 +418,66 @@ class Presupuesto {
     String? creadoPorNombre,
     DateTime? actualizadoEn,
     List<String>? fotosHoja,
-  }) =>
-      Presupuesto(
-        id: id ?? this.id,
-        folio: folio ?? this.folio,
-        folioTemporal: folioTemporal ?? this.folioTemporal,
-        fecha: fecha ?? this.fecha,
-        estado: estado ?? this.estado,
-        cliente: cliente ?? this.cliente,
-        negocio: negocio ?? this.negocio,
-        tipoTrabajo: tipoTrabajo ?? this.tipoTrabajo,
-        descripcion: descripcion ?? this.descripcion,
-        elementos: elementos ?? this.elementos,
-        adicionales: adicionales ?? this.adicionales,
-        tipoDescuento: tipoDescuento ?? this.tipoDescuento,
-        descuentoPct: descuentoPct ?? this.descuentoPct,
-        descuentoMontoCentavos:
-            descuentoMontoCentavos ?? this.descuentoMontoCentavos,
-        parametros: parametros ?? this.parametros,
-        tiempoEntrega: tiempoEntrega ?? this.tiempoEntrega,
-        vigenciaDias: vigenciaDias ?? this.vigenciaDias,
-        observaciones: observaciones ?? this.observaciones,
-        condiciones: condiciones ?? this.condiciones,
-        historial: historial ?? this.historial,
-        motivoRechazo: motivoRechazo,
-        creadoPor: creadoPor ?? this.creadoPor,
-        creadoPorNombre: creadoPorNombre ?? this.creadoPorNombre,
-        actualizadoEn: actualizadoEn ?? this.actualizadoEn,
-        totalGuardadoCentavos: totalGuardadoCentavos,
-        fotosHoja: fotosHoja ?? this.fotosHoja,
-      );
+  }) => Presupuesto(
+    id: id ?? this.id,
+    folio: folio ?? this.folio,
+    folioTemporal: folioTemporal ?? this.folioTemporal,
+    fecha: fecha ?? this.fecha,
+    estado: estado ?? this.estado,
+    cliente: cliente ?? this.cliente,
+    negocio: negocio ?? this.negocio,
+    tipoTrabajo: tipoTrabajo ?? this.tipoTrabajo,
+    descripcion: descripcion ?? this.descripcion,
+    elementos: elementos ?? this.elementos,
+    adicionales: adicionales ?? this.adicionales,
+    tipoDescuento: tipoDescuento ?? this.tipoDescuento,
+    descuentoPct: descuentoPct ?? this.descuentoPct,
+    descuentoMontoCentavos: descuentoMontoCentavos ?? this.descuentoMontoCentavos,
+    parametros: parametros ?? this.parametros,
+    tiempoEntrega: tiempoEntrega ?? this.tiempoEntrega,
+    vigenciaDias: vigenciaDias ?? this.vigenciaDias,
+    observaciones: observaciones ?? this.observaciones,
+    condiciones: condiciones ?? this.condiciones,
+    historial: historial ?? this.historial,
+    motivoRechazo: motivoRechazo,
+    creadoPor: creadoPor ?? this.creadoPor,
+    creadoPorNombre: creadoPorNombre ?? this.creadoPorNombre,
+    actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+    totalGuardadoCentavos: totalGuardadoCentavos,
+    fotosHoja: fotosHoja ?? this.fotosHoja,
+  );
 
-  factory Presupuesto.desdeMapa(String id, Map<String, dynamic> m) =>
-      Presupuesto(
-        id: id,
-        folio: Leer.texto(m['folio']),
-        folioTemporal: Leer.booleano(m['folioTemporal']),
-        fecha: Fechas.leerOAhora(m['fecha']),
-        estado: EstadoPresupuesto.desde(m['estado'] as String?),
-        cliente: Leer.mapa(m['cliente']),
-        negocio: Leer.mapa(m['negocio']),
-        tipoTrabajo: TipoTrabajo.desde(m['tipoTrabajo'] as String?),
-        descripcion: Leer.texto(m['descripcion']),
-        elementos: Leer.listaMapas(m['elementos'])
-            .map(ElementoPresupuesto.desdeMapa)
-            .toList(),
-        adicionales: Leer.listaMapas(m['adicionales'])
-            .map(CostoAdicional.desdeMapa)
-            .toList(),
-        tipoDescuento: TipoDescuento.desde(m['tipoDescuento'] as String?),
-        descuentoPct: Leer.decimal(m['descuentoPct']),
-        descuentoMontoCentavos: Leer.entero(m['descuentoMontoCentavos']),
-        parametros: ParametrosCalculo.desdeMapa(Leer.mapa(m['parametros'])),
-        tiempoEntrega: Leer.texto(m['tiempoEntrega']),
-        vigenciaDias: Leer.entero(m['vigenciaDias'], 15),
-        observaciones: Leer.texto(m['observaciones']),
-        condiciones: Leer.texto(m['condiciones']),
-        historial: Leer.listaMapas(m['historial'])
-            .map(CambioEstado.desdeMapa)
-            .toList(),
-        motivoRechazo: MotivoRechazo.desde(m['motivoRechazo'] as String?),
-        creadoPor: Leer.texto(m['creadoPor']),
-        creadoPorNombre: Leer.texto(m['creadoPorNombre']),
-        actualizadoEn: Fechas.leerOAhora(m['actualizadoEn']),
-        totalGuardadoCentavos: Leer.entero(m['totalCentavos']),
-        fotosHoja: [
-          for (final f in (m['fotosHoja'] as List?) ?? const [])
-            if (f is String) f,
-        ],
-      );
+  factory Presupuesto.desdeMapa(String id, Map<String, dynamic> m) => Presupuesto(
+    id: id,
+    folio: Leer.texto(m['folio']),
+    folioTemporal: Leer.booleano(m['folioTemporal']),
+    fecha: Fechas.leerOAhora(m['fecha']),
+    estado: EstadoPresupuesto.desde(m['estado'] as String?),
+    cliente: Leer.mapa(m['cliente']),
+    negocio: Leer.mapa(m['negocio']),
+    tipoTrabajo: TipoTrabajo.desde(m['tipoTrabajo'] as String?),
+    descripcion: Leer.texto(m['descripcion']),
+    elementos: Leer.listaMapas(m['elementos']).map(ElementoPresupuesto.desdeMapa).toList(),
+    adicionales: Leer.listaMapas(m['adicionales']).map(CostoAdicional.desdeMapa).toList(),
+    tipoDescuento: TipoDescuento.desde(m['tipoDescuento'] as String?),
+    descuentoPct: Leer.decimal(m['descuentoPct']),
+    descuentoMontoCentavos: Leer.entero(m['descuentoMontoCentavos']),
+    parametros: ParametrosCalculo.desdeMapa(Leer.mapa(m['parametros'])),
+    tiempoEntrega: Leer.texto(m['tiempoEntrega']),
+    vigenciaDias: Leer.entero(m['vigenciaDias'], 15),
+    observaciones: Leer.texto(m['observaciones']),
+    condiciones: Leer.texto(m['condiciones']),
+    historial: Leer.listaMapas(m['historial']).map(CambioEstado.desdeMapa).toList(),
+    motivoRechazo: MotivoRechazo.desde(m['motivoRechazo'] as String?),
+    creadoPor: Leer.texto(m['creadoPor']),
+    creadoPorNombre: Leer.texto(m['creadoPorNombre']),
+    actualizadoEn: Fechas.leerOAhora(m['actualizadoEn']),
+    totalGuardadoCentavos: Leer.entero(m['totalCentavos']),
+    fotosHoja: [
+      for (final f in (m['fotosHoja'] as List?) ?? const [])
+        if (f is String) f,
+    ],
+  );
 
   /// Incluye los importes calculados (en centavos) como evidencia.
   Map<String, dynamic> aMapa() {
@@ -521,8 +494,7 @@ class Presupuesto {
       'tipoTrabajo': tipoTrabajo.valor,
       'descripcion': descripcion.trim(),
       'elementos': [
-        for (var i = 0; i < elementos.length; i++)
-          {...elementos[i].aMapa(), 'resultado': r.elementos[i].aMapa()},
+        for (var i = 0; i < elementos.length; i++) {...elementos[i].aMapa(), 'resultado': r.elementos[i].aMapa()},
       ],
       'adicionales': [for (final a in adicionales) a.aMapa()],
       'tipoDescuento': tipoDescuento.valor,

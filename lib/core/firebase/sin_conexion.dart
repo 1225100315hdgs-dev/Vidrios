@@ -11,8 +11,7 @@ import 'dart:async';
 /// llega, se sigue: el cambio ya está guardado en el teléfono y queda
 /// pendiente de subir. Un error inmediato (p. ej. sin permiso) sí se lanza.
 extension EscrituraSinConexion on Future<void> {
-  Future<void> sinEsperarServidor(
-      [Duration espera = const Duration(seconds: 4)]) async {
+  Future<void> sinEsperarServidor([Duration espera = const Duration(seconds: 4)]) async {
     try {
       await timeout(espera);
     } on TimeoutException {

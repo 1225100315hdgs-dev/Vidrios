@@ -4,15 +4,15 @@ import 'package:vidrio_presupuestos/features/catalogo/domain/catalogo.dart';
 import 'package:vidrio_presupuestos/features/ia/domain/voz.dart';
 
 MaterialCatalogo m(String id, String nombre, double grosor, {String tipo = ''}) => MaterialCatalogo(
-      id: id,
-      nombre: nombre,
-      categoria: 'Vidrio',
-      tipoVidrio: tipo,
-      grosorMm: grosor,
-      precioCentavos: 60000,
-      activo: true,
-      actualizadoEn: DateTime(2026, 12, 1),
-    );
+  id: id,
+  nombre: nombre,
+  categoria: 'Vidrio',
+  tipoVidrio: tipo,
+  grosorMm: grosor,
+  precioCentavos: 60000,
+  activo: true,
+  actualizadoEn: DateTime(2026, 12, 1),
+);
 
 void main() {
   group('Cotización dictada', () {
@@ -45,11 +45,16 @@ void main() {
     });
 
     test('la ruta lleva medidas, cliente y vidrio', () {
-      final ruta = Uri.parse(Rutas.presupuestoDictado(
-          medidas: '120x150x3', nombre: 'Laura Méndez', telefono: '4181234567', material: 'b'));
+      final ruta = Uri.parse(
+        Rutas.presupuestoDictado(medidas: '120x150x3', nombre: 'Laura Méndez', telefono: '4181234567', material: 'b'),
+      );
       expect(ruta.path, Rutas.presupuestoNuevo);
-      expect(ruta.queryParameters,
-          {'medidas': '120x150x3', 'nombre': 'Laura Méndez', 'telefono': '4181234567', 'material': 'b'});
+      expect(ruta.queryParameters, {
+        'medidas': '120x150x3',
+        'nombre': 'Laura Méndez',
+        'telefono': '4181234567',
+        'material': 'b',
+      });
     });
   });
 

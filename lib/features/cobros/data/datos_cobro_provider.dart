@@ -49,5 +49,4 @@ class DatosCobroNotifier extends Notifier<DatosCobro> {
   }
 }
 
-final datosCobroProvider =
-    NotifierProvider<DatosCobroNotifier, DatosCobro>(DatosCobroNotifier.new);
+final datosCobroProvider = NotifierProvider<DatosCobroNotifier, DatosCobro>(DatosCobroNotifier.new);

@@ -32,5 +32,4 @@ class FavoritosNotifier extends Notifier<Set<String>> {
   }
 }
 
-final favoritosProvider =
-    NotifierProvider<FavoritosNotifier, Set<String>>(FavoritosNotifier.new);
+final favoritosProvider = NotifierProvider<FavoritosNotifier, Set<String>>(FavoritosNotifier.new);

@@ -69,17 +69,18 @@ Future<void> _sembrar(FakeFirebaseFirestore db) async {
     'aceptoLegalesVersion': 'demo',
     'creadoEn': ahora,
   });
-  await rutas.configuracion(_negocioDemo).set(const ConfiguracionNegocio(
-    nombre: 'Vidriería Demo',
-    direccion: 'Calle Hidalgo 123, Dolores Hidalgo, Gto.',
-    telefono: '4181234567',
-    correo: 'demo@vidrio.mx',
-  ).aMapa());
+  await rutas
+      .configuracion(_negocioDemo)
+      .set(
+        const ConfiguracionNegocio(
+          nombre: 'Vidriería Demo',
+          direccion: 'Calle Hidalgo 123, Dolores Hidalgo, Gto.',
+          telefono: '4181234567',
+          correo: 'demo@vidrio.mx',
+        ).aMapa(),
+      );
   await CatalogoRepositorio(rutas, sesionDemo).cargarEjemplo();
-  for (final (nombre, telefono) in [
-    ('Laura Méndez', '4181112233'),
-    ('Carlos Ramírez', '4184445566'),
-  ]) {
+  for (final (nombre, telefono) in [('Laura Méndez', '4181112233'), ('Carlos Ramírez', '4184445566')]) {
     await rutas.clientes(_negocioDemo).add({
       'nombre': nombre,
       'nombreBusqueda': Validadores.normalizar(nombre),

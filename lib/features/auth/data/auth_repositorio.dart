@@ -25,9 +25,9 @@ class AuthRepositorio {
   }
 
   Map<String, dynamic> get _aceptacion => {
-        'aceptoLegalesVersion': versionDocumentosLegales,
-        'aceptoLegalesEn': FieldValue.serverTimestamp(),
-      };
+    'aceptoLegalesVersion': versionDocumentosLegales,
+    'aceptoLegalesEn': FieldValue.serverTimestamp(),
+  };
 
   Future<T> _proteger<T>(Future<T> Function() f) async {
     try {
@@ -39,14 +39,13 @@ class AuthRepositorio {
     }
   }
 
-  Future<void> iniciarSesion(String correo, String contrasena) => _proteger(
-      () => _auth.signInWithEmailAndPassword(
-          email: correo.trim(), password: contrasena));
+  Future<void> iniciarSesion(String correo, String contrasena) =>
+      _proteger(() => _auth.signInWithEmailAndPassword(email: correo.trim(), password: contrasena));
 
   Future<void> recuperarContrasena(String correo) => _proteger(() async {
-        await _auth.setLanguageCode('es');
-        await _auth.sendPasswordResetEmail(email: correo.trim());
-      });
+    await _auth.setLanguageCode('es');
+    await _auth.sendPasswordResetEmail(email: correo.trim());
+  });
 
   Future<void> cerrarSesion() => _auth.signOut();
 
@@ -57,22 +56,16 @@ class AuthRepositorio {
     required String nombre,
     required String correo,
     required String contrasena,
-  }) =>
-      _proteger(() async {
-        await _auth.setLanguageCode('es');
-        final cred = await _auth.createUserWithEmailAndPassword(
-            email: correo.trim(), password: contrasena);
-        await cred.user!.updateDisplayName(nombre.trim());
-        await crearNegocioParaUsuarioActual(
-            negocioNombre: negocioNombre, nombre: nombre);
-        await cred.user!.sendEmailVerification();
-      });
+  }) => _proteger(() async {
+    await _auth.setLanguageCode('es');
+    final cred = await _auth.createUserWithEmailAndPassword(email: correo.trim(), password: contrasena);
+    await cred.user!.updateDisplayName(nombre.trim());
+    await crearNegocioParaUsuarioActual(negocioNombre: negocioNombre, nombre: nombre);
+    await cred.user!.sendEmailVerification();
+  });
 
   /// Crea el negocio para un usuario que ya inició sesión y no tiene uno.
-  Future<void> crearNegocioParaUsuarioActual({
-    required String negocioNombre,
-    required String nombre,
-  }) =>
+  Future<void> crearNegocioParaUsuarioActual({required String negocioNombre, required String nombre}) =>
       _proteger(() async {
         final u = _usuario;
         final negocioRef = _rutas.negocios.doc();
@@ -98,10 +91,7 @@ class AuthRepositorio {
             'creadoEn': FieldValue.serverTimestamp(),
             ..._aceptacion,
           })
-          ..set(
-            _rutas.configuracion(n),
-            ConfiguracionNegocio(nombre: negocioNombre.trim()).aMapa(),
-          );
+          ..set(_rutas.configuracion(n), ConfiguracionNegocio(nombre: negocioNombre.trim()).aMapa());
         await lote.commit();
       });
 
@@ -111,98 +101,83 @@ class AuthRepositorio {
     required String nombre,
     required String correo,
     required String contrasena,
-  }) =>
-      _proteger(() async {
-        await _auth.setLanguageCode('es');
-        final cred = await _auth.createUserWithEmailAndPassword(
-            email: correo.trim(), password: contrasena);
-        await cred.user!.updateDisplayName(nombre.trim());
-        try {
-          await unirseConCodigo(codigo: codigo, nombre: nombre);
-        } finally {
-          // Aunque el código falle, la cuenta queda creada: el usuario podrá
-          // escribir otro código desde "Cuenta sin vidriería".
-          await cred.user!.sendEmailVerification();
-        }
-      });
+  }) => _proteger(() async {
+    await _auth.setLanguageCode('es');
+    final cred = await _auth.createUserWithEmailAndPassword(email: correo.trim(), password: contrasena);
+    await cred.user!.updateDisplayName(nombre.trim());
+    try {
+      await unirseConCodigo(codigo: codigo, nombre: nombre);
+    } finally {
+      // Aunque el código falle, la cuenta queda creada: el usuario podrá
+      // escribir otro código desde "Cuenta sin vidriería".
+      await cred.user!.sendEmailVerification();
+    }
+  });
 
   /// Une al usuario actual a un negocio con un código de invitación.
-  Future<void> unirseConCodigo({
-    required String codigo,
-    required String nombre,
-  }) =>
-      _proteger(() async {
-        final u = _usuario;
-        final cod = Invitacion.normalizar(codigo);
-        if (!Invitacion.formatoValido(cod)) {
-          throw const Fallo('El código debe tener 8 letras o números.');
-        }
-        final doc = await _rutas.invitacion(cod).get();
-        if (!doc.exists) throw const Fallo('El código no existe.');
-        final inv = Invitacion.desdeMapa(cod, doc.data()!);
-        if (inv.usado) throw const Fallo('Este código ya se usó.');
-        if (!inv.vigente()) {
-          throw const Fallo('Este código ya venció. Pide uno nuevo.');
-        }
+  Future<void> unirseConCodigo({required String codigo, required String nombre}) => _proteger(() async {
+    final u = _usuario;
+    final cod = Invitacion.normalizar(codigo);
+    if (!Invitacion.formatoValido(cod)) {
+      throw const Fallo('El código debe tener 8 letras o números.');
+    }
+    final doc = await _rutas.invitacion(cod).get();
+    if (!doc.exists) throw const Fallo('El código no existe.');
+    final inv = Invitacion.desdeMapa(cod, doc.data()!);
+    if (inv.usado) throw const Fallo('Este código ya se usó.');
+    if (!inv.vigente()) {
+      throw const Fallo('Este código ya venció. Pide uno nuevo.');
+    }
 
-        final lote = _rutas.db.batch()
-          ..update(_rutas.invitacion(cod), {
-            'usado': true,
-            'usadoPor': u.uid,
-            'usadoEn': FieldValue.serverTimestamp(),
-          })
-          ..set(_rutas.miembro(u.uid), {
-            'negocioId': inv.negocioId,
-            'rol': inv.rol.valor,
-            'codigo': cod,
-            if (inv.clienteId != null) 'clienteId': inv.clienteId,
-            'creadoEn': FieldValue.serverTimestamp(),
-          })
-          ..set(_rutas.usuarios(inv.negocioId).doc(u.uid), {
-            'nombre': nombre.trim(),
-            'correo': u.email ?? '',
-            'rol': inv.rol.valor,
-            if (inv.clienteId != null) 'clienteId': inv.clienteId,
-            'activo': true,
-            'creadoEn': FieldValue.serverTimestamp(),
-            ..._aceptacion,
-          });
-        await lote.commit();
+    final lote = _rutas.db.batch()
+      ..update(_rutas.invitacion(cod), {'usado': true, 'usadoPor': u.uid, 'usadoEn': FieldValue.serverTimestamp()})
+      ..set(_rutas.miembro(u.uid), {
+        'negocioId': inv.negocioId,
+        'rol': inv.rol.valor,
+        'codigo': cod,
+        if (inv.clienteId != null) 'clienteId': inv.clienteId,
+        'creadoEn': FieldValue.serverTimestamp(),
+      })
+      ..set(_rutas.usuarios(inv.negocioId).doc(u.uid), {
+        'nombre': nombre.trim(),
+        'correo': u.email ?? '',
+        'rol': inv.rol.valor,
+        if (inv.clienteId != null) 'clienteId': inv.clienteId,
+        'activo': true,
+        'creadoEn': FieldValue.serverTimestamp(),
+        ..._aceptacion,
       });
+    await lote.commit();
+  });
 
   Future<void> reenviarVerificacion() => _proteger(() async {
-        await _auth.setLanguageCode('es');
-        await _usuario.sendEmailVerification();
-      });
+    await _auth.setLanguageCode('es');
+    await _usuario.sendEmailVerification();
+  });
 
   /// Vuelve a leer la cuenta y renueva el token para que las reglas de
   /// Firestore vean el correo como verificado. Devuelve si ya lo está.
   Future<bool> comprobarVerificacion() => _proteger(() async {
-        final u = _usuario;
-        await u.reload();
-        final actual = _auth.currentUser;
-        if (actual != null && actual.emailVerified) {
-          await actual.getIdToken(true);
-          return true;
-        }
-        return false;
-      });
+    final u = _usuario;
+    await u.reload();
+    final actual = _auth.currentUser;
+    if (actual != null && actual.emailVerified) {
+      await actual.getIdToken(true);
+      return true;
+    }
+    return false;
+  });
 
   Future<void> reautenticar(String contrasena) => _proteger(() async {
-        final u = _usuario;
-        final cred = EmailAuthProvider.credential(
-            email: u.email ?? '', password: contrasena);
-        await u.reauthenticateWithCredential(cred);
-      });
+    final u = _usuario;
+    final cred = EmailAuthProvider.credential(email: u.email ?? '', password: contrasena);
+    await u.reauthenticateWithCredential(cred);
+  });
 
-  Future<void> actualizarMiNombre(Sesion s, String nombre) =>
-      _proteger(() async {
-        await _usuario.updateDisplayName(nombre.trim());
-        await _rutas
-            .usuarios(s.negocioId!)
-            .doc(s.uid)
-            .update({'nombre': nombre.trim()});
-      });
+  Future<void> actualizarMiNombre(Sesion s, String nombre) => _proteger(() async {
+    await _usuario.updateDisplayName(nombre.trim());
+    await _rutas.usuarios(s.negocioId!).doc(s.uid).update({'nombre': nombre.trim()});
+  });
 
   /// Elimina la cuenta. Si es el dueño, borra TODO el negocio.
   /// [alAvanzar] informa el progreso para mostrarlo en pantalla.
@@ -210,38 +185,37 @@ class AuthRepositorio {
     required String contrasena,
     required Sesion sesion,
     void Function(String paso)? alAvanzar,
-  }) =>
-      _proteger(() async {
-        await reautenticar(contrasena);
-        final u = _usuario;
-        final n = sesion.negocioId;
+  }) => _proteger(() async {
+    await reautenticar(contrasena);
+    final u = _usuario;
+    final n = sesion.negocioId;
 
-        if (n != null) {
-          final negocio = await _rutas.negocio(n).get();
-          final esDueno = negocio.data()?['duenoUid'] == u.uid;
-          if (esDueno) {
-            await _borrarNegocio(n, u.uid, alAvanzar);
-          } else {
-            alAvanzar?.call('Saliendo de la vidriería…');
-            await _rutas.usuarios(n).doc(u.uid).delete();
-            await _rutas.miembro(u.uid).delete();
-          }
-        } else {
-          // Cuenta sin negocio: puede tener solo su miembro huérfano.
-          final m = await _rutas.miembro(u.uid).get();
-          if (m.exists) await _rutas.miembro(u.uid).delete();
-        }
-        alAvanzar?.call('Eliminando tu cuenta…');
-        await u.delete();
-      });
+    if (n != null) {
+      final negocio = await _rutas.negocio(n).get();
+      final esDueno = negocio.data()?['duenoUid'] == u.uid;
+      if (esDueno) {
+        await _borrarNegocio(n, u.uid, alAvanzar);
+      } else {
+        alAvanzar?.call('Saliendo de la vidriería…');
+        await _rutas.usuarios(n).doc(u.uid).delete();
+        await _rutas.miembro(u.uid).delete();
+      }
+    } else {
+      // Cuenta sin negocio: puede tener solo su miembro huérfano.
+      final m = await _rutas.miembro(u.uid).get();
+      if (m.exists) await _rutas.miembro(u.uid).delete();
+    }
+    alAvanzar?.call('Eliminando tu cuenta…');
+    await u.delete();
+  });
 
-  Future<void> _borrarNegocio(
-      String n, String uid, void Function(String)? alAvanzar) async {
+  Future<void> _borrarNegocio(String n, String uid, void Function(String)? alAvanzar) async {
     await _rutas.negocio(n).update({'eliminando': true});
 
-    Future<void> borrarTodo(Query<Map<String, dynamic>> q,
-        [Future<void> Function(DocumentReference<Map<String, dynamic>>)?
-            antes]) async {
+    Future<void> borrarTodo(
+      Query<Map<String, dynamic>> q, [
+      Future<void> Function(DocumentReference<Map<String, dynamic>>)? antes,
+    ]) async {
       while (true) {
         final s = await q.limit(200).get();
         if (s.docs.isEmpty) return;
@@ -288,8 +262,7 @@ class AuthRepositorio {
     await borrarTodo(_rutas.bitacora(n));
     alAvanzar?.call('Quitando a los empleados…');
     await borrarTodo(_rutas.invitaciones.where('negocioId', isEqualTo: n));
-    final miembros =
-        await _rutas.miembros.where('negocioId', isEqualTo: n).get();
+    final miembros = await _rutas.miembros.where('negocioId', isEqualTo: n).get();
     for (final m in miembros.docs) {
       if (m.id == uid) continue;
       await _rutas.usuarios(n).doc(m.id).delete();
@@ -302,5 +275,6 @@ class AuthRepositorio {
   }
 }
 
-final authRepositorioProvider = Provider<AuthRepositorio>((ref) =>
-    AuthRepositorio(ref.watch(firebaseAuthProvider), ref.watch(rutasFsProvider)));
+final authRepositorioProvider = Provider<AuthRepositorio>(
+  (ref) => AuthRepositorio(ref.watch(firebaseAuthProvider), ref.watch(rutasFsProvider)),
+);

@@ -30,15 +30,16 @@ class ProcesadorFoto {
     );
   }
 
-  static Uint8List _ajustar(img.Image foto,
-      {required int ladoMax, required int maxBytes}) {
+  static Uint8List _ajustar(img.Image foto, {required int ladoMax, required int maxBytes}) {
     var lado = ladoMax;
     while (true) {
       final reducida = (foto.width > lado || foto.height > lado)
-          ? img.copyResize(foto,
+          ? img.copyResize(
+              foto,
               width: foto.width >= foto.height ? lado : null,
               height: foto.height > foto.width ? lado : null,
-              interpolation: img.Interpolation.average)
+              interpolation: img.Interpolation.average,
+            )
           : foto;
       for (final calidad in [80, 70, 60, 50, 40]) {
         final jpg = img.encodeJpg(reducida, quality: calidad);

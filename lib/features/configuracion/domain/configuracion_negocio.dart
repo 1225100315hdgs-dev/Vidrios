@@ -18,7 +18,8 @@ class ConfiguracionNegocio {
     this.descuentoMaximoEmpleadoPct = 10,
     this.vigenciaDias = 15,
     this.tiempoEntrega = '5 a 7 días hábiles',
-    this.condiciones = 'Se requiere 50% de anticipo para iniciar el trabajo.\n'
+    this.condiciones =
+        'Se requiere 50% de anticipo para iniciar el trabajo.\n'
         'Las medidas finales se confirman en sitio.\n'
         'Precios sujetos a cambio después de la vigencia.',
     this.prefijoFolio = 'VP',
@@ -63,23 +64,23 @@ class ConfiguracionNegocio {
   static const int maxLogoBytes = 200 * 1024;
 
   ParametrosCalculo get parametros => ParametrosCalculo(
-        desperdicioPct: desperdicioPct,
-        areaMinimaM2: areaMinimaM2,
-        margenPct: margenPct,
-        aplicaIva: aplicaIva,
-        ivaPct: ivaPct,
-        medidaMaximaCm: medidaMaximaCm,
-        redondeoCm: redondeoCm,
-      );
+    desperdicioPct: desperdicioPct,
+    areaMinimaM2: areaMinimaM2,
+    margenPct: margenPct,
+    aplicaIva: aplicaIva,
+    ivaPct: ivaPct,
+    medidaMaximaCm: medidaMaximaCm,
+    redondeoCm: redondeoCm,
+  );
 
   /// Datos del negocio que se copian a cada presupuesto (snapshot).
   Map<String, dynamic> snapshotNegocio() => {
-        'nombre': nombre,
-        'direccion': direccion,
-        'telefono': telefono,
-        'correo': correo,
-        'rfc': rfc,
-      };
+    'nombre': nombre,
+    'direccion': direccion,
+    'telefono': telefono,
+    'correo': correo,
+    'rfc': rfc,
+  };
 
   static String formatoFolio(String prefijo, int anio, int numero) =>
       '$prefijo-$anio-${numero.toString().padLeft(4, '0')}';
@@ -105,29 +106,27 @@ class ConfiguracionNegocio {
     double? medidaMaximaCm,
     double? redondeoCm,
     String? moneda,
-  }) =>
-      ConfiguracionNegocio(
-        nombre: nombre ?? this.nombre,
-        direccion: direccion ?? this.direccion,
-        telefono: telefono ?? this.telefono,
-        correo: correo ?? this.correo,
-        rfc: rfc ?? this.rfc,
-        logoBase64: quitarLogo ? null : (logoBase64 ?? this.logoBase64),
-        aplicaIva: aplicaIva ?? this.aplicaIva,
-        ivaPct: ivaPct ?? this.ivaPct,
-        descuentoMaximoEmpleadoPct:
-            descuentoMaximoEmpleadoPct ?? this.descuentoMaximoEmpleadoPct,
-        vigenciaDias: vigenciaDias ?? this.vigenciaDias,
-        tiempoEntrega: tiempoEntrega ?? this.tiempoEntrega,
-        condiciones: condiciones ?? this.condiciones,
-        prefijoFolio: prefijoFolio ?? this.prefijoFolio,
-        desperdicioPct: desperdicioPct ?? this.desperdicioPct,
-        areaMinimaM2: areaMinimaM2 ?? this.areaMinimaM2,
-        margenPct: margenPct ?? this.margenPct,
-        medidaMaximaCm: medidaMaximaCm ?? this.medidaMaximaCm,
-        redondeoCm: redondeoCm ?? this.redondeoCm,
-        moneda: moneda ?? this.moneda,
-      );
+  }) => ConfiguracionNegocio(
+    nombre: nombre ?? this.nombre,
+    direccion: direccion ?? this.direccion,
+    telefono: telefono ?? this.telefono,
+    correo: correo ?? this.correo,
+    rfc: rfc ?? this.rfc,
+    logoBase64: quitarLogo ? null : (logoBase64 ?? this.logoBase64),
+    aplicaIva: aplicaIva ?? this.aplicaIva,
+    ivaPct: ivaPct ?? this.ivaPct,
+    descuentoMaximoEmpleadoPct: descuentoMaximoEmpleadoPct ?? this.descuentoMaximoEmpleadoPct,
+    vigenciaDias: vigenciaDias ?? this.vigenciaDias,
+    tiempoEntrega: tiempoEntrega ?? this.tiempoEntrega,
+    condiciones: condiciones ?? this.condiciones,
+    prefijoFolio: prefijoFolio ?? this.prefijoFolio,
+    desperdicioPct: desperdicioPct ?? this.desperdicioPct,
+    areaMinimaM2: areaMinimaM2 ?? this.areaMinimaM2,
+    margenPct: margenPct ?? this.margenPct,
+    medidaMaximaCm: medidaMaximaCm ?? this.medidaMaximaCm,
+    redondeoCm: redondeoCm ?? this.redondeoCm,
+    moneda: moneda ?? this.moneda,
+  );
 
   factory ConfiguracionNegocio.desdeMapa(Map<String, dynamic>? m) {
     const d = ConfiguracionNegocio();
@@ -141,8 +140,7 @@ class ConfiguracionNegocio {
       logoBase64: Leer.textoONulo(m['logoBase64']),
       aplicaIva: Leer.booleano(m['aplicaIva'], d.aplicaIva),
       ivaPct: Leer.decimal(m['ivaPct'], d.ivaPct),
-      descuentoMaximoEmpleadoPct: Leer.decimal(
-          m['descuentoMaximoEmpleadoPct'], d.descuentoMaximoEmpleadoPct),
+      descuentoMaximoEmpleadoPct: Leer.decimal(m['descuentoMaximoEmpleadoPct'], d.descuentoMaximoEmpleadoPct),
       vigenciaDias: Leer.entero(m['vigenciaDias'], d.vigenciaDias),
       tiempoEntrega: Leer.texto(m['tiempoEntrega'], d.tiempoEntrega),
       condiciones: Leer.texto(m['condiciones'], d.condiciones),
@@ -157,24 +155,24 @@ class ConfiguracionNegocio {
   }
 
   Map<String, dynamic> aMapa() => {
-        'nombre': nombre.trim(),
-        'direccion': direccion.trim(),
-        'telefono': telefono.trim(),
-        'correo': correo.trim(),
-        'rfc': rfc.trim().toUpperCase(),
-        'logoBase64': logoBase64,
-        'aplicaIva': aplicaIva,
-        'ivaPct': ivaPct,
-        'descuentoMaximoEmpleadoPct': descuentoMaximoEmpleadoPct,
-        'vigenciaDias': vigenciaDias,
-        'tiempoEntrega': tiempoEntrega.trim(),
-        'condiciones': condiciones.trim(),
-        'prefijoFolio': prefijoFolio.trim().toUpperCase(),
-        'desperdicioPct': desperdicioPct,
-        'areaMinimaM2': areaMinimaM2,
-        'margenPct': margenPct,
-        'medidaMaximaCm': medidaMaximaCm,
-        'redondeoCm': redondeoCm,
-        'moneda': moneda,
-      };
+    'nombre': nombre.trim(),
+    'direccion': direccion.trim(),
+    'telefono': telefono.trim(),
+    'correo': correo.trim(),
+    'rfc': rfc.trim().toUpperCase(),
+    'logoBase64': logoBase64,
+    'aplicaIva': aplicaIva,
+    'ivaPct': ivaPct,
+    'descuentoMaximoEmpleadoPct': descuentoMaximoEmpleadoPct,
+    'vigenciaDias': vigenciaDias,
+    'tiempoEntrega': tiempoEntrega.trim(),
+    'condiciones': condiciones.trim(),
+    'prefijoFolio': prefijoFolio.trim().toUpperCase(),
+    'desperdicioPct': desperdicioPct,
+    'areaMinimaM2': areaMinimaM2,
+    'margenPct': margenPct,
+    'medidaMaximaCm': medidaMaximaCm,
+    'redondeoCm': redondeoCm,
+    'moneda': moneda,
+  };
 }

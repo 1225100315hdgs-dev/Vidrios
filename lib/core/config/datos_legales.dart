@@ -13,10 +13,6 @@ class DatosLegales {
   /// https://tu-proyecto.web.app/privacidad.html
   static const urlPrivacidad = 'https://vidrio-presupuestos-hdgs.web.app/privacidad.html';
 
-  static bool get completos => ![
-        responsable,
-        domicilio,
-        correoContacto,
-        urlPrivacidad,
-      ].any((x) => x.contains('[COMPLETAR'));
+  static bool get completos =>
+      ![responsable, domicilio, correoContacto, urlPrivacidad].any((x) => x.contains('[COMPLETAR'));
 }

@@ -38,43 +38,43 @@ class PlanRecordatorios {
     final lista = <Recordatorio>[];
     for (final p in todos) {
       final estado = p.estadoEfectivo(ahora);
-      if (estado != EstadoPresupuesto.pendiente &&
-          estado != EstadoPresupuesto.enviado) {
+      if (estado != EstadoPresupuesto.pendiente && estado != EstadoPresupuesto.enviado) {
         continue;
       }
       final base = idBase(p.id);
       final total = Dinero.formatear(p.totalCentavos);
 
       final diaSeg = p.fecha.add(const Duration(days: diasSeguimiento));
-      final seguimiento =
-          DateTime(diaSeg.year, diaSeg.month, diaSeg.day, horaAviso);
+      final seguimiento = DateTime(diaSeg.year, diaSeg.month, diaSeg.day, horaAviso);
       if (seguimiento.isAfter(ahora)) {
-        lista.add(Recordatorio(
-          id: base,
-          cuando: seguimiento,
-          titulo: estado == EstadoPresupuesto.enviado
-              ? '¿Ya respondió ${p.clienteNombre}?'
-              : 'Cotización sin enviar',
-          cuerpo: estado == EstadoPresupuesto.enviado
-              ? '${p.folio} por $total. Dale seguimiento por WhatsApp.'
-              : '${p.folio} de ${p.clienteNombre} por $total todavía no se envía.',
-          presupuestoId: p.id,
-        ));
+        lista.add(
+          Recordatorio(
+            id: base,
+            cuando: seguimiento,
+            titulo: estado == EstadoPresupuesto.enviado ? '¿Ya respondió ${p.clienteNombre}?' : 'Cotización sin enviar',
+            cuerpo: estado == EstadoPresupuesto.enviado
+                ? '${p.folio} por $total. Dale seguimiento por WhatsApp.'
+                : '${p.folio} de ${p.clienteNombre} por $total todavía no se envía.',
+            presupuestoId: p.id,
+          ),
+        );
       }
 
       final vence = p.vigenteHasta;
       final diaAntes = vence.subtract(const Duration(days: 1));
-      final porVencer =
-          DateTime(diaAntes.year, diaAntes.month, diaAntes.day, horaAviso);
+      final porVencer = DateTime(diaAntes.year, diaAntes.month, diaAntes.day, horaAviso);
       if (porVencer.isAfter(ahora)) {
-        lista.add(Recordatorio(
-          id: base + 1,
-          cuando: porVencer,
-          titulo: 'Vence mañana: ${p.folio}',
-          cuerpo: 'La cotización de ${p.clienteNombre} por $total vence el '
-              '${Fechas.corta(vence)}.',
-          presupuestoId: p.id,
-        ));
+        lista.add(
+          Recordatorio(
+            id: base + 1,
+            cuando: porVencer,
+            titulo: 'Vence mañana: ${p.folio}',
+            cuerpo:
+                'La cotización de ${p.clienteNombre} por $total vence el '
+                '${Fechas.corta(vence)}.',
+            presupuestoId: p.id,
+          ),
+        );
       }
     }
     return lista;

@@ -25,17 +25,16 @@ class UsuarioNegocio {
   /// Para el rol cliente: su ficha de cliente.
   final String? clienteId;
 
-  factory UsuarioNegocio.desdeMapa(String uid, Map<String, dynamic> m) =>
-      UsuarioNegocio(
-        uid: uid,
-        nombre: Leer.texto(m['nombre']),
-        correo: Leer.texto(m['correo']),
-        // Un rol desconocido se trata como cliente (el de menos permisos).
-        rol: Rol.desde(m['rol'] as String?) ?? Rol.cliente,
-        activo: Leer.booleano(m['activo']),
-        creadoEn: Fechas.leerOAhora(m['creadoEn']),
-        clienteId: Leer.textoONulo(m['clienteId']),
-      );
+  factory UsuarioNegocio.desdeMapa(String uid, Map<String, dynamic> m) => UsuarioNegocio(
+    uid: uid,
+    nombre: Leer.texto(m['nombre']),
+    correo: Leer.texto(m['correo']),
+    // Un rol desconocido se trata como cliente (el de menos permisos).
+    rol: Rol.desde(m['rol'] as String?) ?? Rol.cliente,
+    activo: Leer.booleano(m['activo']),
+    creadoEn: Fechas.leerOAhora(m['creadoEn']),
+    clienteId: Leer.textoONulo(m['clienteId']),
+  );
 }
 
 /// Invitación de 8 caracteres (antes 6): invitaciones/{codigo}.
@@ -64,21 +63,19 @@ class Invitacion {
   final String? clienteId;
   final String? clienteNombre;
 
-  bool vigente([DateTime? ahora]) =>
-      !usado && (ahora ?? DateTime.now()).isBefore(vence);
+  bool vigente([DateTime? ahora]) => !usado && (ahora ?? DateTime.now()).isBefore(vence);
 
-  factory Invitacion.desdeMapa(String codigo, Map<String, dynamic> m) =>
-      Invitacion(
-        codigo: codigo,
-        negocioId: Leer.texto(m['negocioId']),
-        negocioNombre: Leer.texto(m['negocioNombre']),
-        rol: Rol.desde(m['rol'] as String?) ?? Rol.cliente,
-        vence: Fechas.leerOAhora(m['vence']),
-        usado: Leer.booleano(m['usado']),
-        usadoPor: Leer.textoONulo(m['usadoPor']),
-        clienteId: Leer.textoONulo(m['clienteId']),
-        clienteNombre: Leer.textoONulo(m['clienteNombre']),
-      );
+  factory Invitacion.desdeMapa(String codigo, Map<String, dynamic> m) => Invitacion(
+    codigo: codigo,
+    negocioId: Leer.texto(m['negocioId']),
+    negocioNombre: Leer.texto(m['negocioNombre']),
+    rol: Rol.desde(m['rol'] as String?) ?? Rol.cliente,
+    vence: Fechas.leerOAhora(m['vence']),
+    usado: Leer.booleano(m['usado']),
+    usadoPor: Leer.textoONulo(m['usadoPor']),
+    clienteId: Leer.textoONulo(m['clienteId']),
+    clienteNombre: Leer.textoONulo(m['clienteNombre']),
+  );
 
   /// Sin letras que se confunden (0/O, 1/I/L).
   static const alfabeto = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -92,10 +89,8 @@ class Invitacion {
     return List.generate(largo, (_) => alfabeto[r.nextInt(alfabeto.length)]).join();
   }
 
-  static String normalizar(String codigo) =>
-      codigo.trim().toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  static String normalizar(String codigo) => codigo.trim().toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
 
   /// Acepta los códigos nuevos (8) y los que ya se repartieron (6).
-  static bool formatoValido(String codigo) =>
-      RegExp('^([$alfabeto]{6}|[$alfabeto]{8})\$').hasMatch(normalizar(codigo));
+  static bool formatoValido(String codigo) => RegExp('^([$alfabeto]{6}|[$alfabeto]{8})\$').hasMatch(normalizar(codigo));
 }

@@ -19,8 +19,7 @@ class ConversacionEstado {
   final bool respondiendo;
 
   /// Vidrín está "hablando" mientras llega texto, "pensando" antes.
-  bool get escribiendo =>
-      respondiendo && mensajes.isNotEmpty && mensajes.last.texto.isNotEmpty;
+  bool get escribiendo => respondiendo && mensajes.isNotEmpty && mensajes.last.texto.isNotEmpty;
 }
 
 /// La conversación con Vidrín vive aquí (no en la pantalla), así que no se
@@ -40,12 +39,8 @@ class ConversacionVidrin extends Notifier<ConversacionEstado> {
   ChatIA _crearChat() {
     final config = ref.read(configuracionActualProvider);
     final materiales = ref.read(materialesActivosProvider).value ?? const [];
-    final catalogo = contextoCatalogo([
-      for (final m in materiales) (m.etiqueta, m.precioCentavos, m.unidad.etiqueta),
-    ]);
-    return ref
-        .read(servicioIAProvider)
-        .chat(PromptsIA.sistemaChat(negocio: config.nombre, catalogo: catalogo));
+    final catalogo = contextoCatalogo([for (final m in materiales) (m.etiqueta, m.precioCentavos, m.unidad.etiqueta)]);
+    return ref.read(servicioIAProvider).chat(PromptsIA.sistemaChat(negocio: config.nombre, catalogo: catalogo));
   }
 
   void _ultimo(MensajeVidrin m) {
@@ -58,11 +53,7 @@ class ConversacionVidrin extends Notifier<ConversacionEstado> {
     final pregunta = texto.trim();
     if (pregunta.isEmpty || state.respondiendo) return;
     state = ConversacionEstado(
-      mensajes: [
-        ...state.mensajes,
-        MensajeVidrin(true, pregunta),
-        const MensajeVidrin(false, ''),
-      ],
+      mensajes: [...state.mensajes, MensajeVidrin(true, pregunta), const MensajeVidrin(false, '')],
       respondiendo: true,
     );
     try {
@@ -81,8 +72,7 @@ class ConversacionVidrin extends Notifier<ConversacionEstado> {
   }
 }
 
-final conversacionVidrinProvider =
-    NotifierProvider<ConversacionVidrin, ConversacionEstado>(ConversacionVidrin.new);
+final conversacionVidrinProvider = NotifierProvider<ConversacionVidrin, ConversacionEstado>(ConversacionVidrin.new);
 
 /// Mostrar u ocultar la burbuja de Vidrín (Ajustes).
 class VidrinVisible extends Notifier<bool> {

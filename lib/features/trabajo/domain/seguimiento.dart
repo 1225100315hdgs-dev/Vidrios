@@ -20,11 +20,9 @@ enum EtapaTrabajo {
   /// Etapas que se pueden guardar (las que valida firestore.rules).
   static const guardables = [aprobado, corte, instalacion, terminado];
 
-  static EtapaTrabajo desde(String? v) =>
-      EtapaTrabajo.values.firstWhere((e) => e.valor == v, orElse: () => aprobado);
+  static EtapaTrabajo desde(String? v) => EtapaTrabajo.values.firstWhere((e) => e.valor == v, orElse: () => aprobado);
 
-  EtapaTrabajo? get siguiente =>
-      index + 1 < EtapaTrabajo.values.length ? EtapaTrabajo.values[index + 1] : null;
+  EtapaTrabajo? get siguiente => index + 1 < EtapaTrabajo.values.length ? EtapaTrabajo.values[index + 1] : null;
 
   /// Avance de 0 a 1 para la línea de tiempo.
   double get avance => index / (EtapaTrabajo.values.length - 1);
@@ -38,9 +36,9 @@ enum EtapaTrabajo {
       cotizado => '$hola, tu cotización $folio está lista. Cualquier duda, aquí estoy.$firma',
       aprobado =>
         '$hola, ¡gracias por aprobar la cotización $folio! Ya la registramos y te avisamos cada avance.$firma',
-      corte => '$hola, tu trabajo ($folio) ya está en corte en el taller. Te aviso cuando esté listo para instalar.$firma',
-      instalacion =>
-        '$hola, tu trabajo ($folio) está listo para instalación. ¿Qué día y hora te quedan bien?$firma',
+      corte =>
+        '$hola, tu trabajo ($folio) ya está en corte en el taller. Te aviso cuando esté listo para instalar.$firma',
+      instalacion => '$hola, tu trabajo ($folio) está listo para instalación. ¿Qué día y hora te quedan bien?$firma',
       terminado =>
         '$hola, tu trabajo ($folio) quedó terminado. ¡Gracias por tu confianza! Si te gustó, nos ayudas mucho recomendándonos.$firma',
     };
@@ -56,10 +54,10 @@ class PasoSeguimiento {
   final String porNombre;
 
   factory PasoSeguimiento.desdeMapa(Map<String, dynamic> m) => PasoSeguimiento(
-        etapa: EtapaTrabajo.desde(Leer.texto(m['etapa'])),
-        fecha: Fechas.leerOAhora(m['fecha']),
-        porNombre: Leer.texto(m['porNombre']),
-      );
+    etapa: EtapaTrabajo.desde(Leer.texto(m['etapa'])),
+    fecha: Fechas.leerOAhora(m['fecha']),
+    porNombre: Leer.texto(m['porNombre']),
+  );
 }
 
 /// Seguimiento guardado de un trabajo aprobado.
@@ -81,13 +79,13 @@ class Seguimiento {
   final DateTime? actualizadoEn;
 
   factory Seguimiento.desdeMapa(String id, Map<String, dynamic> m) => Seguimiento(
-        presupuestoId: id,
-        etapa: EtapaTrabajo.desde(Leer.texto(m['etapa'])),
-        folio: Leer.texto(m['folio']),
-        clienteNombre: Leer.texto(m['clienteNombre']),
-        historial: [for (final h in Leer.listaMapas(m['historial'])) PasoSeguimiento.desdeMapa(h)],
-        actualizadoEn: Fechas.leer(m['actualizadoEn']),
-      );
+    presupuestoId: id,
+    etapa: EtapaTrabajo.desde(Leer.texto(m['etapa'])),
+    folio: Leer.texto(m['folio']),
+    clienteNombre: Leer.texto(m['clienteNombre']),
+    historial: [for (final h in Leer.listaMapas(m['historial'])) PasoSeguimiento.desdeMapa(h)],
+    actualizadoEn: Fechas.leer(m['actualizadoEn']),
+  );
 
   /// Fecha en que se llegó a [e] (la última vez), si se registró.
   DateTime? fechaDe(EtapaTrabajo e) {

@@ -71,20 +71,23 @@ class Notificaciones {
       onDidReceiveNotificationResponse: (r) => _tocar(r.payload),
     );
 
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
-    await android?.createNotificationChannel(const AndroidNotificationChannel(
-      canalRecordatorios,
-      'Recordatorios de cotizaciones',
-      description: 'Seguimiento y cotizaciones por vencer',
-      importance: Importance.high,
-    ));
-    await android?.createNotificationChannel(const AndroidNotificationChannel(
-      canalAvisos,
-      'Avisos',
-      description: 'Notificaciones push del negocio',
-      importance: Importance.high,
-    ));
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        canalRecordatorios,
+        'Recordatorios de cotizaciones',
+        description: 'Seguimiento y cotizaciones por vencer',
+        importance: Importance.high,
+      ),
+    );
+    await android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        canalAvisos,
+        'Avisos',
+        description: 'Notificaciones push del negocio',
+        importance: Importance.high,
+      ),
+    );
 
     // ¿La app se abrió tocando un recordatorio?
     final lanzamiento = await _plugin.getNotificationAppLaunchDetails();
@@ -100,9 +103,7 @@ class Notificaciones {
     try {
       // Con la app abierta Android no las muestra solo; se muestran aquí.
       FirebaseMessaging.onMessage.listen(_mostrarPush, onError: (_) {});
-      FirebaseMessaging.onMessageOpenedApp.listen(
-          (m) => _tocar(m.data['presupuestoId'] as String?),
-          onError: (_) {});
+      FirebaseMessaging.onMessageOpenedApp.listen((m) => _tocar(m.data['presupuestoId'] as String?), onError: (_) {});
       final inicial = await FirebaseMessaging.instance.getInitialMessage();
       _toquePendiente ??= _limpiar(inicial?.data['presupuestoId'] as String?);
       _pushDisponible = true;
@@ -123,14 +124,9 @@ class Notificaciones {
   }
 
   NotificationDetails _detalles(String canal, String nombre) => NotificationDetails(
-        android: AndroidNotificationDetails(
-          canal,
-          nombre,
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-        iOS: const DarwinNotificationDetails(),
-      );
+    android: AndroidNotificationDetails(canal, nombre, importance: Importance.high, priority: Priority.high),
+    iOS: const DarwinNotificationDetails(),
+  );
 
   Future<void> _mostrarPush(RemoteMessage m) async {
     final n = m.notification;
@@ -149,8 +145,7 @@ class Notificaciones {
   Future<bool> pedirPermiso() async {
     if (!_listo) return false;
     if (Platform.isAndroid) {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       return await android?.requestNotificationsPermission() ?? true;
     }
     try {
@@ -195,34 +190,21 @@ class Notificaciones {
   /// Deja programados exactamente los recordatorios que tocan: cancela los
   /// que ya no aplican (cotización aceptada, rechazada, vencida o borrada) y
   /// programa o reprograma el resto.
-  Future<void> sincronizar(
-    List<Presupuesto> presupuestos,
-    SharedPreferences? prefs, {
-    required bool activos,
-  }) async {
+  Future<void> sincronizar(List<Presupuesto> presupuestos, SharedPreferences? prefs, {required bool activos}) async {
     if (!_listo || prefs == null) return;
-    final plan = activos
-        ? PlanRecordatorios.calcular(presupuestos, DateTime.now())
-        : const <Recordatorio>[];
+    final plan = activos ? PlanRecordatorios.calcular(presupuestos, DateTime.now()) : const <Recordatorio>[];
     await _programar(plan, prefs, _clave, 'Recordatorios de cotizaciones');
   }
 
   /// Igual que [sincronizar], para las visitas técnicas de la agenda.
-  Future<void> sincronizarVisitas(
-    List<Recordatorio> plan,
-    SharedPreferences? prefs, {
-    required bool activos,
-  }) async {
+  Future<void> sincronizarVisitas(List<Recordatorio> plan, SharedPreferences? prefs, {required bool activos}) async {
     if (!_listo || prefs == null) return;
     await _programar(activos ? plan : const [], prefs, _claveVisitas, 'Recordatorios de cotizaciones');
   }
 
-  Future<void> _programar(
-      List<Recordatorio> plan, SharedPreferences prefs, String clave, String nombreCanal) async {
+  Future<void> _programar(List<Recordatorio> plan, SharedPreferences prefs, String clave, String nombreCanal) async {
     final nuevos = {for (final r in plan) r.id};
-    final anteriores = (prefs.getStringList(clave) ?? const <String>[])
-        .map(int.tryParse)
-        .whereType<int>();
+    final anteriores = (prefs.getStringList(clave) ?? const <String>[]).map(int.tryParse).whereType<int>();
     for (final id in anteriores) {
       if (!nuevos.contains(id)) await _plugin.cancel(id: id);
     }

@@ -32,14 +32,14 @@ class Trabajo {
   final String creadoPorNombre;
 
   factory Trabajo.desdeMapa(String id, Map<String, dynamic> m) => Trabajo(
-        id: id,
-        titulo: Leer.texto(m['titulo']),
-        descripcion: Leer.texto(m['descripcion']),
-        clienteNombre: Leer.texto(m['clienteNombre']),
-        fecha: Fechas.leerOAhora(m['fecha']),
-        miniAntes: Leer.texto(m['miniAntes']),
-        miniDespues: Leer.texto(m['miniDespues']),
-        creadoPor: Leer.texto(m['creadoPor']),
-        creadoPorNombre: Leer.texto(m['creadoPorNombre']),
-      );
+    id: id,
+    titulo: Leer.texto(m['titulo']),
+    descripcion: Leer.texto(m['descripcion']),
+    clienteNombre: Leer.texto(m['clienteNombre']),
+    fecha: Fechas.leerOAhora(m['fecha']),
+    miniAntes: Leer.texto(m['miniAntes']),
+    miniDespues: Leer.texto(m['miniDespues']),
+    creadoPor: Leer.texto(m['creadoPor']),
+    creadoPorNombre: Leer.texto(m['creadoPorNombre']),
+  );
 }

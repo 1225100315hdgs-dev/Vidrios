@@ -32,8 +32,7 @@ class FotosMedidasRepositorio {
         'creadoPor': _sesion.uid,
         'fecha': FieldValue.serverTimestamp(),
       })
-      ..set(_rutas.fotoMedidaCompleta(_n, ref.id),
-          {'base64': base64Encode(foto.completa), 'creadoPor': _sesion.uid});
+      ..set(_rutas.fotoMedidaCompleta(_n, ref.id), {'base64': base64Encode(foto.completa), 'creadoPor': _sesion.uid});
     try {
       await lote.commit().timeout(const Duration(seconds: 8));
     } on TimeoutException {
@@ -55,11 +54,14 @@ class FotosMedidasRepositorio {
   }
 }
 
-final fotosMedidasRepositorioProvider = Provider<FotosMedidasRepositorio>((ref) =>
-    FotosMedidasRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final fotosMedidasRepositorioProvider = Provider<FotosMedidasRepositorio>(
+  (ref) => FotosMedidasRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
 final miniaturaMedidaProvider = FutureProvider.family<String?, String>(
-    (ref, id) => ref.watch(fotosMedidasRepositorioProvider).miniatura(id));
+  (ref, id) => ref.watch(fotosMedidasRepositorioProvider).miniatura(id),
+);
 
 final fotoMedidaCompletaProvider = FutureProvider.autoDispose.family<String?, String>(
-    (ref, id) => ref.watch(fotosMedidasRepositorioProvider).completa(id));
+  (ref, id) => ref.watch(fotosMedidasRepositorioProvider).completa(id),
+);

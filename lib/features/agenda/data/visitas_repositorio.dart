@@ -48,11 +48,15 @@ class VisitasRepositorio {
       creadoPorNombre: nueva ? (_sesion.nombre ?? '') : v.creadoPorNombre,
     ).aMapa(Timestamp.fromDate(v.fecha));
     final lote = _rutas.db.batch()..set(ref, datos);
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: nueva ? 'crear' : 'editar',
-        coleccion: 'visitas',
-        documentoId: ref.id,
-        despues: '${v.clienteNombre} ${v.fecha.toIso8601String()}');
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: nueva ? 'crear' : 'editar',
+      coleccion: 'visitas',
+      documentoId: ref.id,
+      despues: '${v.clienteNombre} ${v.fecha.toIso8601String()}',
+    );
     try {
       await lote.commit().sinEsperarServidor();
     } on FirebaseException catch (e) {
@@ -65,8 +69,15 @@ class VisitasRepositorio {
 
   Future<void> eliminar(Visita v) async {
     final lote = _rutas.db.batch()..delete(_rutas.visitas(_n).doc(v.id));
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'eliminar', coleccion: 'visitas', documentoId: v.id, antes: v.clienteNombre);
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'eliminar',
+      coleccion: 'visitas',
+      documentoId: v.id,
+      antes: v.clienteNombre,
+    );
     try {
       await lote.commit().sinEsperarServidor();
     } on FirebaseException catch (e) {
@@ -75,8 +86,8 @@ class VisitasRepositorio {
   }
 }
 
-final visitasRepositorioProvider = Provider<VisitasRepositorio>((ref) =>
-    VisitasRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final visitasRepositorioProvider = Provider<VisitasRepositorio>(
+  (ref) => VisitasRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
-final visitasProvider =
-    StreamProvider<List<Visita>>((ref) => ref.watch(visitasRepositorioProvider).visitas());
+final visitasProvider = StreamProvider<List<Visita>>((ref) => ref.watch(visitasRepositorioProvider).visitas());

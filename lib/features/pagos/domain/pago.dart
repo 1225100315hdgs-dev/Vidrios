@@ -11,8 +11,7 @@ enum MetodoPago {
   final String valor;
   final String etiqueta;
 
-  static MetodoPago desde(String? v) =>
-      MetodoPago.values.firstWhere((m) => m.valor == v, orElse: () => transferencia);
+  static MetodoPago desde(String? v) => MetodoPago.values.firstWhere((m) => m.valor == v, orElse: () => transferencia);
 }
 
 /// Cómo recibe el cliente su trabajo.
@@ -27,8 +26,7 @@ enum Entrega {
   /// Cómo se llama la etapa previa a "Terminado" en la línea de tiempo.
   final String etapaFinal;
 
-  static Entrega desde(String? v) =>
-      Entrega.values.firstWhere((e) => e.valor == v, orElse: () => instalacion);
+  static Entrega desde(String? v) => Entrega.values.firstWhere((e) => e.valor == v, orElse: () => instalacion);
 }
 
 enum EstadoPago {
@@ -40,8 +38,7 @@ enum EstadoPago {
   final String valor;
   final String etiqueta;
 
-  static EstadoPago desde(String? v) =>
-      EstadoPago.values.firstWhere((e) => e.valor == v, orElse: () => avisado);
+  static EstadoPago desde(String? v) => EstadoPago.values.firstWhere((e) => e.valor == v, orElse: () => avisado);
 }
 
 /// negocios/{n}/pagos/{presupuestoId}: el cliente avisa "Ya pagué" y el
@@ -78,31 +75,30 @@ class AvisoPago {
   final DateTime? revisadoEn;
 
   /// Lo que falta pagar (al recoger o al instalar).
-  int get restaCentavos =>
-      (totalCentavos - montoCentavos).clamp(0, totalCentavos);
+  int get restaCentavos => (totalCentavos - montoCentavos).clamp(0, totalCentavos);
 
   bool get pagadoCompleto => estado == EstadoPago.confirmado && restaCentavos == 0;
 
   factory AvisoPago.desdeMapa(String id, Map<String, dynamic> m) => AvisoPago(
-        presupuestoId: id,
-        clienteId: Leer.texto(m['clienteId']),
-        folio: Leer.texto(m['folio']),
-        montoCentavos: (m['montoCentavos'] as num?)?.toInt() ?? 0,
-        totalCentavos: (m['totalCentavos'] as num?)?.toInt() ?? 0,
-        metodo: MetodoPago.desde(m['metodo'] as String?),
-        entrega: Entrega.desde(m['entrega'] as String?),
-        estado: EstadoPago.desde(m['estado'] as String?),
-        referencia: Leer.texto(m['referencia']),
-        nota: Leer.texto(m['nota']),
-        avisadoEn: Fechas.leer(m['avisadoEn']),
-        revisadoEn: Fechas.leer(m['revisadoEn']),
-      );
+    presupuestoId: id,
+    clienteId: Leer.texto(m['clienteId']),
+    folio: Leer.texto(m['folio']),
+    montoCentavos: (m['montoCentavos'] as num?)?.toInt() ?? 0,
+    totalCentavos: (m['totalCentavos'] as num?)?.toInt() ?? 0,
+    metodo: MetodoPago.desde(m['metodo'] as String?),
+    entrega: Entrega.desde(m['entrega'] as String?),
+    estado: EstadoPago.desde(m['estado'] as String?),
+    referencia: Leer.texto(m['referencia']),
+    nota: Leer.texto(m['nota']),
+    avisadoEn: Fechas.leer(m['avisadoEn']),
+    revisadoEn: Fechas.leer(m['revisadoEn']),
+  );
 
   /// Opciones de monto: el anticipo (si es menor que el total) y el total.
   static List<int> opcionesMonto(int totalCentavos, int anticipoCentavos) => [
-        if (anticipoCentavos > 0 && anticipoCentavos < totalCentavos) anticipoCentavos,
-        totalCentavos,
-      ];
+    if (anticipoCentavos > 0 && anticipoCentavos < totalCentavos) anticipoCentavos,
+    totalCentavos,
+  ];
 }
 
 /// Números del tablero de Cobros: lo cobrado en el mes, lo que falta revisar
@@ -201,4 +197,3 @@ class CambiosPago {
     return (cambios, nuevo);
   }
 }
-

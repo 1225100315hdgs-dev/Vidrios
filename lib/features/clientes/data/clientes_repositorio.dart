@@ -26,27 +26,25 @@ class ClientesRepositorio {
 
   Stream<List<Cliente>> clientes({bool incluirArchivados = false}) {
     if (_sesion.negocioId == null) return Stream.value(const []);
-    return _rutas.clientes(_n).orderBy('nombreBusqueda').snapshots().map(
-        (s) => s.docs
-            .map((d) => Cliente.desdeMapa(d.id, d.data()))
-            .where((c) => incluirArchivados || !c.archivado)
-            .toList());
+    return _rutas
+        .clientes(_n)
+        .orderBy('nombreBusqueda')
+        .snapshots()
+        .map(
+          (s) => s.docs
+              .map((d) => Cliente.desdeMapa(d.id, d.data()))
+              .where((c) => incluirArchivados || !c.archivado)
+              .toList(),
+        );
   }
 
-  Stream<Cliente?> observar(String id) => _rutas
-      .clientes(_n)
-      .doc(id)
-      .snapshots()
-      .map((d) => d.exists ? Cliente.desdeMapa(d.id, d.data()!) : null);
+  Stream<Cliente?> observar(String id) =>
+      _rutas.clientes(_n).doc(id).snapshots().map((d) => d.exists ? Cliente.desdeMapa(d.id, d.data()!) : null);
 
   /// Detección de duplicados: cliente con el mismo teléfono (o null).
   Future<Cliente?> buscarPorTelefono(String telefono, {String? excepto}) async {
     final tel = Validadores.soloDigitos(telefono);
-    final s = await _rutas
-        .clientes(_n)
-        .where('telefono', isEqualTo: tel)
-        .limit(2)
-        .get();
+    final s = await _rutas.clientes(_n).where('telefono', isEqualTo: tel).limit(2).get();
     for (final d in s.docs) {
       if (d.id != excepto) return Cliente.desdeMapa(d.id, d.data());
     }
@@ -84,11 +82,7 @@ class ClientesRepositorio {
   /// (borrado lógico) para no romper el historial.
   Future<ResultadoBaja> eliminar(Cliente c) async {
     try {
-      final usados = await _rutas
-          .presupuestos(_n)
-          .where('clienteId', isEqualTo: c.id)
-          .limit(1)
-          .get();
+      final usados = await _rutas.presupuestos(_n).where('clienteId', isEqualTo: c.id).limit(1).get();
       final lote = _rutas.db.batch();
       final ResultadoBaja r;
       if (usados.docs.isNotEmpty) {
@@ -98,11 +92,15 @@ class ClientesRepositorio {
         lote.delete(_rutas.clientes(_n).doc(c.id));
         r = ResultadoBaja.eliminado;
       }
-      Bitacora.enLote(lote, _rutas, _sesion,
-          accion: r == ResultadoBaja.archivado ? 'archivar' : 'eliminar',
-          coleccion: 'clientes',
-          documentoId: c.id,
-          antes: '${c.nombre} (${c.telefono})');
+      Bitacora.enLote(
+        lote,
+        _rutas,
+        _sesion,
+        accion: r == ResultadoBaja.archivado ? 'archivar' : 'eliminar',
+        coleccion: 'clientes',
+        documentoId: c.id,
+        antes: '${c.nombre} (${c.telefono})',
+      );
       await lote.commit().sinEsperarServidor();
       return r;
     } on FirebaseException catch (e) {
@@ -115,9 +113,8 @@ class ClientesRepositorio {
   }
 }
 
-final clientesRepositorioProvider = Provider<ClientesRepositorio>((ref) =>
-    ClientesRepositorio(
-        ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final clientesRepositorioProvider = Provider<ClientesRepositorio>(
+  (ref) => ClientesRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
-final clientesProvider = StreamProvider<List<Cliente>>(
-    (ref) => ref.watch(clientesRepositorioProvider).clientes());
+final clientesProvider = StreamProvider<List<Cliente>>((ref) => ref.watch(clientesRepositorioProvider).clientes());

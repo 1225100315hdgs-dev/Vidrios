@@ -25,10 +25,9 @@ class ServicioIA {
   /// Cuánto "piensa" el modelo antes de contestar. Los Gemini 3 usan nivel
   /// (minimal = respuesta rápida); los 2.5 usan presupuesto (0 = sin pensar).
   /// [leer] = true para leer fotos, donde conviene un poco más de cuidado.
-  static ThinkingConfig pensamiento(String modelo, {bool leer = false}) =>
-      modelo.startsWith('gemini-2.5')
-          ? ThinkingConfig.withThinkingBudget(leer ? 512 : 0)
-          : ThinkingConfig.withThinkingLevel(leer ? ThinkingLevel.low : ThinkingLevel.minimal);
+  static ThinkingConfig pensamiento(String modelo, {bool leer = false}) => modelo.startsWith('gemini-2.5')
+      ? ThinkingConfig.withThinkingBudget(leer ? 512 : 0)
+      : ThinkingConfig.withThinkingLevel(leer ? ThinkingLevel.low : ThinkingLevel.minimal);
   static const _claveUso = 'ia_uso_diario';
 
   /// Primer modelo que funcionó en este teléfono: los siguientes mensajes
@@ -42,8 +41,10 @@ class ServicioIA {
     final ahora = DateTime.now();
     final guardado = _prefs?.getString(_claveUso);
     if (!LimiteIA.puedeUsar(guardado, ahora)) {
-      throw Exception('Se alcanzó el límite diario de IA de este teléfono '
-          '(${LimiteIA.porDia} usos). Mañana se reinicia.');
+      throw Exception(
+        'Se alcanzó el límite diario de IA de este teléfono '
+        '(${LimiteIA.porDia} usos). Mañana se reinicia.',
+      );
     }
     _prefs?.setString(_claveUso, LimiteIA.registrar(guardado, ahora));
   }
@@ -64,10 +65,7 @@ class ServicioIA {
     final t = e.toString().toLowerCase();
     // También si el modelo no acepta la configuración de razonamiento: se
     // prueba el siguiente en vez de fallar.
-    return t.contains('not found') ||
-        t.contains('404') ||
-        t.contains('is not supported') ||
-        t.contains('thinking');
+    return t.contains('not found') || t.contains('404') || t.contains('is not supported') || t.contains('thinking');
   }
 
   GenerativeModel _modelo(String nombre, {String? sistema, GenerationConfig? config}) =>
@@ -96,32 +94,37 @@ class ServicioIA {
   /// Lee las medidas escritas en la foto de la hoja del cliente.
   Future<List<MedidaLeida>> leerHoja(Uint8List jpg) async {
     _contarUso();
-    final esquema = Schema.object(properties: {
-      'medidas': Schema.array(
-        items: Schema.object(
-          properties: {
-            'ancho': Schema.number(),
-            'alto': Schema.number(),
-            'piezas': Schema.integer(),
-            'unidad': Schema.enumString(enumValues: ['cm', 'mm', 'm', 'in']),
-            'nota': Schema.string(),
-            'dudosa': Schema.boolean(),
-          },
-          optionalProperties: ['piezas', 'nota', 'dudosa'],
-        ),
-      ),
-    });
-    final respuesta = await _conRespaldo((m) => _modelo(
-          m,
-          config: GenerationConfig(
-            responseMimeType: 'application/json',
-            responseSchema: esquema,
-            temperature: 0,
-            thinkingConfig: pensamiento(m, leer: true),
+    final esquema = Schema.object(
+      properties: {
+        'medidas': Schema.array(
+          items: Schema.object(
+            properties: {
+              'ancho': Schema.number(),
+              'alto': Schema.number(),
+              'piezas': Schema.integer(),
+              'unidad': Schema.enumString(enumValues: ['cm', 'mm', 'm', 'in']),
+              'nota': Schema.string(),
+              'dudosa': Schema.boolean(),
+            },
+            optionalProperties: ['piezas', 'nota', 'dudosa'],
           ),
-        ).generateContent([
-          Content.multi([const TextPart(PromptsIA.leerHoja), InlineDataPart('image/jpeg', jpg)]),
-        ]));
+        ),
+      },
+    );
+    final respuesta = await _conRespaldo(
+      (m) =>
+          _modelo(
+            m,
+            config: GenerationConfig(
+              responseMimeType: 'application/json',
+              responseSchema: esquema,
+              temperature: 0,
+              thinkingConfig: pensamiento(m, leer: true),
+            ),
+          ).generateContent([
+            Content.multi([const TextPart(PromptsIA.leerHoja), InlineDataPart('image/jpeg', jpg)]),
+          ]),
+    );
     return RespuestasIA.medidas(respuesta.text ?? '');
   }
 
@@ -138,25 +141,30 @@ class ServicioIA {
       },
       optionalProperties: ['piezas', 'dudosa'],
     );
-    final esquema = Schema.object(properties: {
-      'transcripcion': Schema.string(),
-      'cliente': Schema.string(),
-      'telefono': Schema.string(),
-      'material': Schema.string(),
-      'instalacion': Schema.boolean(),
-      'medidas': Schema.array(items: medida),
-    });
-    final respuesta = await _conRespaldo((m) => _modelo(
-          m,
-          config: GenerationConfig(
-            responseMimeType: 'application/json',
-            responseSchema: esquema,
-            temperature: 0,
-            thinkingConfig: pensamiento(m, leer: true),
-          ),
-        ).generateContent([
-          Content.multi([const TextPart(PromptsVoz.cotizar), InlineDataPart('audio/aac', aac)]),
-        ]));
+    final esquema = Schema.object(
+      properties: {
+        'transcripcion': Schema.string(),
+        'cliente': Schema.string(),
+        'telefono': Schema.string(),
+        'material': Schema.string(),
+        'instalacion': Schema.boolean(),
+        'medidas': Schema.array(items: medida),
+      },
+    );
+    final respuesta = await _conRespaldo(
+      (m) =>
+          _modelo(
+            m,
+            config: GenerationConfig(
+              responseMimeType: 'application/json',
+              responseSchema: esquema,
+              temperature: 0,
+              thinkingConfig: pensamiento(m, leer: true),
+            ),
+          ).generateContent([
+            Content.multi([const TextPart(PromptsVoz.cotizar), InlineDataPart('audio/aac', aac)]),
+          ]),
+    );
     return CotizacionVoz.desdeRespuesta(respuesta.text ?? '');
   }
 
@@ -175,36 +183,42 @@ class ServicioIA {
       },
       optionalProperties: ['piezas', 'nota', 'dudosa'],
     );
-    final esquema = Schema.object(properties: {
-      'transcripcion': Schema.string(),
-      'cliente': Schema.string(),
-      'telefono': Schema.string(),
-      'material': Schema.string(),
-      'instalacion': Schema.boolean(),
-      'medidas': Schema.array(items: medida),
-    });
-    final respuesta = await _conRespaldo((m) => _modelo(
-          m,
-          config: GenerationConfig(
-            responseMimeType: 'application/json',
-            responseSchema: esquema,
-            temperature: 0,
-            thinkingConfig: pensamiento(m, leer: true),
-          ),
-        ).generateContent([
-          Content.multi([const TextPart(PromptsVoz.cotizarFoto), InlineDataPart('image/jpeg', jpg)]),
-        ]));
+    final esquema = Schema.object(
+      properties: {
+        'transcripcion': Schema.string(),
+        'cliente': Schema.string(),
+        'telefono': Schema.string(),
+        'material': Schema.string(),
+        'instalacion': Schema.boolean(),
+        'medidas': Schema.array(items: medida),
+      },
+    );
+    final respuesta = await _conRespaldo(
+      (m) =>
+          _modelo(
+            m,
+            config: GenerationConfig(
+              responseMimeType: 'application/json',
+              responseSchema: esquema,
+              temperature: 0,
+              thinkingConfig: pensamiento(m, leer: true),
+            ),
+          ).generateContent([
+            Content.multi([const TextPart(PromptsVoz.cotizarFoto), InlineDataPart('image/jpeg', jpg)]),
+          ]),
+    );
     return CotizacionVoz.desdeRespuesta(respuesta.text ?? '');
   }
 
   /// Respuesta de texto corta (reescribir mensajes, analizar reportes).
   Future<String> texto(String prompt, {double temperatura = 0.6}) async {
     _contarUso();
-    final r = await _conRespaldo((m) => _modelo(
-          m,
-          config: GenerationConfig(
-              temperature: temperatura, maxOutputTokens: 1024, thinkingConfig: pensamiento(m)),
-        ).generateContent([Content.text(prompt)]));
+    final r = await _conRespaldo(
+      (m) => _modelo(
+        m,
+        config: GenerationConfig(temperature: temperatura, maxOutputTokens: 1024, thinkingConfig: pensamiento(m)),
+      ).generateContent([Content.text(prompt)]),
+    );
     return RespuestasIA.textoLimpio(r.text ?? '');
   }
 
@@ -224,12 +238,15 @@ class ChatIA {
   ChatSession _nuevaSesion() {
     final modelo = ServicioIA.modelos[_indiceModelo];
     return _servicio
-        ._modelo(modelo,
-            sistema: _sistema,
-            config: GenerationConfig(
-                temperature: 0.5,
-                maxOutputTokens: 1500,
-                thinkingConfig: ServicioIA.pensamiento(modelo)))
+        ._modelo(
+          modelo,
+          sistema: _sistema,
+          config: GenerationConfig(
+            temperature: 0.5,
+            maxOutputTokens: 1500,
+            thinkingConfig: ServicioIA.pensamiento(modelo),
+          ),
+        )
         .startChat(history: List.of(_historial));
   }
 
@@ -266,5 +283,4 @@ class ChatIA {
   }
 }
 
-final servicioIAProvider =
-    Provider<ServicioIA>((ref) => ServicioIA(ref.watch(preferenciasProvider)));
+final servicioIAProvider = Provider<ServicioIA>((ref) => ServicioIA(ref.watch(preferenciasProvider)));

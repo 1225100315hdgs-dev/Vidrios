@@ -140,10 +140,7 @@ class GuiaCuidados {
         'Lubrica las ruedas y bisagras con silicón en aerosol cada 6 meses.',
         'Si la puerta o ventana se baja o roza, pide un ajuste antes de que se dañe.',
       ],
-      evitar: [
-        'Aceite de cocina o grasa: juntan polvo y traban el riel.',
-        'Azotar puertas o ventanas corredizas.',
-      ],
+      evitar: ['Aceite de cocina o grasa: juntan polvo y traban el riel.', 'Azotar puertas o ventanas corredizas.'],
     ),
   ];
 

@@ -23,8 +23,9 @@ class PortalRepositorio {
 
   Stream<EnlacePublico?> observar(String presupuestoId) {
     if (_sesion.negocioId == null) return Stream.value(null);
-    return _de(presupuestoId).snapshots().map((s) =>
-        s.docs.isEmpty ? null : EnlacePublico.desdeMapa(s.docs.first.id, s.docs.first.data()));
+    return _de(presupuestoId)
+        .snapshots()
+        .map((s) => s.docs.isEmpty ? null : EnlacePublico.desdeMapa(s.docs.first.id, s.docs.first.data()));
   }
 
   /// Crea el enlace (o actualiza sus datos si ya existe) y devuelve su URL.
@@ -93,8 +94,10 @@ class PortalRepositorio {
   }
 }
 
-final portalRepositorioProvider = Provider<PortalRepositorio>((ref) =>
-    PortalRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final portalRepositorioProvider = Provider<PortalRepositorio>(
+  (ref) => PortalRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
 final enlacePublicoProvider = StreamProvider.autoDispose.family<EnlacePublico?, String>(
-    (ref, id) => ref.watch(portalRepositorioProvider).observar(id));
+  (ref, id) => ref.watch(portalRepositorioProvider).observar(id),
+);

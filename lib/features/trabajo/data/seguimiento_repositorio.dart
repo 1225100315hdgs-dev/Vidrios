@@ -28,8 +28,10 @@ class SeguimientoRepositorio {
 
   Stream<List<Seguimiento>> todos() {
     if (_sesion.negocioId == null) return Stream.value(const []);
-    return _rutas.seguimiento(_n).snapshots().map(
-        (s) => s.docs.map((d) => Seguimiento.desdeMapa(d.id, d.data())).toList());
+    return _rutas
+        .seguimiento(_n)
+        .snapshots()
+        .map((s) => s.docs.map((d) => Seguimiento.desdeMapa(d.id, d.data())).toList());
   }
 
   /// Pasa el trabajo a [etapa]. Solo en cotizaciones aprobadas.
@@ -57,12 +59,16 @@ class SeguimientoRepositorio {
         'actualizadoEn': FieldValue.serverTimestamp(),
         'actualizadoPor': _sesion.uid,
       });
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'seguimiento',
-        coleccion: 'seguimiento',
-        documentoId: p.id,
-        antes: actual?.etapa.valor ?? 'aprobado',
-        despues: etapa.valor);
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'seguimiento',
+      coleccion: 'seguimiento',
+      documentoId: p.id,
+      antes: actual?.etapa.valor ?? 'aprobado',
+      despues: etapa.valor,
+    );
     try {
       await lote.commit().sinEsperarServidor();
     } on FirebaseException catch (e) {
@@ -71,11 +77,14 @@ class SeguimientoRepositorio {
   }
 }
 
-final seguimientoRepositorioProvider = Provider<SeguimientoRepositorio>((ref) =>
-    SeguimientoRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final seguimientoRepositorioProvider = Provider<SeguimientoRepositorio>(
+  (ref) => SeguimientoRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
 final seguimientoProvider = StreamProvider.autoDispose.family<Seguimiento?, String>(
-    (ref, id) => ref.watch(seguimientoRepositorioProvider).observar(id));
+  (ref, id) => ref.watch(seguimientoRepositorioProvider).observar(id),
+);
 
 final seguimientosProvider = StreamProvider<List<Seguimiento>>(
-    (ref) => ref.watch(seguimientoRepositorioProvider).todos());
+  (ref) => ref.watch(seguimientoRepositorioProvider).todos(),
+);

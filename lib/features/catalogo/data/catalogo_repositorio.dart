@@ -24,18 +24,27 @@ class CatalogoRepositorio {
 
   Stream<List<MaterialCatalogo>> materiales({bool soloActivos = false}) {
     if (_sesion.negocioId == null) return Stream.value(const []);
-    return _rutas.materiales(_n).orderBy('nombre').snapshots().map((s) => s.docs
-        .map((d) => MaterialCatalogo.desdeMapa(d.id, d.data()))
-        .where((m) => !soloActivos || m.activo)
-        .toList());
+    return _rutas
+        .materiales(_n)
+        .orderBy('nombre')
+        .snapshots()
+        .map(
+          (s) => s.docs
+              .map((d) => MaterialCatalogo.desdeMapa(d.id, d.data()))
+              .where((m) => !soloActivos || m.activo)
+              .toList(),
+        );
   }
 
   Stream<List<Accesorio>> accesorios({bool soloActivos = false}) {
     if (_sesion.negocioId == null) return Stream.value(const []);
-    return _rutas.accesorios(_n).orderBy('nombre').snapshots().map((s) => s.docs
-        .map((d) => Accesorio.desdeMapa(d.id, d.data()))
-        .where((a) => !soloActivos || a.activo)
-        .toList());
+    return _rutas
+        .accesorios(_n)
+        .orderBy('nombre')
+        .snapshots()
+        .map(
+          (s) => s.docs.map((d) => Accesorio.desdeMapa(d.id, d.data())).where((a) => !soloActivos || a.activo).toList(),
+        );
   }
 
   /// Costo de compra (solo administrador; el empleado no lo puede leer).
@@ -47,11 +56,7 @@ class CatalogoRepositorio {
   String nuevoIdMaterial() => _rutas.materiales(_n).doc().id;
   String nuevoIdAccesorio() => _rutas.accesorios(_n).doc().id;
 
-  Future<void> guardarMaterial(
-    MaterialCatalogo m, {
-    int? costoCentavos,
-    int? precioAnteriorCentavos,
-  }) async {
+  Future<void> guardarMaterial(MaterialCatalogo m, {int? costoCentavos, int? precioAnteriorCentavos}) async {
     try {
       final ref = _rutas.materiales(_n).doc(m.id);
       final lote = _rutas.db.batch()..set(ref, m.aMapa());
@@ -61,8 +66,7 @@ class CatalogoRepositorio {
           'actualizadoEn': FieldValue.serverTimestamp(),
         });
       }
-      final cambioPrecio = precioAnteriorCentavos != null &&
-          precioAnteriorCentavos != m.precioCentavos;
+      final cambioPrecio = precioAnteriorCentavos != null && precioAnteriorCentavos != m.precioCentavos;
       if (cambioPrecio) {
         lote.set(ref.collection('historialPrecios').doc(), {
           'precioAnteriorCentavos': precioAnteriorCentavos,
@@ -72,14 +76,16 @@ class CatalogoRepositorio {
           'fecha': FieldValue.serverTimestamp(),
         });
       }
-      Bitacora.enLote(lote, _rutas, _sesion,
-          accion: precioAnteriorCentavos == null
-              ? 'crear'
-              : (cambioPrecio ? 'cambio_precio' : 'editar'),
-          coleccion: 'materiales',
-          documentoId: m.id,
-          antes: cambioPrecio ? Dinero.aTextoPlano(precioAnteriorCentavos) : '',
-          despues: '${m.nombre}: ${Dinero.aTextoPlano(m.precioCentavos)}');
+      Bitacora.enLote(
+        lote,
+        _rutas,
+        _sesion,
+        accion: precioAnteriorCentavos == null ? 'crear' : (cambioPrecio ? 'cambio_precio' : 'editar'),
+        coleccion: 'materiales',
+        documentoId: m.id,
+        antes: cambioPrecio ? Dinero.aTextoPlano(precioAnteriorCentavos) : '',
+        despues: '${m.nombre}: ${Dinero.aTextoPlano(m.precioCentavos)}',
+      );
       await lote.commit().sinEsperarServidor();
     } on FirebaseException catch (e) {
       throw Fallo(Fallo.mensajeFirestore(e.code));
@@ -88,18 +94,18 @@ class CatalogoRepositorio {
 
   Future<void> guardarAccesorio(Accesorio a, {int? precioAnteriorCentavos}) async {
     try {
-      final lote = _rutas.db.batch()
-        ..set(_rutas.accesorios(_n).doc(a.id), a.aMapa());
-      final cambio = precioAnteriorCentavos != null &&
-          precioAnteriorCentavos != a.precioCentavos;
-      Bitacora.enLote(lote, _rutas, _sesion,
-          accion: precioAnteriorCentavos == null
-              ? 'crear'
-              : (cambio ? 'cambio_precio' : 'editar'),
-          coleccion: 'accesorios',
-          documentoId: a.id,
-          antes: cambio ? Dinero.aTextoPlano(precioAnteriorCentavos) : '',
-          despues: '${a.nombre}: ${Dinero.aTextoPlano(a.precioCentavos)}');
+      final lote = _rutas.db.batch()..set(_rutas.accesorios(_n).doc(a.id), a.aMapa());
+      final cambio = precioAnteriorCentavos != null && precioAnteriorCentavos != a.precioCentavos;
+      Bitacora.enLote(
+        lote,
+        _rutas,
+        _sesion,
+        accion: precioAnteriorCentavos == null ? 'crear' : (cambio ? 'cambio_precio' : 'editar'),
+        coleccion: 'accesorios',
+        documentoId: a.id,
+        antes: cambio ? Dinero.aTextoPlano(precioAnteriorCentavos) : '',
+        despues: '${a.nombre}: ${Dinero.aTextoPlano(a.precioCentavos)}',
+      );
       await lote.commit().sinEsperarServidor();
     } on FirebaseException catch (e) {
       throw Fallo(Fallo.mensajeFirestore(e.code));
@@ -112,19 +118,18 @@ class CatalogoRepositorio {
     required String nombre,
     required bool activo,
   }) async {
-    final col = coleccion == 'materiales'
-        ? _rutas.materiales(_n)
-        : _rutas.accesorios(_n);
+    final col = coleccion == 'materiales' ? _rutas.materiales(_n) : _rutas.accesorios(_n);
     final lote = _rutas.db.batch()
-      ..update(col.doc(id), {
-        'activo': activo,
-        'actualizadoEn': FieldValue.serverTimestamp(),
-      });
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: activo ? 'activar' : 'desactivar',
-        coleccion: coleccion,
-        documentoId: id,
-        despues: nombre);
+      ..update(col.doc(id), {'activo': activo, 'actualizadoEn': FieldValue.serverTimestamp()});
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: activo ? 'activar' : 'desactivar',
+      coleccion: coleccion,
+      documentoId: id,
+      despues: nombre,
+    );
     await lote.commit().sinEsperarServidor();
   }
 
@@ -173,30 +178,31 @@ class CatalogoRepositorio {
     for (final (nombre, cat, precio) in accesorios) {
       final ref = _rutas.accesorios(_n).doc();
       lote.set(
-          ref,
-          Accesorio(
-                  id: ref.id,
-                  nombre: nombre,
-                  categoria: cat,
-                  precioCentavos: precio,
-                  actualizadoEn: ahora)
-              .aMapa());
+        ref,
+        Accesorio(id: ref.id, nombre: nombre, categoria: cat, precioCentavos: precio, actualizadoEn: ahora).aMapa(),
+      );
     }
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'catalogo_ejemplo',
-        coleccion: 'materiales',
-        documentoId: '-',
-        despues: '${materiales.length} materiales, ${accesorios.length} accesorios');
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'catalogo_ejemplo',
+      coleccion: 'materiales',
+      documentoId: '-',
+      despues: '${materiales.length} materiales, ${accesorios.length} accesorios',
+    );
     await lote.commit().sinEsperarServidor();
   }
 }
 
-final catalogoRepositorioProvider = Provider<CatalogoRepositorio>((ref) =>
-    CatalogoRepositorio(
-        ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final catalogoRepositorioProvider = Provider<CatalogoRepositorio>(
+  (ref) => CatalogoRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
 final materialesActivosProvider = StreamProvider<List<MaterialCatalogo>>(
-    (ref) => ref.watch(catalogoRepositorioProvider).materiales(soloActivos: true));
+  (ref) => ref.watch(catalogoRepositorioProvider).materiales(soloActivos: true),
+);
 
 final accesoriosActivosProvider = StreamProvider<List<Accesorio>>(
-    (ref) => ref.watch(catalogoRepositorioProvider).accesorios(soloActivos: true));
+  (ref) => ref.watch(catalogoRepositorioProvider).accesorios(soloActivos: true),
+);

@@ -4,20 +4,10 @@ import 'package:vidrio_presupuestos/core/router/rutas.dart';
 import 'package:vidrio_presupuestos/core/sesion/sesion.dart';
 
 void main() {
-  const admin = Sesion(
-      estado: EstadoSesion.activa,
-      uid: 'a',
-      negocioId: 'n1',
-      rol: Rol.administrador);
-  const cliente = Sesion(
-      estado: EstadoSesion.activa,
-      uid: 'c',
-      negocioId: 'n1',
-      rol: Rol.cliente,
-      clienteId: 'c1');
+  const admin = Sesion(estado: EstadoSesion.activa, uid: 'a', negocioId: 'n1', rol: Rol.administrador);
+  const cliente = Sesion(estado: EstadoSesion.activa, uid: 'c', negocioId: 'n1', rol: Rol.cliente, clienteId: 'c1');
 
-  String? ir(Sesion s, String ruta) =>
-      calcularRedireccion(sesion: s, ubicacion: ruta);
+  String? ir(Sesion s, String ruta) => calcularRedireccion(sesion: s, ubicacion: ruta);
 
   group('Mientras carga', () {
     test('todo se queda en el Splash', () {
@@ -40,11 +30,7 @@ void main() {
   });
 
   group('Cuenta que aún no puede entrar', () {
-    for (final estado in [
-      EstadoSesion.correoNoVerificado,
-      EstadoSesion.sinNegocio,
-      EstadoSesion.inactivo,
-    ]) {
+    for (final estado in [EstadoSesion.correoNoVerificado, EstadoSesion.sinNegocio, EstadoSesion.inactivo]) {
       test('$estado siempre va a estado de cuenta', () {
         final s = Sesion(estado: estado, uid: 'x');
         expect(ir(s, Rutas.inicio), Rutas.estadoCuenta);
@@ -117,8 +103,7 @@ void main() {
     test('esCliente pide la ficha vinculada', () {
       expect(cliente.esCliente, isTrue);
       expect(cliente.esAdmin, isFalse);
-      const sinFicha = Sesion(
-          estado: EstadoSesion.activa, uid: 'c', negocioId: 'n1', rol: Rol.cliente);
+      const sinFicha = Sesion(estado: EstadoSesion.activa, uid: 'c', negocioId: 'n1', rol: Rol.cliente);
       expect(sinFicha.esCliente, isFalse);
       expect(admin.esCliente, isFalse);
     });

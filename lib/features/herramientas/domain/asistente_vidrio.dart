@@ -143,91 +143,91 @@ class AsistenteVidrio {
     final grosor = grande ? '8' : '6';
     return switch (r.prioridad) {
       Prioridad.privacidad => Recomendacion(
-          vidrio: 'Templado esmerilado',
-          grosorMm: grosor,
-          acabado: 'Canto pulido',
-          razones: const [
-            'El esmerilado deja pasar la luz pero no deja ver hacia adentro.',
-            'Disimula las manchas de agua y sarro.',
-          ],
-          alternativa: 'Templado claro con vinil esmerilado (más económico de cambiar).',
-          advertencias: const [_templadoObligatorio],
-        ),
+        vidrio: 'Templado esmerilado',
+        grosorMm: grosor,
+        acabado: 'Canto pulido',
+        razones: const [
+          'El esmerilado deja pasar la luz pero no deja ver hacia adentro.',
+          'Disimula las manchas de agua y sarro.',
+        ],
+        alternativa: 'Templado claro con vinil esmerilado (más económico de cambiar).',
+        advertencias: const [_templadoObligatorio],
+      ),
       Prioridad.estetica => Recomendacion(
-          vidrio: 'Templado claro',
-          grosorMm: grande ? '10' : '8',
-          acabado: 'Canto pulido brillante y herrajes de acero inoxidable',
-          razones: const [
-            'El vidrio claro hace que el baño se vea más amplio.',
-            'Más grosor se siente más firme y se ve más elegante.',
-          ],
-          alternativa: 'Templado extra claro (sin tono verde) para un acabado premium.',
-          advertencias: const [_templadoObligatorio],
-        ),
+        vidrio: 'Templado claro',
+        grosorMm: grande ? '10' : '8',
+        acabado: 'Canto pulido brillante y herrajes de acero inoxidable',
+        razones: const [
+          'El vidrio claro hace que el baño se vea más amplio.',
+          'Más grosor se siente más firme y se ve más elegante.',
+        ],
+        alternativa: 'Templado extra claro (sin tono verde) para un acabado premium.',
+        advertencias: const [_templadoObligatorio],
+      ),
       Prioridad.economico => const Recomendacion(
-          vidrio: 'Templado claro',
-          grosorMm: '6',
-          acabado: 'Canto pulido, cancel corredizo de aluminio',
-          razones: [
-            'Es la opción más común y económica para cancel de baño.',
-            'El cancel corredizo usa menos herrajes que el abatible.',
-          ],
-          advertencias: [_templadoObligatorio],
-        ),
+        vidrio: 'Templado claro',
+        grosorMm: '6',
+        acabado: 'Canto pulido, cancel corredizo de aluminio',
+        razones: [
+          'Es la opción más común y económica para cancel de baño.',
+          'El cancel corredizo usa menos herrajes que el abatible.',
+        ],
+        advertencias: [_templadoObligatorio],
+      ),
       _ => Recomendacion(
-          vidrio: 'Templado claro',
-          grosorMm: grosor,
-          acabado: 'Canto pulido',
-          razones: const [
-            'El templado es hasta 5 veces más resistente que el vidrio normal.',
-            'Si se rompe, se hace pedacitos sin filo.',
-          ],
-          alternativa: 'Templado esmerilado si también se busca privacidad.',
-          advertencias: const [_templadoObligatorio],
-        ),
+        vidrio: 'Templado claro',
+        grosorMm: grosor,
+        acabado: 'Canto pulido',
+        razones: const [
+          'El templado es hasta 5 veces más resistente que el vidrio normal.',
+          'Si se rompe, se hace pedacitos sin filo.',
+        ],
+        alternativa: 'Templado esmerilado si también se busca privacidad.',
+        advertencias: const [_templadoObligatorio],
+      ),
     };
   }
 
   static Recomendacion _puerta(RespuestasAsistente r) => Recomendacion(
-        vidrio: r.prioridad == Prioridad.privacidad ? 'Templado esmerilado' : 'Templado claro',
-        grosorMm: '10',
-        acabado: 'Canto pulido, herrajes de piso o bisagras hidráulicas',
-        razones: const [
-          '10 mm es el grosor estándar para puertas de cristal sin marco.',
-          'Soporta el uso diario y los golpes de la puerta al cerrar.',
-        ],
-        alternativa: r.prioridad == Prioridad.seguridad
-            ? 'Laminado templado 5+5 para que no se caiga aunque se estrelle.'
-            : null,
-        advertencias: const [_templadoObligatorio],
-      );
+    vidrio: r.prioridad == Prioridad.privacidad ? 'Templado esmerilado' : 'Templado claro',
+    grosorMm: '10',
+    acabado: 'Canto pulido, herrajes de piso o bisagras hidráulicas',
+    razones: const [
+      '10 mm es el grosor estándar para puertas de cristal sin marco.',
+      'Soporta el uso diario y los golpes de la puerta al cerrar.',
+    ],
+    alternativa: r.prioridad == Prioridad.seguridad
+        ? 'Laminado templado 5+5 para que no se caiga aunque se estrelle.'
+        : null,
+    advertencias: const [_templadoObligatorio],
+  );
 
   static Recomendacion _barandal(RespuestasAsistente r) => const Recomendacion(
-        vidrio: 'Laminado templado',
-        grosorMm: '6+6',
-        acabado: 'Canto pulido, sujeción con botones o perfil de aluminio',
-        razones: [
-          'Si una hoja se rompe, la película mantiene el vidrio en su lugar.',
-          'Es lo recomendado donde hay riesgo de caída.',
-        ],
-        alternativa: 'Laminado 8+8 en tramos muy largos o en exteriores con viento.',
-        advertencias: [
-          'En barandales no se debe usar vidrio templado simple: si se rompe, '
-              'el hueco queda abierto.',
-        ],
-      );
+    vidrio: 'Laminado templado',
+    grosorMm: '6+6',
+    acabado: 'Canto pulido, sujeción con botones o perfil de aluminio',
+    razones: [
+      'Si una hoja se rompe, la película mantiene el vidrio en su lugar.',
+      'Es lo recomendado donde hay riesgo de caída.',
+    ],
+    alternativa: 'Laminado 8+8 en tramos muy largos o en exteriores con viento.',
+    advertencias: [
+      'En barandales no se debe usar vidrio templado simple: si se rompe, '
+          'el hueco queda abierto.',
+    ],
+  );
 
   static Recomendacion _division(RespuestasAsistente r) => Recomendacion(
-        vidrio: r.prioridad == Prioridad.privacidad ? 'Templado esmerilado' : 'Templado claro',
-        grosorMm: '10',
-        acabado: 'Canto pulido, perfil de aluminio de piso a techo',
-        razones: [
-          'Separa el espacio sin quitar la luz natural.',
-          if (r.prioridad == Prioridad.privacidad)
-            'Se puede combinar con franjas de vinil esmerilado a la altura de la vista.',
-        ],
-        advertencias: const [_templadoObligatorio],
-      );
+    vidrio: r.prioridad == Prioridad.privacidad ? 'Templado esmerilado' : 'Templado claro',
+    grosorMm: '10',
+    acabado: 'Canto pulido, perfil de aluminio de piso a techo',
+    razones: [
+      'Separa el espacio sin quitar la luz natural.',
+      if (r.prioridad == Prioridad.privacidad)
+        'Se puede combinar con franjas de vinil esmerilado a la altura de la vista.',
+    ],
+    advertencias: const [_templadoObligatorio],
+  );
 
   static Recomendacion _ventana(RespuestasAsistente r, bool chico, bool grande) {
     final base = grande ? '6' : (chico ? '4' : '6');
@@ -236,100 +236,90 @@ class AsistenteVidrio {
         : const <String>[];
     return switch (r.prioridad) {
       Prioridad.privacidad => Recomendacion(
-          vidrio: 'Esmerilado (satinado)',
-          grosorMm: base,
-          acabado: 'Sin acabado de canto (va dentro del marco)',
-          razones: const [
-            'Deja pasar la luz pero no se ve hacia adentro.',
-            'Ideal para baños y ventanas que dan a la calle.',
-          ],
-          alternativa: 'Vidrio claro con película esmerilada: se puede quitar después.',
-        ),
+        vidrio: 'Esmerilado (satinado)',
+        grosorMm: base,
+        acabado: 'Sin acabado de canto (va dentro del marco)',
+        razones: const [
+          'Deja pasar la luz pero no se ve hacia adentro.',
+          'Ideal para baños y ventanas que dan a la calle.',
+        ],
+        alternativa: 'Vidrio claro con película esmerilada: se puede quitar después.',
+      ),
       Prioridad.sol => const Recomendacion(
-          vidrio: 'Reflecta (filtrasol) bronce o humo',
-          grosorMm: '6',
-          acabado: 'Sin acabado de canto',
-          razones: [
-            'Refleja parte del sol y reduce el calor dentro de la casa.',
-            'De día da privacidad desde afuera.',
-          ],
-          alternativa: 'Vidrio claro con película de control solar.',
-          advertencias: [
-            'De noche, con la luz encendida adentro, sí se ve desde afuera.',
-          ],
-        ),
+        vidrio: 'Reflecta (filtrasol) bronce o humo',
+        grosorMm: '6',
+        acabado: 'Sin acabado de canto',
+        razones: ['Refleja parte del sol y reduce el calor dentro de la casa.', 'De día da privacidad desde afuera.'],
+        alternativa: 'Vidrio claro con película de control solar.',
+        advertencias: ['De noche, con la luz encendida adentro, sí se ve desde afuera.'],
+      ),
       Prioridad.seguridad => Recomendacion(
-          vidrio: 'Laminado claro',
-          grosorMm: grande ? '4+4' : '3+3',
-          acabado: 'Sin acabado de canto',
-          razones: [
-            'Si se rompe, los pedazos se quedan pegados a la película.',
-            'Dificulta que alguien entre rompiendo la ventana.',
-            ...seguridadExtra,
-          ],
-        ),
+        vidrio: 'Laminado claro',
+        grosorMm: grande ? '4+4' : '3+3',
+        acabado: 'Sin acabado de canto',
+        razones: [
+          'Si se rompe, los pedazos se quedan pegados a la película.',
+          'Dificulta que alguien entre rompiendo la ventana.',
+          ...seguridadExtra,
+        ],
+      ),
       Prioridad.estetica => const Recomendacion(
-          vidrio: 'Claro',
-          grosorMm: '6',
-          acabado: 'Sin acabado de canto, perfil de aluminio negro o natural',
-          razones: [
-            'Máxima transparencia y luz natural.',
-            '6 mm se siente firme y aísla mejor el ruido que 4 mm.',
-          ],
-          alternativa: 'Doble vidrio (vidrio aislante) si se busca menos ruido.',
-        ),
+        vidrio: 'Claro',
+        grosorMm: '6',
+        acabado: 'Sin acabado de canto, perfil de aluminio negro o natural',
+        razones: ['Máxima transparencia y luz natural.', '6 mm se siente firme y aísla mejor el ruido que 4 mm.'],
+        alternativa: 'Doble vidrio (vidrio aislante) si se busca menos ruido.',
+      ),
       Prioridad.economico => Recomendacion(
-          vidrio: 'Claro',
-          grosorMm: base,
-          acabado: 'Sin acabado de canto',
-          razones: [
-            'Es el vidrio más económico.',
-            chico
-                ? '4 mm alcanza para ventanas chicas.'
-                : 'En ventanas medianas o grandes, 6 mm evita que vibre con el viento.',
-            ...seguridadExtra,
-          ],
-        ),
+        vidrio: 'Claro',
+        grosorMm: base,
+        acabado: 'Sin acabado de canto',
+        razones: [
+          'Es el vidrio más económico.',
+          chico
+              ? '4 mm alcanza para ventanas chicas.'
+              : 'En ventanas medianas o grandes, 6 mm evita que vibre con el viento.',
+          ...seguridadExtra,
+        ],
+      ),
     };
   }
 
   static Recomendacion _vitrina(RespuestasAsistente r) => Recomendacion(
-        vidrio: r.ninosOTransito || r.prioridad == Prioridad.seguridad
-            ? 'Templado claro'
-            : 'Claro',
-        grosorMm: '6',
-        acabado: r.prioridad == Prioridad.estetica ? 'Canto biselado' : 'Canto pulido',
-        razones: const [
-          'El canto pulido evita cortadas al tocar las orillas.',
-          'Repisas de 6 mm aguantan bien objetos de uso diario.',
-        ],
-        alternativa: 'Repisas de 8 mm si van a cargar mucho peso o miden más de 80 cm.',
-      );
+    vidrio: r.ninosOTransito || r.prioridad == Prioridad.seguridad ? 'Templado claro' : 'Claro',
+    grosorMm: '6',
+    acabado: r.prioridad == Prioridad.estetica ? 'Canto biselado' : 'Canto pulido',
+    razones: const [
+      'El canto pulido evita cortadas al tocar las orillas.',
+      'Repisas de 6 mm aguantan bien objetos de uso diario.',
+    ],
+    alternativa: 'Repisas de 8 mm si van a cargar mucho peso o miden más de 80 cm.',
+  );
 
   static Recomendacion _mesa(RespuestasAsistente r, bool grande) => Recomendacion(
-        vidrio: 'Templado claro',
-        grosorMm: grande ? '10' : '8',
-        acabado: r.prioridad == Prioridad.estetica
-            ? 'Canto biselado y esquinas redondeadas'
-            : 'Canto pulido y esquinas redondeadas',
-        razones: const [
-          'Las esquinas redondeadas evitan golpes, sobre todo con niños.',
-          'El templado resiste golpes y cambios de temperatura (platos calientes).',
-        ],
-        alternativa: 'Vidrio claro de 6 mm solo como protector encima de una mesa de madera.',
-      );
+    vidrio: 'Templado claro',
+    grosorMm: grande ? '10' : '8',
+    acabado: r.prioridad == Prioridad.estetica
+        ? 'Canto biselado y esquinas redondeadas'
+        : 'Canto pulido y esquinas redondeadas',
+    razones: const [
+      'Las esquinas redondeadas evitan golpes, sobre todo con niños.',
+      'El templado resiste golpes y cambios de temperatura (platos calientes).',
+    ],
+    alternativa: 'Vidrio claro de 6 mm solo como protector encima de una mesa de madera.',
+  );
 
   static Recomendacion _espejo(RespuestasAsistente r, bool chico) => Recomendacion(
-        vidrio: 'Espejo',
-        grosorMm: chico ? '4' : '6',
-        acabado: r.prioridad == Prioridad.estetica ? 'Canto biselado' : 'Canto pulido',
-        razones: [
-          'El biselado le da un marco de luz elegante sin necesidad de moldura.',
-          if (!chico) 'En espejos grandes, 6 mm evita que la imagen se vea deformada.',
-        ],
-        alternativa: 'Espejo con luz LED integrada para baños y tocadores.',
-        advertencias: r.ninosOTransito || r.prioridad == Prioridad.seguridad
-            ? const ['Ponle película de seguridad por detrás: si se rompe, no se cae.']
-            : const [],
-      );
+    vidrio: 'Espejo',
+    grosorMm: chico ? '4' : '6',
+    acabado: r.prioridad == Prioridad.estetica ? 'Canto biselado' : 'Canto pulido',
+    razones: [
+      'El biselado le da un marco de luz elegante sin necesidad de moldura.',
+      if (!chico) 'En espejos grandes, 6 mm evita que la imagen se vea deformada.',
+    ],
+    alternativa: 'Espejo con luz LED integrada para baños y tocadores.',
+    advertencias: r.ninosOTransito || r.prioridad == Prioridad.seguridad
+        ? const ['Ponle película de seguridad por detrás: si se rompe, no se cae.']
+        : const [],
+  );
 }

@@ -28,12 +28,7 @@ Future<Arranque> arranqueReal() async {
 /// Inicialización de Firebase y preferencias, mientras se ve el Splash.
 /// Sin reintento automático: si falla, el Splash muestra el error y un botón
 /// "Reintentar" (ref.invalidate).
-final arranqueProvider = FutureProvider<Arranque>(
-  (ref) => arranqueReal(),
-  retry: (intento, error) => null,
-);
+final arranqueProvider = FutureProvider<Arranque>((ref) => arranqueReal(), retry: (intento, error) => null);
 
 /// SharedPreferences ya cargadas (null mientras el arranque no termina).
-final preferenciasProvider = Provider<SharedPreferences?>(
-  (ref) => ref.watch(arranqueProvider).value?.preferencias,
-);
+final preferenciasProvider = Provider<SharedPreferences?>((ref) => ref.watch(arranqueProvider).value?.preferencias);

@@ -12,8 +12,7 @@ void main() {
       expect(piezas.first.cantidad, 2);
       expect(piezas.first.anchoCm, 73.5);
       expect(piezas.first.altoCm, 116);
-      expect(p.cantidadesAccesorios(p.valoresIniciales),
-          {'rodamientos': 4, 'jaladeras': 2});
+      expect(p.cantidadesAccesorios(p.valoresIniciales), {'rodamientos': 4, 'jaladeras': 2});
     });
 
     test('3 hojas', () {
@@ -24,8 +23,7 @@ void main() {
     });
 
     test('rechaza hojas fuera de rango o con decimales', () {
-      expect(() => p.generar({...p.valoresIniciales, 'hojas': 5.0}),
-          throwsA(isA<ErrorPlantilla>()));
+      expect(() => p.generar({...p.valoresIniciales, 'hojas': 5.0}), throwsA(isA<ErrorPlantilla>()));
       expect(p.validar({...p.valoresIniciales, 'hojas': 2.5}), isNotEmpty);
     });
 
@@ -50,9 +48,7 @@ void main() {
     expect(piezas.single.anchoCm, 89.4); // 90 - 2 x 0.3
     expect(piezas.single.altoCm, 208.7); // 210 - 1 - 0.3
     expect(p.cantidadesAccesorios(p.valoresIniciales)['bisagras'], 3);
-    expect(
-        p.cantidadesAccesorios({...p.valoresIniciales, 'alto': 190.0})['bisagras'],
-        2);
+    expect(p.cantidadesAccesorios({...p.valoresIniciales, 'alto': 190.0})['bisagras'], 2);
   });
 
   test('división de oficina en módulos iguales', () {
@@ -75,8 +71,7 @@ void main() {
     for (final p in Plantillas.todas) {
       final piezas = p.generar(p.valoresIniciales);
       expect(piezas, isNotEmpty, reason: p.nombre);
-      expect(piezas.every((x) => x.altoCm > 0 && x.anchoCm > 0), isTrue,
-          reason: p.nombre);
+      expect(piezas.every((x) => x.altoCm > 0 && x.anchoCm > 0), isTrue, reason: p.nombre);
     }
     expect(Plantillas.todas.map((p) => p.id).toSet(), hasLength(Plantillas.todas.length));
   });

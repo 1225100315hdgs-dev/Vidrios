@@ -6,8 +6,7 @@ enum Moneda {
   mxn('MXN', r'$', 'PESO', 'PESOS', 'M.N.', 'Peso mexicano'),
   usd('USD', r'US$', 'DÓLAR', 'DÓLARES', 'USD', 'Dólar estadounidense');
 
-  const Moneda(this.codigo, this.simbolo, this.singular, this.plural,
-      this.sufijo, this.nombre);
+  const Moneda(this.codigo, this.simbolo, this.singular, this.plural, this.sufijo, this.nombre);
 
   final String codigo;
   final String simbolo;
@@ -16,8 +15,7 @@ enum Moneda {
   final String sufijo;
   final String nombre;
 
-  static Moneda desdeCodigo(String? c) =>
-      Moneda.values.firstWhere((m) => m.codigo == c, orElse: () => Moneda.mxn);
+  static Moneda desdeCodigo(String? c) => Moneda.values.firstWhere((m) => m.codigo == c, orElse: () => Moneda.mxn);
 }
 
 /// Todo el dinero de la app se maneja en CENTAVOS (int), nunca en double.
@@ -28,8 +26,7 @@ class Dinero {
   static Moneda _actual = Moneda.mxn;
   static NumberFormat _formato = _crear(Moneda.mxn);
 
-  static NumberFormat _crear(Moneda m) =>
-      NumberFormat.currency(locale: 'es_MX', symbol: m.simbolo, decimalDigits: 2);
+  static NumberFormat _crear(Moneda m) => NumberFormat.currency(locale: 'es_MX', symbol: m.simbolo, decimalDigits: 2);
 
   /// Moneda con la que se muestran los importes (la fija la configuración
   /// del negocio al cargar; ver app.dart).

@@ -13,8 +13,9 @@ void main() {
         for (final p in Prioridad.values) {
           for (final t in Tamano.values) {
             for (final n in [true, false]) {
-              final r = AsistenteVidrio.recomendar(RespuestasAsistente(
-                  espacio: e, prioridad: p, tamano: t, ninosOTransito: n));
+              final r = AsistenteVidrio.recomendar(
+                RespuestasAsistente(espacio: e, prioridad: p, tamano: t, ninosOTransito: n),
+              );
               expect(r.razones, isNotEmpty, reason: '$e $p $t $n');
               expect(r.vidrio, isNotEmpty);
               expect(r.grosorMm, isNotEmpty);
@@ -27,8 +28,7 @@ void main() {
     test('baño, puerta y división siempre llevan vidrio templado', () {
       for (final e in [Espacio.bano, Espacio.puerta, Espacio.division]) {
         for (final p in Prioridad.values) {
-          final r = AsistenteVidrio.recomendar(
-              RespuestasAsistente(espacio: e, prioridad: p, tamano: Tamano.mediano));
+          final r = AsistenteVidrio.recomendar(RespuestasAsistente(espacio: e, prioridad: p, tamano: Tamano.mediano));
           expect(r.vidrio.toLowerCase(), contains('templado'), reason: '$e $p');
           expect(r.advertencias, isNotEmpty);
         }
@@ -36,22 +36,25 @@ void main() {
     });
 
     test('barandal usa laminado', () {
-      final r = AsistenteVidrio.recomendar(const RespuestasAsistente(
-          espacio: Espacio.barandal, prioridad: Prioridad.estetica, tamano: Tamano.grande));
+      final r = AsistenteVidrio.recomendar(
+        const RespuestasAsistente(espacio: Espacio.barandal, prioridad: Prioridad.estetica, tamano: Tamano.grande),
+      );
       expect(r.vidrio.toLowerCase(), contains('laminado'));
       expect(r.grosorMm, '6+6');
     });
 
     test('ventana con privacidad sugiere esmerilado', () {
-      final r = AsistenteVidrio.recomendar(const RespuestasAsistente(
-          espacio: Espacio.ventana, prioridad: Prioridad.privacidad, tamano: Tamano.chico));
+      final r = AsistenteVidrio.recomendar(
+        const RespuestasAsistente(espacio: Espacio.ventana, prioridad: Prioridad.privacidad, tamano: Tamano.chico),
+      );
       expect(r.vidrio.toLowerCase(), contains('esmerilado'));
       expect(r.grosorMm, '4');
     });
 
     test('el texto para el cliente incluye nombre, vidrio y negocio', () {
-      final r = AsistenteVidrio.recomendar(const RespuestasAsistente(
-          espacio: Espacio.mesa, prioridad: Prioridad.estetica, tamano: Tamano.grande));
+      final r = AsistenteVidrio.recomendar(
+        const RespuestasAsistente(espacio: Espacio.mesa, prioridad: Prioridad.estetica, tamano: Tamano.grande),
+      );
       final texto = r.textoParaCliente(negocio: 'Vidriería Cristal', cliente: 'Ana');
       expect(texto, startsWith('Hola Ana,'));
       expect(texto, contains(r.titulo));
@@ -155,20 +158,19 @@ void main() {
 
     test('una referencia chica da más margen de error', () {
       Medicion medir(double refPx) => MedicionFoto.medir(
-            referencia: Referencia.personalizada(10),
-            refA: const Point(0, 0),
-            refB: Point(refPx, 0),
-            anchoA: const Point(0, 0),
-            anchoB: const Point(1000, 0),
-            altoA: const Point(0, 0),
-            altoB: const Point(0, 800),
-          )!;
+        referencia: Referencia.personalizada(10),
+        refA: const Point(0, 0),
+        refB: Point(refPx, 0),
+        anchoA: const Point(0, 0),
+        anchoB: const Point(1000, 0),
+        altoA: const Point(0, 0),
+        altoB: const Point(0, 800),
+      )!;
       expect(medir(60).margenPct, greaterThan(medir(300).margenPct));
     });
 
     test('lee el parámetro de medidas de la cotización', () {
-      expect(MedicionFoto.leerParametro('120x90, 60.5x45x3,abc,0x3'),
-          [(120.0, 90.0, 1), (60.5, 45.0, 3)]);
+      expect(MedicionFoto.leerParametro('120x90, 60.5x45x3,abc,0x3'), [(120.0, 90.0, 1), (60.5, 45.0, 3)]);
       expect(MedicionFoto.leerParametro(null), isEmpty);
       expect(MedicionFoto.leerParametro(''), isEmpty);
     });

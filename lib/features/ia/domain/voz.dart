@@ -76,17 +76,24 @@ class CotizacionVoz {
   }
 
   static const _numeros = {
-    'tres': '3', 'cuatro': '4', 'cinco': '5', 'seis': '6', 'ocho': '8',
-    'diez': '10', 'doce': '12', 'dos': '2', 'uno': '1',
+    'tres': '3',
+    'cuatro': '4',
+    'cinco': '5',
+    'seis': '6',
+    'ocho': '8',
+    'diez': '10',
+    'doce': '12',
+    'dos': '2',
+    'uno': '1',
   };
   static const _ignorar = {'de', 'del', 'la', 'el', 'mm', 'milimetros', 'vidrio', 'cristal', 'con', 'y'};
 
   static String _numero(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
 
   static Set<String> _palabras(String texto) => {
-        for (final w in Validadores.normalizar(texto).split(RegExp(r'[^a-z0-9.]+')))
-          if (w.isNotEmpty && !_ignorar.contains(w)) _numeros[w] ?? w.replaceAll(RegExp(r'mm$'), ''),
-      }..remove('');
+    for (final w in Validadores.normalizar(texto).split(RegExp(r'[^a-z0-9.]+')))
+      if (w.isNotEmpty && !_ignorar.contains(w)) _numeros[w] ?? w.replaceAll(RegExp(r'mm$'), ''),
+  }..remove('');
 }
 
 class PromptsVoz {

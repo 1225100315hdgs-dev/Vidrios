@@ -23,9 +23,11 @@ class UsuariosRepositorio {
 
   Stream<List<UsuarioNegocio>> usuarios() {
     if (_sesion.negocioId == null) return Stream.value(const []);
-    return _rutas.usuarios(_n).orderBy('nombre').snapshots().map((s) => s.docs
-        .map((d) => UsuarioNegocio.desdeMapa(d.id, d.data()))
-        .toList());
+    return _rutas
+        .usuarios(_n)
+        .orderBy('nombre')
+        .snapshots()
+        .map((s) => s.docs.map((d) => UsuarioNegocio.desdeMapa(d.id, d.data())).toList());
   }
 
   Stream<List<Invitacion>> invitacionesPendientes() {
@@ -33,11 +35,11 @@ class UsuariosRepositorio {
     return _rutas.invitaciones
         .where('negocioId', isEqualTo: _n)
         .snapshots()
-        .map((s) => s.docs
-            .map((d) => Invitacion.desdeMapa(d.id, d.data()))
-            .where((i) => !i.usado)
-            .toList()
-          ..sort((a, b) => b.vence.compareTo(a.vence)));
+        .map(
+          (s) =>
+              s.docs.map((d) => Invitacion.desdeMapa(d.id, d.data())).where((i) => !i.usado).toList()
+                ..sort((a, b) => b.vence.compareTo(a.vence)),
+        );
   }
 
   /// Crea un código de 8 caracteres que vence en [dias] días. Para un
@@ -107,14 +109,17 @@ class UsuariosRepositorio {
       throw const Fallo('No puedes desactivar tu propia cuenta.');
     }
     try {
-      final lote = _rutas.db.batch()
-        ..update(_rutas.usuarios(_n).doc(u.uid), {'activo': activo});
-      Bitacora.enLote(lote, _rutas, _sesion,
-          accion: 'usuario',
-          coleccion: 'usuarios',
-          documentoId: u.uid,
-          antes: 'activo=${u.activo}',
-          despues: 'activo=$activo');
+      final lote = _rutas.db.batch()..update(_rutas.usuarios(_n).doc(u.uid), {'activo': activo});
+      Bitacora.enLote(
+        lote,
+        _rutas,
+        _sesion,
+        accion: 'usuario',
+        coleccion: 'usuarios',
+        documentoId: u.uid,
+        antes: 'activo=${u.activo}',
+        despues: 'activo=$activo',
+      );
       await lote.commit();
     } on FirebaseException catch (e) {
       throw Fallo(Fallo.mensajeFirestore(e.code));
@@ -122,6 +127,6 @@ class UsuariosRepositorio {
   }
 }
 
-final usuariosRepositorioProvider = Provider<UsuariosRepositorio>((ref) =>
-    UsuariosRepositorio(
-        ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final usuariosRepositorioProvider = Provider<UsuariosRepositorio>(
+  (ref) => UsuariosRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);

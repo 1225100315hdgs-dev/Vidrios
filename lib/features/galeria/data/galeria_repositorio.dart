@@ -37,10 +37,7 @@ class GaleriaRepositorio {
         _rutas.fotoTrabajo(_n, id, 'antes').get(),
         _rutas.fotoTrabajo(_n, id, 'despues').get(),
       ]);
-      return (
-        r[0].data()?['base64'] as String?,
-        r[1].data()?['base64'] as String?,
-      );
+      return (r[0].data()?['base64'] as String?, r[1].data()?['base64'] as String?);
     } on FirebaseException catch (e) {
       throw Fallo(Fallo.mensajeFirestore(e.code));
     }
@@ -65,12 +62,20 @@ class GaleriaRepositorio {
         'creadoPor': _sesion.uid,
         'creadoPorNombre': _sesion.nombre ?? '',
       })
-      ..set(_rutas.fotoTrabajo(_n, ref.id, 'antes'),
-          {'base64': base64Encode(antes.completa), 'creadoPor': _sesion.uid})
-      ..set(_rutas.fotoTrabajo(_n, ref.id, 'despues'),
-          {'base64': base64Encode(despues.completa), 'creadoPor': _sesion.uid});
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'crear', coleccion: 'trabajos', documentoId: ref.id, despues: titulo);
+      ..set(_rutas.fotoTrabajo(_n, ref.id, 'antes'), {'base64': base64Encode(antes.completa), 'creadoPor': _sesion.uid})
+      ..set(_rutas.fotoTrabajo(_n, ref.id, 'despues'), {
+        'base64': base64Encode(despues.completa),
+        'creadoPor': _sesion.uid,
+      });
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'crear',
+      coleccion: 'trabajos',
+      documentoId: ref.id,
+      despues: titulo,
+    );
     try {
       await lote.commit().sinEsperarServidor();
     } on FirebaseException catch (e) {
@@ -83,8 +88,15 @@ class GaleriaRepositorio {
       ..delete(_rutas.fotoTrabajo(_n, t.id, 'antes'))
       ..delete(_rutas.fotoTrabajo(_n, t.id, 'despues'))
       ..delete(_rutas.trabajos(_n).doc(t.id));
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'eliminar', coleccion: 'trabajos', documentoId: t.id, antes: t.titulo);
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'eliminar',
+      coleccion: 'trabajos',
+      documentoId: t.id,
+      antes: t.titulo,
+    );
     try {
       await lote.commit().sinEsperarServidor();
     } on FirebaseException catch (e) {
@@ -93,8 +105,10 @@ class GaleriaRepositorio {
   }
 }
 
-final galeriaRepositorioProvider = Provider<GaleriaRepositorio>((ref) =>
-    GaleriaRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final galeriaRepositorioProvider = Provider<GaleriaRepositorio>(
+  (ref) => GaleriaRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
 final trabajosProvider = StreamProvider.autoDispose<List<Trabajo>>(
-    (ref) => ref.watch(galeriaRepositorioProvider).trabajos());
+  (ref) => ref.watch(galeriaRepositorioProvider).trabajos(),
+);

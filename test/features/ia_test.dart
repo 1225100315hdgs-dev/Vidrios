@@ -28,8 +28,7 @@ void main() {
       expect(RespuestasIA.medidas('no es json'), isEmpty);
       expect(RespuestasIA.medidas('{"otra": 1}'), isEmpty);
       expect(RespuestasIA.medidas('[{"ancho": 50, "alto": 40}]').single.parametro, '50x40x1');
-      expect(RespuestasIA.medidas('{"medidas": [{"ancho": 50, "alto": 40, "unidad": "yardas"}]}')
-          .single.unidad, 'cm');
+      expect(RespuestasIA.medidas('{"medidas": [{"ancho": 50, "alto": 40, "unidad": "yardas"}]}').single.unidad, 'cm');
     });
 
     test('el parámetro lo entiende la cotización (con piezas)', () {
@@ -85,19 +84,21 @@ void main() {
     test('errores en palabras claras', () {
       expect(ErroresIA.mensaje(Exception('RESOURCE_EXHAUSTED: quota')), contains('límite gratuito'));
       expect(ErroresIA.mensaje(Exception('SocketException: Failed host lookup')), contains('internet'));
-      expect(ErroresIA.mensaje(Exception('Firebase AI Logic API has not been used in project')),
-          contains('AI Logic'));
-      expect(ErroresIA.mensaje(Exception('Firebase App Check token is invalid')),
-          contains('verificar este teléfono'));
+      expect(ErroresIA.mensaje(Exception('Firebase AI Logic API has not been used in project')), contains('AI Logic'));
+      expect(ErroresIA.mensaje(Exception('Firebase App Check token is invalid')), contains('verificar este teléfono'));
       expect(ErroresIA.mensaje(Exception('algo raro')), 'La IA no respondió. Intenta de nuevo.');
       // Un 503 de Google (saturado) ya no se confunde con «IA no activada»,
       // aunque el error traiga la dirección del servicio.
       expect(
-          ErroresIA.mensaje(Exception(
-              'ServerException: 503 The model is overloaded https://firebasevertexai.googleapis.com/v1beta/x')),
-          contains('muy ocupada'));
-      expect(ErroresIA.mensaje(Exception('Error en https://firebasevertexai.googleapis.com')),
-          isNot(contains('activada')));
+        ErroresIA.mensaje(
+          Exception('ServerException: 503 The model is overloaded https://firebasevertexai.googleapis.com/v1beta/x'),
+        ),
+        contains('muy ocupada'),
+      );
+      expect(
+        ErroresIA.mensaje(Exception('Error en https://firebasevertexai.googleapis.com')),
+        isNot(contains('activada')),
+      );
       expect(ErroresIA.mensaje(TimeoutException('lento')), contains('tardó demasiado'));
     });
   });

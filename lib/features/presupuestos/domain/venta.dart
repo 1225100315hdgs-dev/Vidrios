@@ -8,8 +8,8 @@ enum EstadoVenta {
   final String valor;
   final String etiqueta;
 
-  static EstadoVenta desde(String? v) => EstadoVenta.values
-      .firstWhere((e) => e.valor == v, orElse: () => EstadoVenta.registrada);
+  static EstadoVenta desde(String? v) =>
+      EstadoVenta.values.firstWhere((e) => e.valor == v, orElse: () => EstadoVenta.registrada);
 }
 
 /// Venta: ventas/{presupuestoId}. Lo cotizado y lo vendido se reportan por
@@ -37,12 +37,12 @@ class Venta {
   bool get vigente => estado == EstadoVenta.registrada;
 
   factory Venta.desdeMapa(String id, Map<String, dynamic> m) => Venta(
-        id: id,
-        folio: Leer.texto(m['folio']),
-        clienteNombre: Leer.texto(m['clienteNombre']),
-        totalCentavos: Leer.entero(m['totalCentavos']),
-        pagadoCentavos: Leer.entero(m['pagadoCentavos']),
-        estado: EstadoVenta.desde(m['estado'] as String?),
-        fecha: Fechas.leerOAhora(m['fecha']),
-      );
+    id: id,
+    folio: Leer.texto(m['folio']),
+    clienteNombre: Leer.texto(m['clienteNombre']),
+    totalCentavos: Leer.entero(m['totalCentavos']),
+    pagadoCentavos: Leer.entero(m['pagadoCentavos']),
+    estado: EstadoVenta.desde(m['estado'] as String?),
+    fecha: Fechas.leerOAhora(m['fecha']),
+  );
 }

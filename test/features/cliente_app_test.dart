@@ -12,18 +12,18 @@ void main() {
   final hoy = DateTime(2026, 12, 15, 10);
 
   Presupuesto p(String id, EstadoPresupuesto estado, DateTime fecha) => Presupuesto(
-        id: id,
-        folio: 'VP-$id',
-        fecha: fecha,
-        estado: estado,
-        cliente: const {'id': 'c1', 'nombre': 'Rosa', 'telefono': '4181234567'},
-        negocio: const {},
-        tipoTrabajo: TipoTrabajo.ventanas,
-        elementos: const [],
-        parametros: const ParametrosCalculo(),
-        creadoPor: 'u1',
-        actualizadoEn: fecha,
-      );
+    id: id,
+    folio: 'VP-$id',
+    fecha: fecha,
+    estado: estado,
+    cliente: const {'id': 'c1', 'nombre': 'Rosa', 'telefono': '4181234567'},
+    negocio: const {},
+    tipoTrabajo: TipoTrabajo.ventanas,
+    elementos: const [],
+    parametros: const ParametrosCalculo(),
+    creadoPor: 'u1',
+    actualizadoEn: fecha,
+  );
 
   group('App del cliente', () {
     test('oculta borradores y pone primero lo que espera respuesta', () {
@@ -44,10 +44,7 @@ void main() {
     });
 
     test('trabajos = cotizaciones aprobadas', () {
-      final lista = [
-        p('a', EstadoPresupuesto.aceptado, hoy),
-        p('b', EstadoPresupuesto.enviado, hoy),
-      ];
+      final lista = [p('a', EstadoPresupuesto.aceptado, hoy), p('b', EstadoPresupuesto.enviado, hoy)];
       expect([for (final x in ClienteAppRepositorio.trabajos(lista)) x.id], ['a']);
     });
   });
@@ -78,9 +75,9 @@ void main() {
     test('precio público = precio + cargo + IVA, a pesos completos', () {
       expect(ClienteAppRepositorio.precioPublico(60000, const ConfiguracionNegocio()), 69600);
       expect(
-          ClienteAppRepositorio.precioPublico(
-              10050, const ConfiguracionNegocio(aplicaIva: false, margenPct: 10)),
-          11100);
+        ClienteAppRepositorio.precioPublico(10050, const ConfiguracionNegocio(aplicaIva: false, margenPct: 10)),
+        11100,
+      );
     });
   });
 

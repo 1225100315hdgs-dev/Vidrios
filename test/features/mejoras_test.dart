@@ -25,22 +25,26 @@ void main() {
         precioM2Centavos: 60000,
       );
 
-  Presupuesto p(String id, EstadoPresupuesto estado,
-          {DateTime? fecha, List<ElementoPresupuesto>? elementos, String autor = 'Hugo'}) =>
-      Presupuesto(
-        id: id,
-        folio: 'VP-$id',
-        fecha: fecha ?? DateTime(2026, 12, 1),
-        estado: estado,
-        cliente: const {'id': 'c1', 'nombre': 'Ana López', 'telefono': '4181234567'},
-        negocio: const {},
-        tipoTrabajo: TipoTrabajo.ventanas,
-        elementos: elementos ?? [pieza('a', 120, 100)],
-        parametros: const ParametrosCalculo(),
-        creadoPor: 'u1',
-        creadoPorNombre: autor,
-        actualizadoEn: DateTime(2026, 12, 1),
-      );
+  Presupuesto p(
+    String id,
+    EstadoPresupuesto estado, {
+    DateTime? fecha,
+    List<ElementoPresupuesto>? elementos,
+    String autor = 'Hugo',
+  }) => Presupuesto(
+    id: id,
+    folio: 'VP-$id',
+    fecha: fecha ?? DateTime(2026, 12, 1),
+    estado: estado,
+    cliente: const {'id': 'c1', 'nombre': 'Ana López', 'telefono': '4181234567'},
+    negocio: const {},
+    tipoTrabajo: TipoTrabajo.ventanas,
+    elementos: elementos ?? [pieza('a', 120, 100)],
+    parametros: const ParametrosCalculo(),
+    creadoPor: 'u1',
+    creadoPorNombre: autor,
+    actualizadoEn: DateTime(2026, 12, 1),
+  );
 
   group('Optimizador de cortes', () {
     bool sinTraslapes(PlanCorte plan) {
@@ -77,8 +81,7 @@ void main() {
     test('sin girar se necesitan más hojas', () {
       final piezas = [for (var i = 0; i < 4; i++) PiezaCorte(etiqueta: 'V$i', anchoCm: 120, altoCm: 90)];
       final conGiro = OptimizadorCortes.optimizar('x', piezas, hojaAncho: 180, hojaAlto: 260);
-      final sinGiro = OptimizadorCortes.optimizar('x', piezas,
-          hojaAncho: 180, hojaAlto: 260, permitirGiro: false);
+      final sinGiro = OptimizadorCortes.optimizar('x', piezas, hojaAncho: 180, hojaAlto: 260, permitirGiro: false);
       expect(sinGiro.hojas.length, greaterThan(conGiro.hojas.length));
       expect(sinGiro.hojas.expand((h) => h.piezas).every((c) => !c.girada), isTrue);
     });
@@ -99,13 +102,15 @@ void main() {
       for (var vuelta = 0; vuelta < 100; vuelta++) {
         final piezas = [
           for (var i = 0; i < 15; i++)
-            PiezaCorte(
-                etiqueta: 'p$i',
-                anchoCm: 10 + azar.nextDouble() * 170,
-                altoCm: 10 + azar.nextDouble() * 250),
+            PiezaCorte(etiqueta: 'p$i', anchoCm: 10 + azar.nextDouble() * 170, altoCm: 10 + azar.nextDouble() * 250),
         ];
-        final plan = OptimizadorCortes.optimizar('x', piezas,
-            hojaAncho: 180, hojaAlto: 260, separacionCm: vuelta.isEven ? 0 : 0.3);
+        final plan = OptimizadorCortes.optimizar(
+          'x',
+          piezas,
+          hojaAncho: 180,
+          hojaAlto: 260,
+          separacionCm: vuelta.isEven ? 0 : 0.3,
+        );
         expect(sinTraslapes(plan), isTrue);
         expect(plan.totalPiezas + plan.noCaben.length, 15);
         expect(plan.aprovechamiento, inInclusiveRange(0, 1));
@@ -113,10 +118,14 @@ void main() {
     });
 
     test('desde una cotización agrupa por material y respeta la cantidad', () {
-      final cot = p('a', EstadoPresupuesto.aceptado, elementos: [
-        pieza('a', 120, 90, cantidad: 3),
-        pieza('b', 60, 40, material: 'Espejo'),
-      ]);
+      final cot = p(
+        'a',
+        EstadoPresupuesto.aceptado,
+        elementos: [
+          pieza('a', 120, 90, cantidad: 3),
+          pieza('b', 60, 40, material: 'Espejo'),
+        ],
+      );
       final planes = OptimizadorCortes.desdePresupuesto(cot, hojaAncho: 180, hojaAlto: 260);
       expect(planes.map((x) => x.material), containsAll(['Claro 6 mm', 'Espejo 6 mm']));
       expect(planes.firstWhere((x) => x.material.startsWith('Claro')).totalPiezas, 3);
@@ -130,14 +139,18 @@ void main() {
     final ahora = DateTime(2026, 12, 15);
 
     test('totales, tasa de aprobación y ticket promedio', () {
-      final r = Reporte.calcular([
-        p('1', EstadoPresupuesto.aceptado, fecha: DateTime(2026, 12, 2)),
-        p('2', EstadoPresupuesto.aceptado, fecha: DateTime(2026, 12, 3), autor: 'Luis'),
-        p('3', EstadoPresupuesto.rechazado, fecha: DateTime(2026, 12, 4)),
-        p('4', EstadoPresupuesto.enviado, fecha: DateTime(2026, 12, 5)),
-        p('5', EstadoPresupuesto.borrador, fecha: DateTime(2026, 12, 5)), // no cuenta
-        p('6', EstadoPresupuesto.aceptado, fecha: DateTime(2026, 10, 1)), // fuera del mes
-      ], PeriodoReporte.mes, ahora);
+      final r = Reporte.calcular(
+        [
+          p('1', EstadoPresupuesto.aceptado, fecha: DateTime(2026, 12, 2)),
+          p('2', EstadoPresupuesto.aceptado, fecha: DateTime(2026, 12, 3), autor: 'Luis'),
+          p('3', EstadoPresupuesto.rechazado, fecha: DateTime(2026, 12, 4)),
+          p('4', EstadoPresupuesto.enviado, fecha: DateTime(2026, 12, 5)),
+          p('5', EstadoPresupuesto.borrador, fecha: DateTime(2026, 12, 5)), // no cuenta
+          p('6', EstadoPresupuesto.aceptado, fecha: DateTime(2026, 10, 1)), // fuera del mes
+        ],
+        PeriodoReporte.mes,
+        ahora,
+      );
       expect(r.cotizaciones, 4);
       expect(r.aprobadas, 2);
       expect(r.rechazadas, 1);
@@ -157,10 +170,14 @@ void main() {
     });
 
     test('CSV con una fila por cotización del periodo', () {
-      final filas = Reporte.filasCsv([
-        p('1', EstadoPresupuesto.aceptado, fecha: DateTime(2026, 12, 2)),
-        p('2', EstadoPresupuesto.aceptado, fecha: DateTime(2025, 1, 2)),
-      ], PeriodoReporte.anio, ahora);
+      final filas = Reporte.filasCsv(
+        [
+          p('1', EstadoPresupuesto.aceptado, fecha: DateTime(2026, 12, 2)),
+          p('2', EstadoPresupuesto.aceptado, fecha: DateTime(2025, 1, 2)),
+        ],
+        PeriodoReporte.anio,
+        ahora,
+      );
       expect(filas, hasLength(1));
       expect(filas.single.length, Reporte.encabezadosCsv.length);
       expect(filas.single.first, 'VP-1');
@@ -170,7 +187,12 @@ void main() {
 
   group('Inventario', () {
     ArticuloInventario a(String n, double cant, double min) => ArticuloInventario(
-        nombre: n, categoria: CategoriaInventario.vidrio, unidad: 'hojas', cantidad: cant, minimo: min);
+      nombre: n,
+      categoria: CategoriaInventario.vidrio,
+      unidad: 'hojas',
+      cantidad: cant,
+      minimo: min,
+    );
 
     test('por agotarse, agotado y orden', () {
       final lista = ArticuloInventario.ordenar([a('Bien', 10, 2), a('Poco', 2, 2), a('Nada', 0, 2)]);
@@ -180,8 +202,10 @@ void main() {
     });
 
     test('pedido al proveedor solo con lo que falta', () {
-      final texto = ArticuloInventario.pedidoProveedor(
-          [a('Claro 6', 1, 3), a('Espejo 4', 10, 2)], negocio: 'Vidriería Cristal');
+      final texto = ArticuloInventario.pedidoProveedor([
+        a('Claro 6', 1, 3),
+        a('Espejo 4', 10, 2),
+      ], negocio: 'Vidriería Cristal');
       expect(texto, startsWith('Pedido de Vidriería Cristal:'));
       expect(texto, contains('Claro 6: 5 hojas'));
       expect(texto, isNot(contains('Espejo')));
@@ -214,7 +238,11 @@ void main() {
 
     test('mensaje con monto, liga y datos de transferencia', () {
       final m = datos.mensajeAnticipo(
-          cliente: 'Ana López', folio: 'VP-9', totalCentavos: 450000, negocio: 'Vidriería Cristal');
+        cliente: 'Ana López',
+        folio: 'VP-9',
+        totalCentavos: 450000,
+        negocio: 'Vidriería Cristal',
+      );
       expect(m, startsWith('Hola Ana,'));
       expect(m, contains('https://link.mercadopago.com.mx/vidrieria'));
       expect(m, contains('CLABE: 012180001234567891'));
@@ -227,17 +255,17 @@ void main() {
   group('Resumen de cobros', () {
     final ahora = DateTime(2026, 12, 17);
     AvisoPago pago(String id, int monto, EstadoPago estado, DateTime fecha, {int total = 300000}) => AvisoPago(
-          presupuestoId: id,
-          clienteId: 'c1',
-          folio: 'VP-$id',
-          montoCentavos: monto,
-          totalCentavos: total,
-          metodo: MetodoPago.transferencia,
-          entrega: Entrega.recoger,
-          estado: estado,
-          avisadoEn: fecha,
-          revisadoEn: fecha,
-        );
+      presupuestoId: id,
+      clienteId: 'c1',
+      folio: 'VP-$id',
+      montoCentavos: monto,
+      totalCentavos: total,
+      metodo: MetodoPago.transferencia,
+      entrega: Entrega.recoger,
+      estado: estado,
+      avisadoEn: fecha,
+      revisadoEn: fecha,
+    );
 
     test('suma lo cobrado del mes, lo que falta revisar y lo que se debe', () {
       final r = ResumenCobros.calcular([

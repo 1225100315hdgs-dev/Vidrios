@@ -71,8 +71,7 @@ class PlanCorte {
     return area == 0 ? 0 : usado / area;
   }
 
-  double get desperdicioM2 =>
-      hojas.fold<double>(0, (s, h) => s + h.areaCm2 - h.usadoCm2) / 10000;
+  double get desperdicioM2 => hojas.fold<double>(0, (s, h) => s + h.areaCm2 - h.usadoCm2) / 10000;
 }
 
 /// Tamaños de hoja comunes en México (cm).
@@ -109,20 +108,25 @@ class OptimizadorCortes {
     for (final e in p.elementos) {
       final material = e.descripcionMaterial.isEmpty ? 'Vidrio' : e.descripcionMaterial;
       for (var i = 0; i < e.cantidad; i++) {
-        (porMaterial[material] ??= []).add(PiezaCorte(
-          etiqueta: e.cantidad > 1 ? '${e.nombre} ${i + 1}' : e.nombre,
-          anchoCm: e.anchoCm,
-          altoCm: e.altoCm,
-        ));
+        (porMaterial[material] ??= []).add(
+          PiezaCorte(
+            etiqueta: e.cantidad > 1 ? '${e.nombre} ${i + 1}' : e.nombre,
+            anchoCm: e.anchoCm,
+            altoCm: e.altoCm,
+          ),
+        );
       }
     }
     return [
       for (final m in porMaterial.entries)
-        optimizar(m.key, m.value,
-            hojaAncho: hojaAncho,
-            hojaAlto: hojaAlto,
-            separacionCm: separacionCm,
-            permitirGiro: permitirGiro),
+        optimizar(
+          m.key,
+          m.value,
+          hojaAncho: hojaAncho,
+          hojaAlto: hojaAlto,
+          separacionCm: separacionCm,
+          permitirGiro: permitirGiro,
+        ),
     ];
   }
 
@@ -142,16 +146,20 @@ class OptimizadorCortes {
     for (final orden in _Orden.values) {
       for (final criterio in _Criterio.values) {
         for (final division in _Division.values) {
-          final plan = _intentar(material, piezas,
-              hojaAncho: hojaAncho,
-              hojaAlto: hojaAlto,
-              sep: separacionCm,
-              giro: permitirGiro,
-              orden: orden,
-              criterio: criterio,
-              division: division);
+          final plan = _intentar(
+            material,
+            piezas,
+            hojaAncho: hojaAncho,
+            hojaAlto: hojaAlto,
+            sep: separacionCm,
+            giro: permitirGiro,
+            orden: orden,
+            criterio: criterio,
+            division: division,
+          );
           // Menos hojas primero; a igualdad, hojas más llenas (suma de cuadrados).
-          final puntaje = plan.hojas.length * 1000 -
+          final puntaje =
+              plan.hojas.length * 1000 -
               plan.hojas.fold<double>(0, (s, h) => s + h.aprovechamiento * h.aprovechamiento);
           if (mejorPuntaje == null || puntaje < mejorPuntaje - 1e-9) {
             mejor = plan;
@@ -177,11 +185,12 @@ class OptimizadorCortes {
     final hojas = <HojaCortada>[];
     final noCaben = <PiezaCorte>[];
     double clave(PiezaCorte p) => switch (orden) {
-          _Orden.area => p.areaCm2,
-          _Orden.ladoMayor => p.anchoCm > p.altoCm ? p.anchoCm : p.altoCm,
-          _Orden.perimetro => p.anchoCm + p.altoCm,
-        };
-    final lista = [...piezas]..sort((a, b) {
+      _Orden.area => p.areaCm2,
+      _Orden.ladoMayor => p.anchoCm > p.altoCm ? p.anchoCm : p.altoCm,
+      _Orden.perimetro => p.anchoCm + p.altoCm,
+    };
+    final lista = [...piezas]
+      ..sort((a, b) {
         final c = clave(b).compareTo(clave(a));
         return c != 0 ? c : b.areaCm2.compareTo(a.areaCm2);
       });
@@ -203,23 +212,15 @@ class OptimizadorCortes {
         }
       }
       if (!colocada) {
-        final nueva = HojaCortada(hojaAncho, hojaAlto)
-          .._libres.add(_Libre(0, 0, hojaAncho, hojaAlto));
+        final nueva = HojaCortada(hojaAncho, hojaAlto).._libres.add(_Libre(0, 0, hojaAncho, hojaAlto));
         _colocar(nueva, pieza, sep, giro, criterio, division);
         hojas.add(nueva);
       }
     }
-    return PlanCorte(
-      material: material,
-      hojas: hojas,
-      noCaben: noCaben,
-      hojaAncho: hojaAncho,
-      hojaAlto: hojaAlto,
-    );
+    return PlanCorte(material: material, hojas: hojas, noCaben: noCaben, hojaAncho: hojaAncho, hojaAlto: hojaAlto);
   }
 
-  static bool _colocar(HojaCortada hoja, PiezaCorte p, double sep, bool giro,
-      _Criterio criterio, _Division division) {
+  static bool _colocar(HojaCortada hoja, PiezaCorte p, double sep, bool giro, _Criterio criterio, _Division division) {
     _Libre? mejor;
     var mejorValor = double.infinity;
     var mejorGirada = false;
@@ -282,14 +283,18 @@ class OptimizadorCortes {
     for (final plan in planes) {
       b
         ..writeln()
-        ..writeln('${plan.material} — ${plan.hojas.length} hoja(s) de '
-            '${cm(plan.hojaAncho)} × ${cm(plan.hojaAlto)} · '
-            'aprovechamiento ${(plan.aprovechamiento * 100).toStringAsFixed(0)} %');
+        ..writeln(
+          '${plan.material} — ${plan.hojas.length} hoja(s) de '
+          '${cm(plan.hojaAncho)} × ${cm(plan.hojaAlto)} · '
+          'aprovechamiento ${(plan.aprovechamiento * 100).toStringAsFixed(0)} %',
+        );
       for (var i = 0; i < plan.hojas.length; i++) {
         b.writeln('Hoja ${i + 1}:');
         for (final c in plan.hojas[i].piezas) {
-          b.writeln('  • ${cm(c.ancho)} × ${cm(c.alto)}  ${c.pieza.etiqueta}'
-              '${c.girada ? ' (girada)' : ''}  en (${cm(c.x)}, ${cm(c.y)})');
+          b.writeln(
+            '  • ${cm(c.ancho)} × ${cm(c.alto)}  ${c.pieza.etiqueta}'
+            '${c.girada ? ' (girada)' : ''}  en (${cm(c.x)}, ${cm(c.y)})',
+          );
         }
       }
       if (plan.noCaben.isNotEmpty) {

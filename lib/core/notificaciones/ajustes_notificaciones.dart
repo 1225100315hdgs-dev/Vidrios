@@ -16,5 +16,4 @@ class RecordatoriosActivos extends Notifier<bool> {
   }
 }
 
-final recordatoriosActivosProvider =
-    NotifierProvider<RecordatoriosActivos, bool>(RecordatoriosActivos.new);
+final recordatoriosActivosProvider = NotifierProvider<RecordatoriosActivos, bool>(RecordatoriosActivos.new);

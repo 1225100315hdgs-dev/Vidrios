@@ -19,8 +19,10 @@ class InventarioRepositorio {
 
   Stream<List<ArticuloInventario>> articulos() {
     if (_sesion.negocioId == null) return Stream.value(const []);
-    return _rutas.inventario(_n).snapshots().map((s) => ArticuloInventario.ordenar(
-        s.docs.map((d) => ArticuloInventario.desdeMapa(d.id, d.data()))));
+    return _rutas
+        .inventario(_n)
+        .snapshots()
+        .map((s) => ArticuloInventario.ordenar(s.docs.map((d) => ArticuloInventario.desdeMapa(d.id, d.data()))));
   }
 
   Future<void> _commit(WriteBatch lote) async {
@@ -34,13 +36,16 @@ class InventarioRepositorio {
   /// Alta o edición (solo administrador).
   Future<void> guardar(ArticuloInventario a) {
     final ref = a.id.isEmpty ? _rutas.inventario(_n).doc() : _rutas.inventario(_n).doc(a.id);
-    final lote = _rutas.db.batch()
-      ..set(ref, {...a.aMapa(), 'actualizadoEn': FieldValue.serverTimestamp()});
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: a.id.isEmpty ? 'crear' : 'editar',
-        coleccion: 'inventario',
-        documentoId: ref.id,
-        despues: '${a.nombre}: ${a.existencia}');
+    final lote = _rutas.db.batch()..set(ref, {...a.aMapa(), 'actualizadoEn': FieldValue.serverTimestamp()});
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: a.id.isEmpty ? 'crear' : 'editar',
+      coleccion: 'inventario',
+      documentoId: ref.id,
+      despues: '${a.nombre}: ${a.existencia}',
+    );
     return _commit(lote);
   }
 
@@ -53,26 +58,40 @@ class InventarioRepositorio {
         'cantidad': FieldValue.increment(delta),
         'actualizadoEn': FieldValue.serverTimestamp(),
       });
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'existencias',
-        coleccion: 'inventario',
-        documentoId: a.id,
-        antes: a.existencia,
-        despues: '${delta > 0 ? '+' : ''}${ArticuloInventario.numero(delta)} ${a.unidad}'
-            '${motivo.isEmpty ? '' : ' ($motivo)'}');
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'existencias',
+      coleccion: 'inventario',
+      documentoId: a.id,
+      antes: a.existencia,
+      despues:
+          '${delta > 0 ? '+' : ''}${ArticuloInventario.numero(delta)} ${a.unidad}'
+          '${motivo.isEmpty ? '' : ' ($motivo)'}',
+    );
     return _commit(lote);
   }
 
   Future<void> eliminar(ArticuloInventario a) {
     final lote = _rutas.db.batch()..delete(_rutas.inventario(_n).doc(a.id));
-    Bitacora.enLote(lote, _rutas, _sesion,
-        accion: 'eliminar', coleccion: 'inventario', documentoId: a.id, antes: a.nombre);
+    Bitacora.enLote(
+      lote,
+      _rutas,
+      _sesion,
+      accion: 'eliminar',
+      coleccion: 'inventario',
+      documentoId: a.id,
+      antes: a.nombre,
+    );
     return _commit(lote);
   }
 }
 
-final inventarioRepositorioProvider = Provider<InventarioRepositorio>((ref) =>
-    InventarioRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)));
+final inventarioRepositorioProvider = Provider<InventarioRepositorio>(
+  (ref) => InventarioRepositorio(ref.watch(rutasFsProvider), ref.watch(sesionActualProvider)),
+);
 
 final inventarioProvider = StreamProvider<List<ArticuloInventario>>(
-    (ref) => ref.watch(inventarioRepositorioProvider).articulos());
+  (ref) => ref.watch(inventarioRepositorioProvider).articulos(),
+);

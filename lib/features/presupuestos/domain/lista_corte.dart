@@ -27,14 +27,13 @@ class ListaCorte {
       for (final e in g.value) {
         m2 += e.anchoCm * e.altoCm / 10000 * e.cantidad;
         piezas += e.cantidad;
-        final extras = [
-          if (e.pulirCantos) 'pulir cantos',
-          if (e.perforaciones > 0) '${e.perforaciones} perf.',
-        ];
-        b.writeln('• ${e.cantidad} × ${Numero.medida(e.anchoCm)} × '
-            '${Numero.medida(e.altoCm)}  ${e.nombre}'
-            '${extras.isEmpty ? '' : ' (${extras.join(', ')})'}'
-            '${e.observaciones.trim().isEmpty ? '' : ' · ${e.observaciones.trim()}'}');
+        final extras = [if (e.pulirCantos) 'pulir cantos', if (e.perforaciones > 0) '${e.perforaciones} perf.'];
+        b.writeln(
+          '• ${e.cantidad} × ${Numero.medida(e.anchoCm)} × '
+          '${Numero.medida(e.altoCm)}  ${e.nombre}'
+          '${extras.isEmpty ? '' : ' (${extras.join(', ')})'}'
+          '${e.observaciones.trim().isEmpty ? '' : ' · ${e.observaciones.trim()}'}',
+        );
       }
       totalPiezas += piezas;
       b.writeln('  Subtotal: $piezas pza · ${Numero.area(m2)}');

@@ -15,17 +15,16 @@ class Bitacora {
     required String documentoId,
     String antes = '',
     String despues = '',
-  }) =>
-      {
-        'usuarioId': sesion.uid,
-        'usuarioNombre': sesion.nombre ?? sesion.correo ?? '',
-        'accion': accion,
-        'coleccion': coleccion,
-        'documentoId': documentoId,
-        'antes': antes,
-        'despues': despues,
-        'fecha': FieldValue.serverTimestamp(),
-      };
+  }) => {
+    'usuarioId': sesion.uid,
+    'usuarioNombre': sesion.nombre ?? sesion.correo ?? '',
+    'accion': accion,
+    'coleccion': coleccion,
+    'documentoId': documentoId,
+    'antes': antes,
+    'despues': despues,
+    'fecha': FieldValue.serverTimestamp(),
+  };
 
   static void enLote(
     WriteBatch lote,
@@ -63,13 +62,7 @@ class Bitacora {
   }) {
     tx.set(
       rutas.bitacora(sesion.negocioId!).doc(),
-      entrada(
-        sesion: sesion,
-        accion: accion,
-        coleccion: coleccion,
-        documentoId: documentoId,
-        despues: despues,
-      ),
+      entrada(sesion: sesion, accion: accion, coleccion: coleccion, documentoId: documentoId, despues: despues),
     );
   }
 }

@@ -15,9 +15,7 @@ class FirebaseInicializador {
 
   static Future<void> inicializar() async {
     if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     }
 
     // App Check: Firebase lo exige para usar Gemini (Vidrín). En la versión
@@ -29,9 +27,8 @@ class FirebaseInicializador {
         await FirebaseAppCheck.instance.activate(
           providerAndroid: kDebugMode
               ? AndroidDebugProvider(
-                  debugToken: Entorno.tokenDepuracionAppCheck.isEmpty
-                      ? null
-                      : Entorno.tokenDepuracionAppCheck)
+                  debugToken: Entorno.tokenDepuracionAppCheck.isEmpty ? null : Entorno.tokenDepuracionAppCheck,
+                )
               : const AndroidPlayIntegrityProvider(),
         );
       } catch (_) {
@@ -58,8 +55,7 @@ class FirebaseInicializador {
 
   /// Traduce errores de arranque a un mensaje para el usuario.
   static String mensajeError(Object error) {
-    if (error is UnsupportedError &&
-        (error.message ?? '').contains('flutterfire configure')) {
+    if (error is UnsupportedError && (error.message ?? '').contains('flutterfire configure')) {
       return 'Falta la configuración de Firebase.\n'
           'Ejecuta "flutterfire configure" (docs/ETAPA_1.md, paso 4).';
     }
