@@ -269,32 +269,81 @@ String clabeAgrupada(String clabe) {
   return '${d.substring(0, 3)} ${d.substring(3, 6)} ${d.substring(6, 17)} ${d.substring(17)}';
 }
 
+/// Dibujos de fondo para la tarjeta de transferencia. Son diseños propios de
+/// la app: no copian logotipos ni tarjetas reales de los bancos.
+enum EstiloTarjeta { ondas, diagonales, anillos, puntos, lineas, prismas, liso }
+
 /// Un banco de México con los colores de su tarjeta.
 class BancoMx {
-  const BancoMx(this.codigo, this.nombre, this.colores, {this.alias = const []});
+  const BancoMx(this.codigo, this.nombre, this.colores, {this.alias = const [], this.estilo = EstiloTarjeta.ondas});
   final String codigo;
   final String nombre;
   final List<Color> colores;
+
+  /// Dibujo de fondo de la tarjeta (diseño propio de la app, no el del banco).
+  final EstiloTarjeta estilo;
 
   /// Otras formas de escribirlo ("Citibanamex", "Nu México"…).
   final List<String> alias;
 
   /// Los primeros 3 dígitos de la CLABE son la clave del banco.
   static const todos = [
-    BancoMx('002', 'Banamex', [Color(0xFF0A3D91), Color(0xFF00A3E0)], alias: ['citibanamex', 'citi']),
-    BancoMx('012', 'BBVA', [Color(0xFF072146), Color(0xFF1464A5)], alias: ['bancomer']),
-    BancoMx('014', 'Santander', [Color(0xFFEC0000), Color(0xFF8E0000)]),
-    BancoMx('021', 'HSBC', [Color(0xFFDB0011), Color(0xFF4A4A4A)]),
-    BancoMx('030', 'BanBajío', [Color(0xFF4B2A82), Color(0xFF7C4DBC)], alias: ['bajio']),
-    BancoMx('036', 'Inbursa', [Color(0xFF003F7D), Color(0xFF0078BE)]),
-    BancoMx('044', 'Scotiabank', [Color(0xFFEC111A), Color(0xFF7A0A0F)], alias: ['scotia']),
-    BancoMx('058', 'Banregio', [Color(0xFFF26722), Color(0xFFA33E0D)]),
-    BancoMx('072', 'Banorte', [Color(0xFFEB0029), Color(0xFF5B0010)]),
-    BancoMx('127', 'Banco Azteca', [Color(0xFF00843D), Color(0xFF00401E)], alias: ['azteca']),
-    BancoMx('137', 'BanCoppel', [Color(0xFF00539F), Color(0xFF0A7BD3)], alias: ['coppel']),
-    BancoMx('638', 'Nu', [Color(0xFF820AD1), Color(0xFF4A0577)], alias: ['nu mexico', 'nubank']),
-    BancoMx('646', 'STP', [Color(0xFF1E2A3A), Color(0xFF3E5875)]),
-    BancoMx('722', 'Mercado Pago', [Color(0xFF009EE3), Color(0xFF0066A8)], alias: ['mercadopago']),
+    BancoMx(
+      '002',
+      'Banamex',
+      [Color(0xFF0A3D91), Color(0xFF00A3E0)],
+      alias: ['citibanamex', 'citi'],
+      estilo: EstiloTarjeta.anillos,
+    ),
+    BancoMx(
+      '012',
+      'BBVA',
+      [Color(0xFF072146), Color(0xFF1464A5)],
+      alias: ['bancomer'],
+      estilo: EstiloTarjeta.diagonales,
+    ),
+    BancoMx('014', 'Santander', [Color(0xFFEC0000), Color(0xFF8E0000)], estilo: EstiloTarjeta.ondas),
+    BancoMx('021', 'HSBC', [Color(0xFFDB0011), Color(0xFF4A4A4A)], estilo: EstiloTarjeta.prismas),
+    BancoMx('030', 'BanBajío', [Color(0xFF4B2A82), Color(0xFF7C4DBC)], alias: ['bajio'], estilo: EstiloTarjeta.puntos),
+    BancoMx('036', 'Inbursa', [Color(0xFF003F7D), Color(0xFF0078BE)], estilo: EstiloTarjeta.lineas),
+    BancoMx(
+      '044',
+      'Scotiabank',
+      [Color(0xFFEC111A), Color(0xFF7A0A0F)],
+      alias: ['scotia'],
+      estilo: EstiloTarjeta.anillos,
+    ),
+    BancoMx('058', 'Banregio', [Color(0xFFF26722), Color(0xFFA33E0D)], estilo: EstiloTarjeta.ondas),
+    BancoMx('072', 'Banorte', [Color(0xFFEB0029), Color(0xFF5B0010)], estilo: EstiloTarjeta.diagonales),
+    BancoMx(
+      '127',
+      'Banco Azteca',
+      [Color(0xFF00843D), Color(0xFF00401E)],
+      alias: ['azteca'],
+      estilo: EstiloTarjeta.prismas,
+    ),
+    BancoMx(
+      '137',
+      'BanCoppel',
+      [Color(0xFF00539F), Color(0xFF0A7BD3)],
+      alias: ['coppel'],
+      estilo: EstiloTarjeta.puntos,
+    ),
+    BancoMx(
+      '638',
+      'Nu',
+      [Color(0xFF820AD1), Color(0xFF4A0577)],
+      alias: ['nu mexico', 'nubank'],
+      estilo: EstiloTarjeta.liso,
+    ),
+    BancoMx('646', 'STP', [Color(0xFF1E2A3A), Color(0xFF3E5875)], estilo: EstiloTarjeta.lineas),
+    BancoMx(
+      '722',
+      'Mercado Pago',
+      [Color(0xFF009EE3), Color(0xFF0066A8)],
+      alias: ['mercadopago'],
+      estilo: EstiloTarjeta.anillos,
+    ),
   ];
 
   /// El banco por la clave de la CLABE y, si no, por el nombre escrito.
@@ -340,7 +389,6 @@ class TarjetaClabe extends StatelessWidget {
     return AnimatedContainer(
       key: const Key('tarjeta_clabe'),
       duration: const Duration(milliseconds: 350),
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
@@ -350,59 +398,202 @@ class TarjetaClabe extends StatelessWidget {
         ),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 16, offset: const Offset(0, 8))],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              const Icon(Icons.account_balance_rounded, color: tinta, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  titulo,
-                  key: const Key('tarjeta_clabe_banco'),
-                  style: t.titleSmall?.copyWith(color: tinta, fontWeight: FontWeight.w700),
+          Positioned.fill(
+            child: IgnorePointer(child: CustomPaint(painter: _FondoTarjeta(b?.estilo ?? EstiloTarjeta.ondas))),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.account_balance_rounded, color: tinta, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        titulo,
+                        key: const Key('tarjeta_clabe_banco'),
+                        style: t.titleSmall?.copyWith(color: tinta, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Copiar CLABE',
+                      onPressed: clabe.isEmpty
+                          ? null
+                          : () {
+                              Clipboard.setData(ClipboardData(text: clabe));
+                              Avisos.snack(context, 'CLABE copiada');
+                            },
+                      icon: const Icon(Icons.copy_rounded, color: tinta),
+                    ),
+                  ],
                 ),
-              ),
-              IconButton(
-                tooltip: 'Copiar CLABE',
-                onPressed: clabe.isEmpty
-                    ? null
-                    : () {
-                        Clipboard.setData(ClipboardData(text: clabe));
-                        Avisos.snack(context, 'CLABE copiada');
-                      },
-                icon: const Icon(Icons.copy_rounded, color: tinta),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text('CLABE', style: t.labelSmall?.copyWith(color: tinta.withValues(alpha: 0.7), letterSpacing: 1.2)),
-          SelectableText(
-            clabe.isEmpty ? '— — —' : clabeAgrupada(clabe),
-            style: t.titleLarge?.copyWith(
-              color: tinta,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.5,
-              fontFeatures: const [FontFeature.tabularFigures()],
+                const SizedBox(height: 4),
+                // Chip y pago sin contacto, como en una tarjeta física.
+                Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(5),
+                        gradient: const LinearGradient(colors: [Color(0xFFF5D77A), Color(0xFFC9A227)]),
+                      ),
+                      child: CustomPaint(painter: _ChipTarjeta()),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(Icons.contactless_rounded, color: tinta.withValues(alpha: 0.8), size: 20),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text('CLABE', style: t.labelSmall?.copyWith(color: tinta.withValues(alpha: 0.7), letterSpacing: 1.2)),
+                SelectableText(
+                  clabe.isEmpty ? '— — —' : clabeAgrupada(clabe),
+                  style: t.titleLarge?.copyWith(
+                    color: tinta,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.5,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                // El texto completo, para buscar o copiar sin espacios.
+                if (clabe.isNotEmpty)
+                  Text('CLABE: $clabe', style: t.labelSmall?.copyWith(color: tinta.withValues(alpha: 0.6))),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 4,
+                  children: [
+                    if (titular.isNotEmpty) _Campo('A nombre de', titular),
+                    if (concepto.isNotEmpty) _Campo('Concepto', concepto),
+                  ],
+                ),
+              ],
             ),
-          ),
-          // El texto completo, para buscar o copiar sin espacios.
-          if (clabe.isNotEmpty)
-            Text('CLABE: $clabe', style: t.labelSmall?.copyWith(color: tinta.withValues(alpha: 0.6))),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 16,
-            runSpacing: 4,
-            children: [
-              if (titular.isNotEmpty) _Campo('A nombre de', titular),
-              if (concepto.isNotEmpty) _Campo('Concepto', concepto),
-            ],
           ),
         ],
       ),
     );
   }
+}
+
+/// Dibujo de fondo de la tarjeta según [EstiloTarjeta], en blanco muy suave.
+class _FondoTarjeta extends CustomPainter {
+  _FondoTarjeta(this.estilo);
+  final EstiloTarjeta estilo;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final relleno = Paint()..color = Colors.white.withValues(alpha: 0.08);
+    final trazo = Paint()
+      ..color = Colors.white.withValues(alpha: 0.10)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    switch (estilo) {
+      case EstiloTarjeta.ondas:
+        for (var i = 0; i < 3; i++) {
+          final y = s.height * (0.55 + i * 0.16);
+          final p = Path()..moveTo(0, y);
+          p.cubicTo(s.width * 0.3, y - 40, s.width * 0.6, y + 40, s.width, y - 10);
+          p
+            ..lineTo(s.width, s.height)
+            ..lineTo(0, s.height)
+            ..close();
+          canvas.drawPath(p, relleno);
+        }
+      case EstiloTarjeta.diagonales:
+        for (var x = -s.height; x < s.width; x += 26) {
+          canvas.drawLine(Offset(x, s.height), Offset(x + s.height, 0), trazo);
+        }
+        canvas.drawPath(
+          Path()
+            ..moveTo(s.width * 0.55, 0)
+            ..lineTo(s.width, 0)
+            ..lineTo(s.width, s.height)
+            ..lineTo(s.width * 0.8, s.height)
+            ..close(),
+          relleno,
+        );
+      case EstiloTarjeta.anillos:
+        final centro = Offset(s.width * 0.92, s.height * 0.15);
+        for (var r = 30.0; r < s.width; r += 34) {
+          canvas.drawCircle(centro, r, trazo);
+        }
+      case EstiloTarjeta.puntos:
+        for (var y = 10.0; y < s.height; y += 16) {
+          for (var x = s.width * 0.45; x < s.width; x += 16) {
+            final t = (x - s.width * 0.45) / (s.width * 0.55);
+            canvas.drawCircle(Offset(x, y), 1.2 + t * 1.8, relleno);
+          }
+        }
+      case EstiloTarjeta.lineas:
+        for (var y = 12.0; y < s.height; y += 12) {
+          canvas.drawLine(Offset(s.width * 0.5, y), Offset(s.width, y), trazo);
+        }
+      case EstiloTarjeta.prismas:
+        final w = s.width;
+        final h = s.height;
+        canvas
+          ..drawPath(
+            Path()
+              ..moveTo(w * 0.6, 0)
+              ..lineTo(w, 0)
+              ..lineTo(w, h * 0.6)
+              ..close(),
+            relleno,
+          )
+          ..drawPath(
+            Path()
+              ..moveTo(w * 0.75, h)
+              ..lineTo(w, h * 0.35)
+              ..lineTo(w, h)
+              ..close(),
+            relleno,
+          )
+          ..drawPath(
+            Path()
+              ..moveTo(w * 0.45, h)
+              ..lineTo(w * 0.7, h * 0.4)
+              ..lineTo(w * 0.85, h)
+              ..close(),
+            relleno,
+          );
+      case EstiloTarjeta.liso:
+        canvas.drawCircle(Offset(s.width * 1.05, s.height * 1.1), s.height * 0.9, relleno);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FondoTarjeta old) => old.estilo != estilo;
+}
+
+/// Las líneas del chip dorado.
+class _ChipTarjeta extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..color = const Color(0xFF8A6D1B).withValues(alpha: 0.6)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    canvas
+      ..drawLine(Offset(0, s.height / 2), Offset(s.width, s.height / 2), p)
+      ..drawLine(Offset(s.width / 3, 0), Offset(s.width / 3, s.height), p)
+      ..drawLine(Offset(s.width * 2 / 3, 0), Offset(s.width * 2 / 3, s.height), p)
+      ..drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(s.width / 2, s.height / 2), width: s.width * 0.3, height: s.height * 0.5),
+          const Radius.circular(2),
+        ),
+        p,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_ChipTarjeta old) => false;
 }
 
 class _Campo extends StatelessWidget {
