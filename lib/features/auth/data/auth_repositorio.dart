@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errores/fallo.dart';
 import '../../../core/firebase/rutas_firestore.dart';
+import '../../../core/firebase/sin_conexion.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../configuracion/domain/configuracion_negocio.dart';
 import '../../usuarios/domain/usuario.dart';
@@ -36,8 +39,16 @@ class AuthRepositorio {
       throw Fallo(Fallo.mensajeAuth(e.code));
     } on FirebaseException catch (e) {
       throw Fallo(Fallo.mensajeFirestore(e.code));
+    } on TimeoutException catch (e) {
+      throw Fallo(Fallo.mensajeDe(e));
     }
   }
+
+  /// Crear o eliminar una cuenta se hace en el servidor, no en la copia del
+  /// teléfono: si se va el internet a medias se dice, en vez de esperar para
+  /// siempre o de dar por borrado lo que sigue allá.
+  static const _espera = Duration(seconds: 30);
+  static const _delServidor = GetOptions(source: Source.server);
 
   Future<void> iniciarSesion(String correo, String contrasena) =>
       _proteger(() => _auth.signInWithEmailAndPassword(email: correo.trim(), password: contrasena));
@@ -92,7 +103,7 @@ class AuthRepositorio {
             ..._aceptacion,
           })
           ..set(_rutas.configuracion(n), ConfiguracionNegocio(nombre: negocioNombre.trim()).aMapa());
-        await lote.commit();
+        await lote.commit().timeout(_espera);
       });
 
   /// "Tengo un código": crea la cuenta (cliente o socio) y la une al negocio.
@@ -147,7 +158,7 @@ class AuthRepositorio {
         'creadoEn': FieldValue.serverTimestamp(),
         ..._aceptacion,
       });
-    await lote.commit();
+    await lote.commit().timeout(_espera);
   });
 
   Future<void> reenviarVerificacion() => _proteger(() async {
@@ -176,8 +187,16 @@ class AuthRepositorio {
 
   Future<void> actualizarMiNombre(Sesion s, String nombre) => _proteger(() async {
     await _usuario.updateDisplayName(nombre.trim());
-    await _rutas.usuarios(s.negocioId!).doc(s.uid).update({'nombre': nombre.trim()});
+    await _rutas.usuarios(s.negocioId!).doc(s.uid).update({'nombre': nombre.trim()}).sinEsperarServidor();
   });
+
+  /// ¿Es quien registró la vidriería? Al eliminar su cuenta se borra todo; un
+  /// socio o un cliente solo borra la suya.
+  Future<bool> esDueno(Sesion s) async {
+    if (s.negocioId == null || !s.esAdmin) return false;
+    final d = await _rutas.negocio(s.negocioId!).get();
+    return d.data()?['duenoUid'] == s.uid;
+  }
 
   /// Elimina la cuenta. Si es el dueño, borra TODO el negocio.
   /// [alAvanzar] informa el progreso para mostrarlo en pantalla.
@@ -191,64 +210,69 @@ class AuthRepositorio {
     final n = sesion.negocioId;
 
     if (n != null) {
-      final negocio = await _rutas.negocio(n).get();
+      final negocio = await _rutas.negocio(n).get(_delServidor).timeout(_espera);
       final esDueno = negocio.data()?['duenoUid'] == u.uid;
       if (esDueno) {
         await _borrarNegocio(n, u.uid, alAvanzar);
       } else {
         alAvanzar?.call('Saliendo de la vidriería…');
-        await _rutas.usuarios(n).doc(u.uid).delete();
-        await _rutas.miembro(u.uid).delete();
+        // Juntos: si se borraran por separado, la app alcanzaría a mostrar
+        // "Cuenta desactivada" entre uno y otro.
+        final lote = _rutas.db.batch()
+          ..delete(_rutas.usuarios(n).doc(u.uid))
+          ..delete(_rutas.miembro(u.uid));
+        await lote.commit().timeout(_espera);
       }
     } else {
       // Cuenta sin negocio: puede tener solo su miembro huérfano.
-      final m = await _rutas.miembro(u.uid).get();
-      if (m.exists) await _rutas.miembro(u.uid).delete();
+      final m = await _rutas.miembro(u.uid).get(_delServidor).timeout(_espera);
+      if (m.exists) await _rutas.miembro(u.uid).delete().timeout(_espera);
     }
     alAvanzar?.call('Eliminando tu cuenta…');
     await u.delete();
   });
 
   Future<void> _borrarNegocio(String n, String uid, void Function(String)? alAvanzar) async {
-    await _rutas.negocio(n).update({'eliminando': true});
+    await _rutas.negocio(n).update({'eliminando': true}).timeout(_espera);
 
     Future<void> borrarTodo(
       Query<Map<String, dynamic>> q, [
       Future<void> Function(DocumentReference<Map<String, dynamic>>)? antes,
     ]) async {
       while (true) {
-        final s = await q.limit(200).get();
+        final s = await q.limit(200).get(_delServidor).timeout(_espera);
         if (s.docs.isEmpty) return;
         final lote = _rutas.db.batch();
         for (final d in s.docs) {
           if (antes != null) await antes(d.reference);
           lote.delete(d.reference);
         }
-        await lote.commit();
+        await lote.commit().timeout(_espera);
       }
     }
 
-    alAvanzar?.call('Borrando presupuestos y ventas…');
+    alAvanzar?.call('Borrando presupuestos, ventas y pagos…');
+    await borrarTodo(_rutas.pagos(n));
     await borrarTodo(_rutas.presupuestos(n));
     await borrarTodo(_rutas.ventas(n));
     alAvanzar?.call('Borrando clientes…');
     await borrarTodo(_rutas.clientes(n));
     alAvanzar?.call('Borrando catálogo…');
     await borrarTodo(_rutas.materiales(n), (ref) async {
-      await ref.collection('privado').doc('costos').delete();
-      final hist = await ref.collection('historialPrecios').get();
+      await ref.collection('privado').doc('costos').delete().timeout(_espera);
+      final hist = await ref.collection('historialPrecios').get(_delServidor).timeout(_espera);
       for (final h in hist.docs) {
-        await h.reference.delete();
+        await h.reference.delete().timeout(_espera);
       }
     });
     await borrarTodo(_rutas.accesorios(n));
     alAvanzar?.call('Borrando galería de trabajos…');
     await borrarTodo(_rutas.trabajos(n), (ref) async {
-      await ref.collection('fotos').doc('antes').delete();
-      await ref.collection('fotos').doc('despues').delete();
+      await ref.collection('fotos').doc('antes').delete().timeout(_espera);
+      await ref.collection('fotos').doc('despues').delete().timeout(_espera);
     });
     await borrarTodo(_rutas.fotosMedidas(n), (ref) async {
-      await ref.collection('completa').doc('foto').delete();
+      await ref.collection('completa').doc('foto').delete().timeout(_espera);
     });
     alAvanzar?.call('Borrando agenda, seguimiento y puntos…');
     await borrarTodo(_rutas.seguimiento(n));
@@ -260,18 +284,21 @@ class AuthRepositorio {
     alAvanzar?.call('Borrando configuración y bitácora…');
     await borrarTodo(_rutas.negocio(n).collection('configuracion'));
     await borrarTodo(_rutas.bitacora(n));
-    alAvanzar?.call('Quitando a los empleados…');
+    alAvanzar?.call('Quitando a los demás usuarios…');
     await borrarTodo(_rutas.invitaciones.where('negocioId', isEqualTo: n));
-    final miembros = await _rutas.miembros.where('negocioId', isEqualTo: n).get();
+    final miembros = await _rutas.miembros.where('negocioId', isEqualTo: n).get(_delServidor).timeout(_espera);
     for (final m in miembros.docs) {
       if (m.id == uid) continue;
-      await _rutas.usuarios(n).doc(m.id).delete();
-      await m.reference.delete();
+      await _rutas.usuarios(n).doc(m.id).delete().timeout(_espera);
+      await m.reference.delete().timeout(_espera);
     }
-    // Al final, lo que identifica al dueño (las reglas lo exigen en este orden).
-    await _rutas.usuarios(n).doc(uid).delete();
-    await _rutas.negocio(n).delete();
-    await _rutas.miembro(uid).delete();
+    // Al final y juntos, lo que identifica al dueño: hasta aquí las reglas lo
+    // siguen reconociendo como administrador.
+    final ultimo = _rutas.db.batch()
+      ..delete(_rutas.usuarios(n).doc(uid))
+      ..delete(_rutas.negocio(n))
+      ..delete(_rutas.miembro(uid));
+    await ultimo.commit().timeout(_espera);
   }
 }
 

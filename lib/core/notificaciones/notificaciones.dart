@@ -9,6 +9,7 @@ import 'package:timezone/data/latest.dart' as tz_datos;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/presupuestos/domain/presupuesto.dart';
+import '../theme/app_palette.dart';
 import 'recordatorios.dart';
 
 /// Notificaciones de la app (solo Android/iOS):
@@ -61,7 +62,9 @@ class Notificaciones {
 
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // Silueta de una ventana (res/drawable): Android pinta de blanco
+        // cualquier ícono a color.
+        android: AndroidInitializationSettings('ic_notificacion'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
@@ -124,7 +127,13 @@ class Notificaciones {
   }
 
   NotificationDetails _detalles(String canal, String nombre) => NotificationDetails(
-    android: AndroidNotificationDetails(canal, nombre, importance: Importance.high, priority: Priority.high),
+    android: AndroidNotificationDetails(
+      canal,
+      nombre,
+      importance: Importance.high,
+      priority: Priority.high,
+      color: AppPalette.vidrioDia,
+    ),
     iOS: const DarwinNotificationDetails(),
   );
 
@@ -157,34 +166,45 @@ class Notificaciones {
     }
   }
 
-  /// Suscribe este teléfono a los temas de push de su negocio.
+  /// Suscribe este teléfono a los temas de push de su negocio. Sin internet
+  /// tarda hasta reconectar: no hay que esperarla para seguir.
   Future<void> suscribirNegocio(String? negocioId) async {
     if (!_pushDisponible || negocioId == null || negocioId.isEmpty) return;
     final tema = 'negocio_$negocioId';
     if (_temaNegocio == tema) return;
+    final anterior = _temaNegocio;
+    // Desde ya: si cierra sesión antes de terminar, también se da de baja.
+    _temaNegocio = tema;
     try {
       final m = FirebaseMessaging.instance;
-      if (_temaNegocio != null) await m.unsubscribeFromTopic(_temaNegocio!);
+      if (anterior != null) await m.unsubscribeFromTopic(anterior);
       await m.subscribeToTopic('todos');
       await m.subscribeToTopic(tema);
-      _temaNegocio = tema;
     } catch (e) {
+      if (_temaNegocio == tema) _temaNegocio = null;
       // Sin internet: se reintenta la próxima vez que se abra la app.
       debugPrint('No se pudo suscribir a push: $e');
     }
   }
 
   /// Al cerrar sesión: deja de recibir push del negocio y borra recordatorios.
+  /// Nunca falla ni se queda esperando: sin internet, Firebase guarda la baja
+  /// y la termina al reconectar.
   Future<void> salir(SharedPreferences? prefs) async {
     if (!_listo) return;
-    try {
-      if (_pushDisponible && _temaNegocio != null) {
-        await FirebaseMessaging.instance.unsubscribeFromTopic(_temaNegocio!);
-      }
-    } catch (_) {}
+    final tema = _temaNegocio;
     _temaNegocio = null;
-    await sincronizar(const [], prefs, activos: false);
-    await sincronizarVisitas(const [], prefs, activos: false);
+    Future<void> intenta(Future<void> Function() f) async {
+      try {
+        await f().timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    }
+
+    await intenta(() => sincronizar(const [], prefs, activos: false));
+    await intenta(() => sincronizarVisitas(const [], prefs, activos: false));
+    if (_pushDisponible && tema != null) {
+      await intenta(() => FirebaseMessaging.instance.unsubscribeFromTopic(tema));
+    }
   }
 
   /// Deja programados exactamente los recordatorios que tocan: cancela los

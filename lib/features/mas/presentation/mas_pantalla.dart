@@ -10,11 +10,9 @@ import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/selector.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
-import '../../../core/demo/modo_demo.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/notificaciones/ajustes_notificaciones.dart';
 import '../../../core/notificaciones/notificaciones.dart';
-import '../../../core/preferencias/preferencias.dart';
 import '../../../core/router/rutas.dart';
 import '../../ia/data/conversacion_vidrin.dart';
 import '../../ia/presentation/burbuja_vidrin.dart';
@@ -25,9 +23,9 @@ import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/acciones.dart';
 import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/theme_toggle_button.dart';
-import '../../auth/data/auth_repositorio.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../configuracion/domain/configuracion_negocio.dart';
+import '../../cuenta/presentation/cerrar_sesion.dart';
 import 'apariencia.dart';
 
 /// Ajustes: perfil, tema, datos del negocio y logotipo, moneda, IVA,
@@ -192,8 +190,9 @@ class MasPantalla extends ConsumerWidget {
                   ),
                   value: ref.watch(recordatoriosActivosProvider),
                   onChanged: (v) async {
+                    final ajuste = ref.read(recordatoriosActivosProvider.notifier);
                     if (v) await Notificaciones.instancia.pedirPermiso();
-                    await ref.read(recordatoriosActivosProvider.notifier).cambiar(v);
+                    await ajuste.cambiar(v);
                   },
                 ),
                 FilaMenu(
@@ -213,21 +212,7 @@ class MasPantalla extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
-            onPressed: () async {
-              final ok = await Avisos.confirmar(
-                context,
-                titulo: 'Cerrar sesión',
-                mensaje: '¿Quieres salir de la app?',
-                aceptar: 'Salir',
-              );
-              if (!ok) return;
-              if (ref.read(modoDemoProvider)) {
-                ref.read(modoDemoProvider.notifier).salir();
-                return;
-              }
-              await Notificaciones.instancia.salir(ref.read(preferenciasProvider));
-              await ref.read(authRepositorioProvider).cerrarSesion();
-            },
+            onPressed: () => cerrarSesion(context, ref),
             style: OutlinedButton.styleFrom(foregroundColor: k.peligro.contenido),
             icon: const Icon(Iconos.salir),
             label: const Text('Cerrar sesión'),

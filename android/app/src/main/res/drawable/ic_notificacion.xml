@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono de los avisos en la barra de estado: una ventana. Android solo usa
+     su silueta; con el ícono de la app a color se veía un cuadro blanco. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M5,3H19A2,2 0,0 1,21 5V19A2,2 0,0 1,19 21H5A2,2 0,0 1,3 19V5A2,2 0,0 1,5 3ZM5,5V11H11V5ZM13,5V11H19V5ZM5,13V19H11V13ZM13,13V19H19V13Z" />
+</vector>

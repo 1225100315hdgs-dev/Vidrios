@@ -176,7 +176,13 @@ service cloud.firestore {
         allow delete: if adminEn(n) && eliminando(n);
       }
 
-      // Contador de folios: solo avanza de uno en uno.
+      // Al eliminar el negocio, el dueño lista y borra todos sus ajustes
+      // (negocio, cobro y contadores).
+      match /configuracion/{cual} {
+        allow list: if adminEn(n);
+        allow delete: if adminEn(n) && eliminando(n);
+      }
+
       // Liga de pago y cuenta para transferencias: el cliente las ve para pagar.
       match /configuracion/cobro {
         allow read: if activoEn(n) || clienteEn(n);
@@ -213,23 +219,35 @@ service cloud.firestore {
         }
         allow read: if activoEn(n);
         allow get: if clienteEn(n) && cotizacion().clienteId == miCliente(n);
+        // Lo ya cobrado (el anticipo) solo lo escribe la vidriería.
+        function sinCobrosPrevios() {
+          return !('anteriorCentavos' in request.resource.data)
+            && !('anteriorEn' in request.resource.data);
+        }
         // El cliente solo AVISA; no puede confirmar su propio pago.
         allow create: if clienteEn(n) && cotizacion().clienteId == miCliente(n)
-          && pagoValido()
+          && pagoValido() && sinCobrosPrevios()
           && request.resource.data.estado == 'avisado'
           && request.resource.data.nota == ''
           && request.resource.data.avisadoEn == request.time;
         allow update: if (clienteEn(n) && cotizacion().clienteId == miCliente(n)
             && resource.data.estado in ['avisado', 'rechazado']
-            && pagoValido()
+            && pagoValido() && sinCobrosPrevios()
             && request.resource.data.estado == 'avisado'
             && request.resource.data.nota == ''
             && request.resource.data.avisadoEn == request.time)
-          || (adminEn(n) && pagoValido());
+          || (adminEn(n) && pagoValido())
+          // Resolver un aviso: vale aunque la cotización se haya cancelado
+          // (si no, el aviso quedaría pendiente para siempre).
+          || (adminEn(n)
+            && soloCambia(['estado', 'nota', 'revisadoEn', 'revisadoPor'])
+            && request.resource.data.estado in ['confirmado', 'rechazado']
+            && textoOpc(request.resource.data.nota, 150));
         allow create: if adminEn(n) && pagoValido();
         allow delete: if adminEn(n);
       }
 
+      // Contador de folios: solo avanza de uno en uno.
       match /configuracion/contadores {
         allow read: if activoEn(n);
         allow create: if activoEn(n) && request.resource.data.presupuestos == 1;

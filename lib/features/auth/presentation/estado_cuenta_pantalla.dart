@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../cuenta/presentation/cerrar_sesion.dart';
 import '../../cuenta/presentation/eliminar_cuenta.dart';
 import '../../usuarios/domain/usuario.dart';
 import '../data/auth_repositorio.dart';
@@ -55,6 +57,7 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Tengo un código'),
         content: Form(
           key: form,
@@ -70,6 +73,7 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
               ),
               TextFormField(
                 controller: nombre,
+                inputFormatters: hasta(120),
                 decoration: const InputDecoration(labelText: 'Tu nombre'),
                 validator: (v) => Validadores.requerido(v, 'El nombre'),
               ),
@@ -87,7 +91,7 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     await _ejecutar(() => ref.read(authRepositorioProvider).unirseConCodigo(codigo: codigo.text, nombre: nombre.text));
   }
 
@@ -98,6 +102,7 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Crear mi vidriería'),
         content: Form(
           key: form,
@@ -106,11 +111,13 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
             children: [
               TextFormField(
                 controller: negocio,
+                inputFormatters: hasta(150),
                 decoration: const InputDecoration(labelText: 'Nombre del negocio'),
                 validator: (v) => Validadores.requerido(v, 'El nombre'),
               ),
               TextFormField(
                 controller: nombre,
+                inputFormatters: hasta(120),
                 decoration: const InputDecoration(labelText: 'Tu nombre'),
                 validator: (v) => Validadores.requerido(v, 'Tu nombre'),
               ),
@@ -128,7 +135,7 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     await _ejecutar(
       () => ref
           .read(authRepositorioProvider)
@@ -193,7 +200,7 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
         ),
       ],
       OutlinedButton.icon(
-        onPressed: repo.cerrarSesion,
+        onPressed: () => cerrarSesion(context, ref, preguntar: false),
         icon: const Icon(Iconos.salir),
         label: const Text('Cerrar sesión'),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
@@ -14,7 +15,7 @@ import 'marco_acceso.dart';
 /// Dos modos:
 /// - [conCodigo] = false: "Crear cuenta de mi vidriería" (queda como
 ///   administrador de un negocio nuevo).
-/// - [conCodigo] = true: "Tengo un código" (empleado invitado).
+/// - [conCodigo] = true: "Tengo un código" (cliente o socio invitado).
 class RegistroPantalla extends ConsumerStatefulWidget {
   const RegistroPantalla({super.key, this.conCodigo = false});
 
@@ -123,6 +124,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
               TextFormField(
                 key: const Key('registro_negocio'),
                 controller: _negocio,
+                inputFormatters: hasta(150),
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
@@ -136,6 +138,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
             TextFormField(
               key: const Key('registro_nombre'),
               controller: _nombre,
+              inputFormatters: hasta(120),
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.name],
