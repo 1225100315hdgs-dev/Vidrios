@@ -4,13 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utilidades/dinero.dart';
-import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/moderno.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/fondo_app.dart';
 import '../data/puntos_repositorio.dart';
 import '../domain/puntos.dart';
 
@@ -26,68 +24,88 @@ class PuntosPantalla extends ConsumerWidget {
     final canjeados = -movs.where((m) => m.tipo == TipoMovimiento.canje).fold(0, (s, m) => s + m.puntos);
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
+
+    final b = Theme.of(context).brightness;
+    final mayor = ranking.isEmpty ? 1 : ranking.first.$3;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(title: const Text('Programa de puntos')),
-      body: FondoCristal(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
-                EncabezadoHero(
+      appBar: AppBar(),
+      body: FondoApp(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
+              children: [
+                Portada(
                   icono: Icons.stars_rounded,
+                  pintura: Pintura.cempasuchil,
                   titulo: 'Programa de puntos',
-                  subtitulo: 'Los clientes ganan 1 punto por cada \$20 de compra y '
+                  subtitulo:
+                      'Los clientes ganan 1 punto por cada \$20 de compra y '
                       '${ProgramaPuntos.puntosRecomendacion} por cada recomendación.',
                   datos: [
-                    DatoHero('$emitidos', 'Otorgados', icono: Icons.add_circle_rounded),
-                    DatoHero('$canjeados', 'Canjeados', icono: Icons.redeem_rounded),
-                    DatoHero('${ranking.length}', 'Clientes', icono: Icons.people_rounded),
+                    DatoPortada('$emitidos', 'Otorgados', icono: Icons.add_circle_rounded),
+                    DatoPortada('$canjeados', 'Canjeados', icono: Icons.redeem_rounded),
+                    DatoPortada('${ranking.length}', 'Clientes', icono: Icons.people_rounded),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 32),
+                Text('Clientes con más puntos', style: t.headlineMedium),
+                const SizedBox(height: 4),
                 Text(
                   'Abre un cliente para acreditar compras o canjear.',
-                  style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+                  style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
                 ),
-                const SizedBox(height: 16),
-                Text('Clientes con más puntos', style: t.titleMedium),
-                const SizedBox(height: 8),
+                const SizedBox(height: 14),
                 if (ranking.isEmpty)
                   const EstadoVacio(
                     icono: Icons.stars_rounded,
                     titulo: 'Aún no hay puntos',
                     mensaje: 'Acredita la primera compra desde la ficha de un cliente.',
                   ),
-                for (var i = 0; i < ranking.length; i++)
-                  EntradaEscalonada(
-                    indice: i,
+                // Cada cliente es una tira de su color: el largo son sus puntos.
+                for (final (id, nombre, puntos) in ranking)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => context.push(Rutas.puntosCliente(id)),
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: GlassCard(
-                        onTap: () => context.push(Rutas.puntosCliente(ranking[i].$1)),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        child: Row(children: [
-                          CircleAvatar(
-                            backgroundColor: i < 3 ? k.accion.first : c.surfaceContainerHighest,
-                            foregroundColor: i < 3 ? k.sobreAccion : c.onSurfaceVariant,
-                            child: Text('${i + 1}'),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Expanded(
+                                child: Text(nombre, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleMedium),
+                              ),
+                              const SizedBox(width: 12),
+                              Text('$puntos pts', style: t.headlineSmall),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text(ranking[i].$2, style: t.titleSmall)),
-                          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Text('${ranking[i].$3} pts', style: t.titleSmall),
-                            Text(Dinero.formatear(ProgramaPuntos.valorCentavos(ranking[i].$3)),
-                                style: t.labelSmall?.copyWith(color: c.onSurfaceVariant)),
-                          ]),
-                        ]),
+                          const SizedBox(height: 8),
+                          LayoutBuilder(
+                            builder: (context, caja) => Container(
+                              height: 16,
+                              width: (caja.maxWidth * (puntos / mayor).clamp(0.04, 1.0)),
+                              decoration: BoxDecoration(
+                                color: Pintura.para(id).muro(b),
+                                borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${Dinero.formatear(ProgramaPuntos.valorCentavos(puntos))} de descuento',
+                            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-              ]),
+              ],
             ),
           ),
         ),

@@ -5,15 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/acentos.dart';
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/widgets/animaciones.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/fachada.dart';
 import '../../ia/presentation/vidrin_avatar.dart';
 import '../data/metas_provider.dart';
 import '../domain/premios.dart';
 import 'metas_widgets.dart';
 
-/// Dibujo del premio: muestra de color, Vidrín con su accesorio o trofeo.
+/// Dibujo del premio: la casita con su pintura, Vidrín con su accesorio o el
+/// trofeo en su ventana.
 class PremioIcono extends StatelessWidget {
   const PremioIcono(this.premio, {super.key, this.tam = 56, this.bloqueado = false});
   final Premio premio;
@@ -22,38 +25,23 @@ class PremioIcono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget dibujo = switch (premio.tipo) {
-      TipoPremio.color => Container(
-        width: tam,
-        height: tam,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [premio.acento!.brillante, premio.acento!.brillanteSecundario],
-          ),
-        ),
-        child: Icon(Icons.palette_rounded, size: tam * 0.45, color: const Color(0xFF06202F)),
-      ),
-      TipoPremio.vidrin => VidrinAvatar(tamano: tam, flotar: false, accesorio: premio.accesorio),
-      TipoPremio.trofeo => Container(
-        width: tam,
-        height: tam,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)]),
-        ),
-        child: Icon(Icons.emoji_events_rounded, size: tam * 0.55, color: const Color(0xFF7C2D12)),
-      ),
-    };
-    if (!bloqueado) return dibujo;
     final c = Theme.of(context).colorScheme;
+    if (premio.tipo == TipoPremio.color) {
+      return CasaPintura(premio.acento!.pintura, tam: tam, bloqueada: bloqueado, elegida: !bloqueado);
+    }
+    final dibujo = premio.tipo == TipoPremio.vidrin
+        ? VidrinAvatar(tamano: tam, flotar: false, accesorio: premio.accesorio)
+        : VentanaMarca(
+            tam: tam,
+            encendida: !bloqueado,
+            child: Icon(Icons.emoji_events_rounded, size: tam * 0.5),
+          );
+    if (!bloqueado) return dibujo;
     return Stack(
       alignment: Alignment.center,
       children: [
-        Opacity(opacity: 0.25, child: dibujo),
-        Icon(Icons.lock_rounded, size: tam * 0.4, color: c.onSurfaceVariant),
+        Opacity(opacity: 0.22, child: dibujo),
+        Icon(Icons.lock_rounded, size: tam * 0.4, color: c.onSurface),
       ],
     );
   }
@@ -118,7 +106,6 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
     final p = widget.premio;
     final usable = p.tipo != TipoPremio.trofeo;
 
@@ -126,7 +113,7 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
       key: const ValueKey('cerrado'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('¡Ganaste un premio!', style: t.titleLarge, textAlign: TextAlign.center),
+        Text('¡Ganaste un premio!', style: t.headlineMedium, textAlign: TextAlign.center),
         const SizedBox(height: 6),
         Text(
           'Toca el regalo para abrirlo',
@@ -143,16 +130,7 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
             child: AnimatedBuilder(
               animation: _vaiven,
               builder: (_, hijo) => Transform.rotate(angle: math.sin(_vaiven.value * math.pi * 2) * 0.08, child: hijo),
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
-                  gradient: LinearGradient(colors: k.accion),
-                  boxShadow: [BoxShadow(color: k.accion.last.withValues(alpha: 0.45), blurRadius: 30)],
-                ),
-                child: Icon(Icons.redeem_rounded, size: 64, color: k.sobreAccion),
-              ),
+              child: const VentanaMarca(tam: 128, child: Icon(Icons.redeem_rounded, size: 66)),
             ),
           ),
         ),
@@ -172,7 +150,7 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
           child: PremioIcono(p, tam: 104),
         ),
         const SizedBox(height: 16),
-        Text(p.titulo, style: t.titleLarge, textAlign: TextAlign.center),
+        Text(p.titulo, style: t.headlineMedium, textAlign: TextAlign.center),
         const SizedBox(height: 6),
         Text(
           p.descripcion,
@@ -196,7 +174,7 @@ class _DialogoCofreState extends State<_DialogoCofre> with SingleTickerProviderS
 
     return Dialog(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+        padding: const EdgeInsets.fromLTRB(26, 32, 26, 18),
         child: AnimatedSwitcher(duration: const Duration(milliseconds: 350), child: _abierto ? abierto : cerrado),
       ),
     );
@@ -211,46 +189,36 @@ class PremioPendienteTarjeta extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final r = ref.watch(resumenPremiosProvider);
     if (r.porAbrir.isEmpty) return const SizedBox.shrink();
-    final k = CristalTheme.of(context);
+    final k = FachadaTheme.of(context);
     final t = Theme.of(context).textTheme;
     final n = r.porAbrir.length;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GlassCard(
+      padding: const EdgeInsets.only(bottom: 26),
+      child: Bloque(
         key: const Key('premio_pendiente'),
-        degradado: k.accion,
+        color: k.luz,
+        radio: 30,
         onTap: () => abrirCofre(context, ref, r.porAbrir.first),
-        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
         child: Row(
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: k.sobreAccion.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(Icons.redeem_rounded, color: k.sobreAccion, size: 28),
-            ),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '¡Ganaste un premio!',
-                    style: t.titleMedium?.copyWith(color: k.sobreAccion, fontWeight: FontWeight.w800),
-                  ),
+                  Text('¡Ganaste un premio!', style: t.titleLarge?.copyWith(color: k.sobreLuz)),
+                  const SizedBox(height: 2),
                   Text(
                     n == 1 ? 'Tienes 1 regalo por abrir' : 'Tienes $n regalos por abrir',
-                    style: t.bodySmall?.copyWith(color: k.sobreAccion),
+                    style: t.bodyMedium?.copyWith(color: k.sobreLuz),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 12),
             FilledButton(
               key: const Key('premio_abrir'),
-              style: FilledButton.styleFrom(backgroundColor: k.sobreAccion, foregroundColor: k.accion.first),
+              style: FilledButton.styleFrom(backgroundColor: k.sobreLuz, foregroundColor: AppPalette.cal),
               onPressed: () => abrirCofre(context, ref, r.porAbrir.first),
               child: const Text('Abrir'),
             ),
@@ -282,9 +250,9 @@ class SeccionPremios extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Premios', style: t.titleMedium)),
+            Expanded(child: Text('Premios', style: t.headlineMedium)),
             if (r.porAbrir.isNotEmpty)
-              FilledButton.tonalIcon(
+              FilledButton.icon(
                 onPressed: () => abrirCofre(context, ref, r.porAbrir.first),
                 icon: const Icon(Icons.redeem_rounded),
                 label: Text('Abrir (${r.porAbrir.length})'),
@@ -294,16 +262,16 @@ class SeccionPremios extends ConsumerWidget {
         const SizedBox(height: 4),
         Text(
           'Cumple logros y tu meta del mes para ganar colores, cosas para Vidrín y trofeos.',
-          style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 18),
         GridView.count(
           crossAxisCount: columnas,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.95,
+          mainAxisSpacing: 16,
+          crossAxisSpacing: 12,
+          childAspectRatio: 0.62,
           children: [
             for (final p in Premios.catalogo)
               _PremioCelda(
@@ -314,54 +282,58 @@ class SeccionPremios extends ConsumerWidget {
               ),
           ],
         ),
-        const SizedBox(height: 16),
-        GlassCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Personaliza', style: t.titleSmall),
-              const SizedBox(height: 10),
-              Text('Color de la app', style: t.labelMedium?.copyWith(color: c.onSurfaceVariant)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final a in colores)
-                    ChoiceChip(
-                      key: Key('acento_${a.id}'),
-                      avatar: CircleAvatar(backgroundColor: a.brillante, radius: 8),
-                      label: Text(a.nombre),
-                      selected: a == acento,
-                      onSelected: (_) => ref.read(acentoProvider.notifier).cambiar(a),
-                    ),
-                ],
+        const SizedBox(height: 28),
+        Text('Personaliza', style: t.headlineSmall),
+        const SizedBox(height: 14),
+        Text('Pintura de la app', style: t.titleSmall),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final a in colores)
+              Semantics(
+                button: true,
+                selected: a == acento,
+                label: a.nombre,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  key: Key('acento_${a.id}'),
+                  onTap: () => ref.read(acentoProvider.notifier).cambiar(a),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CasaPintura(a.pintura, tam: 62, elegida: a == acento),
+                      const SizedBox(height: 5),
+                      Text(a.nombre, style: t.labelSmall?.copyWith(fontWeight: a == acento ? FontWeight.w800 : null)),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 12),
-              Text('Vidrín', style: t.labelMedium?.copyWith(color: c.onSurfaceVariant)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final a in accesorios)
-                    ChoiceChip(
-                      label: Text(a.nombre),
-                      selected: a == accesorio,
-                      onSelected: (_) => ref.read(accesorioVidrinProvider.notifier).cambiar(a),
-                    ),
-                ],
-              ),
-            ],
-          ),
+          ],
         ),
-        const SizedBox(height: 16),
-        Text('Vitrina de trofeos', style: t.titleMedium),
+        const SizedBox(height: 20),
+        Text('Vidrín', style: t.titleSmall),
         const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final a in accesorios)
+              ChoiceChip(
+                label: Text(a.nombre),
+                selected: a == accesorio,
+                onSelected: (_) => ref.read(accesorioVidrinProvider.notifier).cambiar(a),
+              ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        Text('Vitrina de trofeos', style: t.headlineSmall),
+        const SizedBox(height: 10),
         if (trofeos.isEmpty)
           Text(
             'Cada mes que cumplas tu meta de ventas ganas un trofeo.',
-            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+            style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
           )
         else
           Wrap(
@@ -415,31 +387,34 @@ class _PremioCelda extends ConsumerWidget {
         texto = enUso ? 'En uso' : 'Toca para usar';
         accion = enUso ? null : () => usarPremio(ref, premio);
     }
-    return GlassCard(
+    return InkWell(
       key: Key('premio_${premio.id}'),
-      padding: const EdgeInsets.all(10),
+      borderRadius: BorderRadius.circular(20),
       onTap: accion,
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          PremioIcono(premio, tam: 48, bloqueado: estado == EstadoPremio.bloqueado),
-          const SizedBox(height: 6),
+          PremioIcono(premio, tam: 70, bloqueado: estado == EstadoPremio.bloqueado),
+          const SizedBox(height: 8),
           Text(
             premio.titulo,
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: t.labelLarge,
+            style: t.titleSmall?.copyWith(height: 1.15),
           ),
           const SizedBox(height: 2),
-          Text(
-            texto,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: t.labelSmall?.copyWith(
-              color: estado == EstadoPremio.porAbrir || enUso ? c.primary : c.onSurfaceVariant,
-              fontWeight: estado == EstadoPremio.porAbrir ? FontWeight.w800 : null,
+          Expanded(
+            child: Text(
+              texto,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: t.bodySmall?.copyWith(
+                fontSize: 12,
+                height: 1.2,
+                color: estado == EstadoPremio.porAbrir || enUso ? c.primary : c.onSurfaceVariant,
+                fontWeight: estado == EstadoPremio.porAbrir || enUso ? FontWeight.w800 : null,
+              ),
             ),
           ),
         ],

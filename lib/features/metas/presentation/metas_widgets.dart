@@ -6,86 +6,21 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/sesion/sesion.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/fachada_theme.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/animaciones.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/cerro.dart';
+import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/fachada.dart';
 import '../data/metas_provider.dart';
 import '../domain/metas.dart';
 import '../domain/premios.dart';
 import 'premios_widgets.dart';
 
-/// Anillo de avance animado con el porcentaje en medio.
-class AnilloMeta extends StatelessWidget {
-  const AnilloMeta({super.key, required this.fraccion, this.tam = 84, this.centro});
-  final double fraccion;
-  final double tam;
-  final Widget? centro;
-
-  @override
-  Widget build(BuildContext context) {
-    final k = CristalTheme.of(context);
-    final c = Theme.of(context).colorScheme;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: fraccion),
-      duration: const Duration(milliseconds: 1100),
-      curve: Curves.easeOutCubic,
-      builder: (_, v, _) => SizedBox(
-        width: tam,
-        height: tam,
-        child: CustomPaint(
-          painter: _Anillo(v, k.encabezado, c.surfaceContainerHighest),
-          child: Center(child: centro),
-        ),
-      ),
-    );
-  }
-}
-
-class _Anillo extends CustomPainter {
-  _Anillo(this.v, this.colores, this.fondo);
-  final double v;
-  final List<Color> colores;
-  final Color fondo;
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final grosor = s.width * 0.11;
-    final r = Rect.fromLTWH(grosor / 2, grosor / 2, s.width - grosor, s.height - grosor);
-    canvas.drawArc(
-      r,
-      0,
-      math.pi * 2,
-      false,
-      Paint()
-        ..color = fondo
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = grosor,
-    );
-    if (v <= 0) return;
-    canvas.drawArc(
-      r,
-      -math.pi / 2,
-      math.pi * 2 * v,
-      false,
-      Paint()
-        ..shader = SweepGradient(
-          startAngle: -math.pi / 2,
-          endAngle: math.pi * 1.5,
-          colors: [...colores, colores.first],
-          transform: const GradientRotation(-math.pi / 2),
-        ).createShader(r)
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = grosor,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Anillo o) => o.v != v || o.fondo != fondo;
-}
-
-/// Lluvia de confeti encima de todo (no bloquea toques). Se quita sola.
+/// Lluvia de papel picado encima de todo (no bloquea toques). Se quita sola.
 void lanzarConfeti(BuildContext context) {
   if (!AnimacionesContinuas.en(context)) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
@@ -122,14 +57,8 @@ class _ConfetiState extends State<_Confeti> with SingleTickerProviderStateMixin 
     ),
   );
 
-  static const _colores = [
-    Color(0xFF38BDF8),
-    Color(0xFF818CF8),
-    Color(0xFFF472B6),
-    Color(0xFFFACC15),
-    Color(0xFF34D399),
-    Color(0xFFFB923C),
-  ];
+  // Papel picado con las pinturas de la calle y la luz.
+  static final _colores = [AppPalette.luz, for (final p in Pintura.calle) p.muro(Brightness.light)];
 
   @override
   void dispose() {
@@ -254,27 +183,23 @@ class _DialogoMetaState extends State<_DialogoMeta> {
   );
 }
 
-/// Chip pequeño (racha, nivel).
+/// Dato corto con ícono (racha, nivel, reto).
 class ChipMeta extends StatelessWidget {
-  const ChipMeta({super.key, required this.icono, required this.texto, this.color});
+  const ChipMeta({super.key, required this.icono, required this.texto});
   final IconData icono;
   final String texto;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: (color ?? c.primary).withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
-      ),
+      padding: const EdgeInsets.fromLTRB(11, 8, 14, 8),
+      decoration: ShapeDecoration(color: c.surfaceContainerHighest, shape: const StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icono, size: 16, color: color ?? c.primary),
-          const SizedBox(width: 4),
+          Icon(icono, size: 17, color: c.onSurface),
+          const SizedBox(width: 7),
           Flexible(
             child: Text(
               texto,
@@ -289,7 +214,8 @@ class ChipMeta extends StatelessWidget {
   }
 }
 
-/// Tarjeta de Inicio: meta del mes, racha, nivel y reto del día.
+/// Bloque de Inicio: lo que falta para la meta del mes, racha, nivel, reto
+/// del día y el siguiente premio.
 class MetaTarjeta extends ConsumerStatefulWidget {
   const MetaTarjeta({super.key});
 
@@ -306,7 +232,7 @@ class _MetaTarjetaState extends ConsumerState<MetaTarjeta> {
     final m = r.meta;
     final mes = Metas.nombreMes(DateTime.now());
 
-    // Confeti la primera vez que se ve la meta cumplida en el mes.
+    // Papel picado la primera vez que se ve la meta cumplida en el mes.
     ref.listen(resumenMetasProvider, (antes, ahora) async {
       if (ahora.meta.cumplida && !(antes?.meta.cumplida ?? false)) {
         if (await ref.read(metaMensualProvider.notifier).celebrarSiToca(ahora.meta, DateTime.now()) &&
@@ -317,7 +243,6 @@ class _MetaTarjetaState extends ConsumerState<MetaTarjeta> {
     });
 
     final premios = ref.watch(resumenPremiosProvider);
-    final k = CristalTheme.of(context);
 
     // Qué se gana: al cumplir la meta, el trofeo del mes; si no, el siguiente
     // premio por logro.
@@ -325,76 +250,79 @@ class _MetaTarjetaState extends ConsumerState<MetaTarjeta> {
     if (m.definida && !m.cumplida) {
       premio = _LineaPremio(
         premio: Premios.trofeoDelMes(DateTime.now()),
-        titulo: 'Premio al llegar: Trofeo de $mes',
+        titulo: 'Al llegar ganas el trofeo de $mes',
         detalle: 'Y la corona para Vidrín la primera vez',
-        fraccion: m.fraccion,
       );
     } else if (premios.siguiente case final sig?) {
       premio = _LineaPremio(
         premio: sig.premio,
         titulo: 'Próximo premio: ${sig.premio.titulo}',
-        detalle: '${sig.logro.descripcion} · ${sig.logro.actual.clamp(0, sig.logro.objetivo)}/${sig.logro.objetivo}',
-        fraccion: sig.logro.fraccion,
+        detalle:
+            '${sig.logro.descripcion}, llevas ${sig.logro.actual.clamp(0, sig.logro.objetivo)} de ${sig.logro.objetivo}',
       );
     }
 
-    return GlassCard(
+    return Bloque(
       key: const Key('meta_tarjeta'),
+      radio: 30,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       // Sin meta, tocar la tarjeta abre directo el cuadro para ponerla.
       onTap: () => m.definida ? context.push(Rutas.metas) : editarMeta(context, ref),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              AnilloMeta(
-                fraccion: m.fraccion,
-                tam: 88,
-                centro: m.definida
-                    ? Text('${m.porcentaje}%', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800))
-                    : Icon(Icons.flag_rounded, color: c.primary, size: 30),
+          if (!m.definida) ...[
+            Text('¿Cuánto quieres vender en $mes?', style: t.headlineSmall),
+            const SizedBox(height: 6),
+            Text(
+              'Ponte una meta: cada venta enciende casas de tu cerro y ganas premios al cumplirla.',
+              style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+            ),
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton(
+                key: const Key('meta_poner'),
+                onPressed: () => editarMeta(context, ref),
+                child: const Text('Poner meta'),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Meta de $mes', style: t.labelMedium?.copyWith(color: c.onSurfaceVariant)),
-                    const SizedBox(height: 2),
-                    if (!m.definida) ...[
-                      Text('¿Cuánto quieres vender?', style: t.titleMedium),
-                      Text(
-                        'Ponte una meta y gana premios al cumplirla.',
-                        style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-                      ),
-                      TextButton(
-                        key: const Key('meta_poner'),
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                        onPressed: () => editarMeta(context, ref),
-                        child: const Text('Poner meta'),
-                      ),
-                    ] else ...[
-                      Text(
-                        Dinero.formatear(m.vendidoCentavos),
-                        style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        m.cumplida
-                            ? '¡Meta cumplida! 🎉'
-                            : 'de ${Dinero.formatear(m.metaCentavos)} · '
-                                  '${Dinero.formatear(m.porDiaCentavos)} por día',
-                        style: t.bodySmall?.copyWith(
-                          color: m.cumplida ? c.primary : c.onSurfaceVariant,
-                          fontWeight: m.cumplida ? FontWeight.w700 : null,
+            ),
+          ] else ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(m.cumplida ? '¡Meta cumplida!' : 'Te faltan', style: t.titleSmall),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          Dinero.formatear(m.cumplida ? m.vendidoCentavos : m.faltanCentavos),
+                          style: t.displaySmall,
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+                const SizedBox(width: 12),
+                Text('${m.porcentaje} %', style: t.headlineMedium),
+              ],
+            ),
+            const SizedBox(height: 12),
+            HileraVentanas(valor: m.fraccion, alto: 22),
+            const SizedBox(height: 10),
+            Text(
+              m.cumplida
+                  ? 'Tu meta era de ${Dinero.formatear(m.metaCentavos)}. Lo que sigue ya es extra.'
+                  : 'Para llegar a la meta de ${Dinero.formatear(m.metaCentavos)}: '
+                        '${Dinero.formatear(m.porDiaCentavos)} por día.',
+              style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+            ),
+          ],
+          const SizedBox(height: 14),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -402,31 +330,21 @@ class _MetaTarjetaState extends ConsumerState<MetaTarjeta> {
               ChipMeta(
                 icono: Icons.local_fire_department_rounded,
                 texto: r.racha == 1 ? 'Racha 1 día' : 'Racha ${r.racha} días',
-                color: const Color(0xFFF97316),
               ),
-              ChipMeta(icono: Icons.workspace_premium_rounded, texto: 'Nivel ${r.nivel.numero} · ${r.nivel.nombre}'),
+              ChipMeta(icono: Icons.workspace_premium_rounded, texto: 'Nivel ${r.nivel.numero}, ${r.nivel.nombre}'),
               ChipMeta(
                 icono: Icons.bolt_rounded,
                 texto: 'Reto ${r.hoy.clamp(0, Metas.retoDiario)}/${Metas.retoDiario} hoy',
-                color: const Color(0xFFEAB308),
               ),
             ],
           ),
           if (premio != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            Divider(color: c.outlineVariant),
             InkWell(
               key: const Key('meta_ver_premios'),
-              borderRadius: BorderRadius.circular(16),
               onTap: () => context.push(Rutas.metas),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: k.accion.first.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: k.accion.first.withValues(alpha: 0.30)),
-                ),
-                child: premio,
-              ),
+              child: Padding(padding: const EdgeInsets.only(top: 14), child: premio),
             ),
           ],
         ],
@@ -435,47 +353,36 @@ class _MetaTarjetaState extends ConsumerState<MetaTarjeta> {
   }
 }
 
-/// Renglón "qué te ganas": dibujo del premio, texto y barrita de avance.
+/// Renglón "qué te ganas": dibujo del premio y texto.
 class _LineaPremio extends StatelessWidget {
-  const _LineaPremio({required this.premio, required this.titulo, required this.detalle, required this.fraccion});
+  const _LineaPremio({required this.premio, required this.titulo, required this.detalle});
   final Premio premio;
   final String titulo;
   final String detalle;
-  final double fraccion;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
     return Row(
       children: [
-        PremioIcono(premio, tam: 36),
-        const SizedBox(width: 10),
+        PremioIcono(premio, tam: 46),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.labelLarge),
+              Text(titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall),
               Text(
                 detalle,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: t.labelSmall?.copyWith(color: c.onSurfaceVariant),
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: fraccion,
-                  minHeight: 6,
-                  color: k.accion.last,
-                  backgroundColor: c.surfaceContainerHighest,
-                ),
+                style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
               ),
             ],
           ),
         ),
+        const Icon(Icons.chevron_right_rounded),
       ],
     );
   }
@@ -500,15 +407,16 @@ IconData iconoLogro(String id) => switch (id) {
   _ => Icons.military_tech_rounded,
 };
 
-/// Color de la insignia según qué tan difícil es el logro.
-List<Color> coloresRareza(Rareza r) => switch (r) {
-  Rareza.comun => const [Color(0xFF64748B), Color(0xFF94A3B8)],
-  Rareza.raro => const [Color(0xFF0284C7), Color(0xFF38BDF8)],
-  Rareza.epico => const [Color(0xFF7C3AED), Color(0xFFC084FC)],
-  Rareza.legendario => const [Color(0xFFD97706), Color(0xFFFCD34D)],
+/// Pintura de cada rareza: qué tan difícil es el logro.
+Pintura pinturaRareza(Rareza r) => switch (r) {
+  Rareza.comun => Pintura.obsidiana,
+  Rareza.raro => Pintura.anil,
+  Rareza.epico => Pintura.jacaranda,
+  Rareza.legendario => Pintura.cempasuchil,
 };
 
-/// Pantalla de metas: meta del mes, nivel, racha, reto y logros.
+/// Pantalla de metas: el cerro con el avance del mes, nivel, racha, reto,
+/// logros (ventanas por encender) y premios.
 class MetasPantalla extends ConsumerWidget {
   const MetasPantalla({super.key});
 
@@ -517,9 +425,15 @@ class MetasPantalla extends ConsumerWidget {
     final r = ref.watch(resumenMetasProvider);
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
+    final k = FachadaTheme.of(context);
+    final b = Theme.of(context).brightness;
     final m = r.meta;
     final ancho = MediaQuery.sizeOf(context).width;
-    final columnas = ancho >= 900 ? 4 : (ancho >= 600 ? 3 : 2);
+    final columnas = ancho >= 900 ? 5 : (ancho >= 600 ? 4 : 3);
+    final semilla = (ref.watch(sesionActualProvider).negocioId ?? '').codeUnits.fold(
+      11,
+      (a, x) => (a * 31 + x) & 0xFFFF,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Metas y premios')),
@@ -528,155 +442,195 @@ class MetasPantalla extends ConsumerWidget {
           constraints: const BoxConstraints(maxWidth: 900),
           child: ListView(
             key: const Key('metas_pantalla'),
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(20, 4, 20, 24 + MediaQuery.paddingOf(context).bottom),
             children: [
-              GlassCard(
-                child: Column(
-                  children: [
-                    AnilloMeta(
-                      fraccion: m.fraccion,
-                      tam: 150,
-                      centro: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(m.definida ? '${m.porcentaje}%' : '—', style: t.headlineMedium),
-                          Text(Metas.nombreMes(DateTime.now()), style: t.bodySmall),
-                        ],
-                      ),
+              // El cerro con el avance del mes.
+              ClipRRect(
+                borderRadius: BorderRadius.circular(34),
+                child: ColoredBox(
+                  color: k.cielo,
+                  child: SizedBox(
+                    height: 330 + 120 * (Espacios.escala(context) - 1),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          top: 26,
+                          right: 26,
+                          child: Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(color: k.astro, shape: BoxShape.circle),
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Cerro(progreso: m.fraccion, semilla: semilla, alto: 210),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                m.definida ? '${m.porcentaje} %' : 'Sin meta',
+                                style: t.displayLarge?.copyWith(color: k.sobreCielo),
+                              ),
+                              Text(
+                                m.definida
+                                    ? 'de tu meta de ${Metas.nombreMes(DateTime.now())}'
+                                    : 'en ${Metas.nombreMes(DateTime.now())}, todavía',
+                                style: t.titleMedium?.copyWith(color: k.sobreCielo),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    if (m.definida) ...[
-                      Text(
-                        '${Dinero.formatear(m.vendidoCentavos)} de ${Dinero.formatear(m.metaCentavos)}',
-                        style: t.titleMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        m.cumplida
-                            ? '¡La cumpliste! Todo lo que vendas ya es extra.'
-                            : 'Te faltan ${Dinero.formatear(m.faltanCentavos)}: '
-                                  '${Dinero.formatear(m.porDiaCentavos)} por día en los '
-                                  '${m.diasRestantes} días que quedan.',
-                        textAlign: TextAlign.center,
-                        style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-                      ),
-                    ] else
-                      Text('Ponte una meta de ventas para este mes.', style: t.bodyMedium, textAlign: TextAlign.center),
-                    const SizedBox(height: 8),
-                    FilledButton.tonalIcon(
-                      onPressed: () => editarMeta(context, ref),
-                      icon: const Icon(Icons.edit_rounded),
-                      label: Text(m.definida ? 'Cambiar meta' : 'Poner meta'),
-                    ),
-                  ],
+                  ),
                 ),
               ),
+              const SizedBox(height: 18),
+              if (m.definida) ...[
+                Text(
+                  '${Dinero.formatear(m.vendidoCentavos)} de ${Dinero.formatear(m.metaCentavos)}',
+                  style: t.headlineSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  m.cumplida
+                      ? '¡La cumpliste! Todo lo que vendas ya es extra.'
+                      : 'Te faltan ${Dinero.formatear(m.faltanCentavos)}: '
+                            '${Dinero.formatear(m.porDiaCentavos)} por día en los '
+                            '${m.diasRestantes} días que quedan.',
+                  style: t.bodyLarge?.copyWith(color: c.onSurfaceVariant),
+                ),
+              ] else
+                Text('Ponte una meta de ventas para este mes y enciende tu cerro.', style: t.bodyLarge),
               const SizedBox(height: 12),
-              GlassCard(
-                child: Column(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: () => editarMeta(context, ref),
+                  child: Text(m.definida ? 'Cambiar meta' : 'Poner meta'),
+                ),
+              ),
+              const SizedBox(height: 26),
+              // Nivel del negocio.
+              Bloque(
+                pintura: Pintura.anil,
+                radio: 30,
+                padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+                child: Builder(
+                  builder: (context) {
+                    final sobre = Theme.of(context).colorScheme.onSurface;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('Nivel ${r.nivel.numero}', style: t.titleMedium?.copyWith(color: sobre)),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(r.nivel.nombre, style: t.displaySmall?.copyWith(color: sobre)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text('${r.nivel.xp} XP', style: t.headlineSmall?.copyWith(color: sobre)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        HileraVentanas(valor: r.nivel.fraccion, alto: 22),
+                        const SizedBox(height: 10),
+                        Text(
+                          r.nivel.hasta == null
+                              ? '¡Nivel máximo!'
+                              : 'Te faltan ${r.nivel.faltan} XP para el siguiente nivel. '
+                                    'Ganas 10 por cotización y 50 por cada una aprobada.',
+                          style: t.bodyMedium?.copyWith(color: sobre),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+              IntrinsicHeight(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.workspace_premium_rounded),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text('Nivel ${r.nivel.numero}: ${r.nivel.nombre}', style: t.titleMedium)),
-                        Text('${r.nivel.xp} XP', style: t.labelLarge),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: r.nivel.fraccion),
-                        duration: const Duration(milliseconds: 900),
-                        builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 10),
+                    Expanded(
+                      child: _Cifra(
+                        cifra: '${r.racha}',
+                        texto: r.racha == 1 ? 'día seguido cotizando' : 'días seguidos cotizando',
+                        color: Pintura.oxido.muro(b),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      r.nivel.hasta == null
-                          ? '¡Nivel máximo!'
-                          : 'Te faltan ${r.nivel.faltan} XP para el siguiente nivel. '
-                                'Ganas 10 por cotización y 50 por cada una aprobada.',
-                      style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        ChipMeta(
-                          icono: Icons.local_fire_department_rounded,
-                          texto: r.racha == 1 ? '1 día seguido cotizando' : '${r.racha} días seguidos cotizando',
-                          color: const Color(0xFFF97316),
-                        ),
-                        ChipMeta(
-                          icono: Icons.bolt_rounded,
-                          texto: r.hoy >= Metas.retoDiario
-                              ? '¡Reto del día cumplido!'
-                              : 'Reto del día: ${r.hoy}/${Metas.retoDiario} cotizaciones',
-                          color: const Color(0xFFEAB308),
-                        ),
-                      ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _Cifra(
+                        cifra: '${r.hoy.clamp(0, Metas.retoDiario)}/${Metas.retoDiario}',
+                        texto: r.hoy >= Metas.retoDiario ? '¡Reto del día cumplido!' : 'cotizaciones del reto de hoy',
+                        color: r.hoy >= Metas.retoDiario ? k.luz : Pintura.agua.muro(b),
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 32),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Expanded(child: Text('Logros', style: t.titleMedium)),
-                  Text(
-                    '${r.logrados} de ${r.logros.length}',
-                    style: t.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
-                  ),
+                  Expanded(child: Text('Logros', style: t.headlineMedium)),
+                  Text('${r.logrados} de ${r.logros.length}', style: t.titleLarge),
                 ],
               ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  key: const Key('logros_coleccion'),
-                  value: r.logros.isEmpty ? 0 : r.logrados / r.logros.length,
-                  minHeight: 8,
-                ),
+              const SizedBox(height: 10),
+              HileraVentanas(
+                key: const Key('logros_coleccion'),
+                valor: r.logros.isEmpty ? 0 : r.logrados / r.logros.length,
+                ventanas: r.logros.isEmpty ? 1 : r.logros.length,
+                alto: 20,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 12),
               Wrap(
-                spacing: 12,
-                runSpacing: 4,
+                spacing: 14,
+                runSpacing: 6,
                 children: [
                   for (final rz in Rareza.values)
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 10,
-                          height: 10,
+                          width: 13,
+                          height: 13,
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(colors: coloresRareza(rz)),
+                            color: pinturaRareza(rz).muro(b),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Text(rz.nombre, style: t.labelSmall),
+                        const SizedBox(width: 6),
+                        Text(rz.nombre, style: t.labelMedium),
                       ],
                     ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 20),
               GridView.count(
                 crossAxisCount: columnas,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 0.82,
+                mainAxisSpacing: 18,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.58,
                 children: [for (final l in r.logros) _LogroCelda(l)],
               ),
-              const SizedBox(height: 20),
-              SeccionPremios(columnas: columnas + 1),
+              const SizedBox(height: 28),
+              SeccionPremios(columnas: columnas),
             ],
           ),
         ),
@@ -685,6 +639,36 @@ class MetasPantalla extends ConsumerWidget {
   }
 }
 
+/// Pared chica con una cifra y su frase.
+class _Cifra extends StatelessWidget {
+  const _Cifra({required this.cifra, required this.texto, required this.color});
+  final String cifra;
+  final String texto;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final tinta = AppPalette.tintaSobre(color);
+    return Bloque(
+      color: color,
+      padding: const EdgeInsets.fromLTRB(18, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(cifra, style: t.displayMedium?.copyWith(color: tinta)),
+          ),
+          const SizedBox(height: 2),
+          Text(texto, style: t.titleSmall?.copyWith(color: tinta, height: 1.2)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Un logro es una ventana: se va llenando de luz con el avance.
 class _LogroCelda extends StatelessWidget {
   const _LogroCelda(this.l);
   final Logro l;
@@ -693,131 +677,95 @@ class _LogroCelda extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final colores = coloresRareza(l.rareza);
-    final tinta = Theme.of(context).brightness == Brightness.dark ? colores.last : colores.first;
-    return GlassCard(
+    final p = pinturaRareza(l.rareza);
+    final b = Theme.of(context).brightness;
+    return Column(
       key: Key('logro_${l.id}'),
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 52,
-            height: 52,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Anillo de avance alrededor de la insignia.
-                SizedBox.expand(
-                  child: CircularProgressIndicator(
-                    value: l.fraccion,
-                    strokeWidth: 3.5,
-                    strokeCap: StrokeCap.round,
-                    color: tinta,
-                    backgroundColor: c.surfaceContainerHighest,
-                  ),
-                ),
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: l.logrado
-                        ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colores)
-                        : null,
-                    color: l.logrado ? null : c.surfaceContainerHighest,
-                    boxShadow: l.logrado
-                        ? [BoxShadow(color: colores.last.withValues(alpha: 0.45), blurRadius: 14)]
-                        : null,
-                  ),
-                  child: Icon(
-                    l.logrado ? iconoLogro(l.id) : Icons.lock_outline_rounded,
-                    size: 22,
-                    color: l.logrado ? Colors.white : c.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l.titulo,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.titleSmall,
-          ),
-          Text(
+      children: [
+        VentanaAvance(
+          valor: l.logrado ? 1 : l.fraccion.clamp(0.0, 0.94),
+          icono: l.logrado ? iconoLogro(l.id) : Icons.lock_rounded,
+          tam: 74,
+        ),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(l.titulo, textAlign: TextAlign.center, maxLines: 1, style: t.titleSmall),
+        ),
+        Expanded(
+          child: Text(
             l.descripcion,
             textAlign: TextAlign.center,
-            maxLines: 2,
+            maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant, height: 1.2, fontSize: 12),
           ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: tinta.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              l.logrado ? '${l.rareza.nombre} · ¡Logrado!' : '${l.rareza.nombre} · ${l.actual.clamp(0, l.objetivo)}/${l.objetivo}',
-              style: t.labelSmall?.copyWith(color: tinta, fontWeight: FontWeight.w700),
-            ),
+        ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: p.muro(b), borderRadius: BorderRadius.circular(3)),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                l.logrado
+                    ? '${l.rareza.nombre}, ¡logrado!'
+                    : '${l.rareza.nombre}, ${l.actual.clamp(0, l.objetivo)}/${l.objetivo}',
+                style: t.labelSmall,
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
+/// Nivel del cliente según sus puntos (Bronce, Plata, Oro, Diamante).
 class NivelClienteTarjeta extends StatelessWidget {
   const NivelClienteTarjeta({super.key, required this.ganados});
   final int ganados;
 
-  static const _colores = {
-    'Bronce': Color(0xFFB45309),
-    'Plata': Color(0xFF94A3B8),
-    'Oro': Color(0xFFEAB308),
-    'Diamante': Color(0xFF38BDF8),
+  static const _pinturas = {
+    'Bronce': Pintura.oxido,
+    'Plata': Pintura.obsidiana,
+    'Oro': Pintura.cempasuchil,
+    'Diamante': Pintura.cielo,
   };
 
   @override
   Widget build(BuildContext context) {
     final n = NivelCliente.de(ganados);
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-    final color = _colores[n.nombre] ?? c.primary;
-    return GlassCard(
+    return Bloque(
       key: const Key('nivel_cliente'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      pintura: _pinturas[n.nombre] ?? Pintura.bugambilia,
+      radio: 30,
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+      child: Builder(
+        builder: (context) {
+          final sobre = Theme.of(context).colorScheme.onSurface;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(Icons.diamond_rounded, color: color, size: 30),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Cliente ${n.nombre}', style: t.titleMedium)),
+              Text('Cliente ${n.nombre}', style: t.headlineLarge?.copyWith(color: sobre)),
+              const SizedBox(height: 12),
+              HileraVentanas(valor: n.fraccion, alto: 22),
+              const SizedBox(height: 10),
+              Text(
+                n.siguiente == null
+                    ? '¡Tienes el nivel más alto! Gracias por tu preferencia.'
+                    : 'Te faltan ${n.faltan} puntos para ser cliente ${n.siguiente}.',
+                style: t.bodyMedium?.copyWith(color: sobre),
+              ),
             ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: n.fraccion),
-              duration: const Duration(milliseconds: 900),
-              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 10, color: color),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            n.siguiente == null
-                ? '¡Tienes el nivel más alto! Gracias por tu preferencia.'
-                : 'Te faltan ${n.faltan} puntos para ser cliente ${n.siguiente}.',
-            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

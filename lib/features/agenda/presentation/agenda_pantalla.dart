@@ -6,20 +6,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/cristal_theme.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utilidades/contacto.dart';
-import '../../../core/widgets/animaciones.dart';
+import '../../../core/widgets/azulejos.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/moderno.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/fachada.dart';
+import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/fondo_app.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../data/visitas_repositorio.dart';
 import '../domain/visita.dart';
 
-/// Agenda de visitas técnicas: calendario del mes con puntos en los días
-/// que tienen visitas, la lista del día elegido y las próximas visitas.
+/// Agenda de visitas técnicas. El mes es una fachada: cada día es una ventana
+/// y las que tienen visita están encendidas. Debajo, la lista del día elegido
+/// y las próximas visitas.
 class AgendaPantalla extends ConsumerStatefulWidget {
   const AgendaPantalla({super.key, this.visitaId});
 
@@ -43,8 +44,7 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
   static final _formatoMes = DateFormat("MMMM 'de' yyyy", 'es_MX');
   static final _formatoDia = DateFormat("EEEE d 'de' MMMM", 'es_MX');
 
-  void _cambiarMes(int delta) =>
-      setState(() => _mes = DateTime(_mes.year, _mes.month + delta));
+  void _cambiarMes(int delta) => setState(() => _mes = DateTime(_mes.year, _mes.month + delta));
 
   void _abrirInicial(List<Visita> visitas) {
     if (_visitaAbierta || widget.visitaId == null) return;
@@ -65,11 +65,11 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
   }
 
   Future<void> _detalle(Visita v) => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => _DetalleVisita(visita: v),
-      );
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _DetalleVisita(visita: v),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -78,16 +78,19 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
     _abrirInicial(visitas);
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final delDia = visitas.where((v) => v.esDelDia(_dia)).toList()
-      ..sort((a, b) => a.fecha.compareTo(b.fecha));
+    final delDia = visitas.where((v) => v.esDelDia(_dia)).toList()..sort((a, b) => a.fecha.compareTo(b.fecha));
     final ahora = DateTime.now();
-    final proximas = visitas
-        .where((v) => v.programada && v.fecha.isAfter(ahora) && !v.esDelDia(_dia))
-        .take(5)
-        .toList();
+    final proximas = visitas.where((v) => v.programada && v.fecha.isAfter(ahora) && !v.esDelDia(_dia)).take(5).toList();
+
+    final hoy = _hoy();
+    final deHoy = visitas.where((v) => v.programada && v.esDelDia(hoy)).length;
+    final semana = visitas
+        .where((v) => v.programada && !v.fecha.isBefore(hoy) && v.fecha.isBefore(hoy.add(const Duration(days: 7))))
+        .length;
+    // Cada mes tiene su pintura.
+    final pintura = Pintura.calle[_mes.month % Pintura.calle.length];
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('Agenda'),
         actions: [
@@ -107,87 +110,74 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
         texto: 'Agendar visita',
         onPressed: () => context.push(Rutas.visitaNueva(fecha: _dia)),
       ),
-      body: FondoCristal(
-        child: SafeArea(
-          child: LayoutBuilder(builder: (context, caja) {
+      body: FondoApp(
+        child: LayoutBuilder(
+          builder: (context, caja) {
             final ancho = caja.maxWidth >= 900;
-            final calendario = GlassCard(
-              desenfocar: true,
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-              child: _Calendario(
-                mes: _mes,
-                seleccionado: _dia,
-                visitas: visitas,
-                titulo: _formatoMes.format(_mes),
-                alCambiarMes: _cambiarMes,
-                alElegir: (d) => setState(() => _dia = d),
-              ),
-            );
-            final hoy = _hoy();
-            final deHoy = visitas.where((v) => v.programada && v.esDelDia(hoy)).length;
-            final semana = visitas
-                .where((v) => v.programada && !v.fecha.isBefore(hoy) && v.fecha.isBefore(hoy.add(const Duration(days: 7))))
-                .length;
-            final resumen = EncabezadoHero(
-              icono: Icons.event_rounded,
-              titulo: 'Agenda de visitas',
-              subtitulo: 'Ve a medir con recordatorio una hora antes',
+            final calendario = _FachadaMes(
+              pintura: pintura,
+              mes: _mes,
+              seleccionado: _dia,
+              visitas: visitas,
+              titulo: _capital(_formatoMes.format(_mes)),
+              alCambiarMes: _cambiarMes,
+              alElegir: (d) => setState(() => _dia = d),
               datos: [
-                DatoHero('$deHoy', 'Hoy', icono: Icons.today_rounded),
-                DatoHero('$semana', 'Esta semana', icono: Icons.date_range_rounded),
-                DatoHero('${visitas.where((v) => v.programada).length}', 'Programadas', icono: Icons.event_note_rounded),
+                ('$deHoy', 'Hoy'),
+                ('$semana', 'Esta semana'),
+                ('${visitas.where((v) => v.programada).length}', 'Programadas'),
               ],
             );
             final lista = <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-                child: Text(_capital(_formatoDia.format(_dia)), style: t.titleMedium),
+                padding: const EdgeInsets.fromLTRB(20, 30, 20, 8),
+                child: Text(_capital(_formatoDia.format(_dia)), style: t.headlineMedium),
               ),
               if (asincrono.hasError)
-                Text(Fallo.mensajeDe(asincrono.error!), style: TextStyle(color: c.error))
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(Fallo.mensajeDe(asincrono.error!), style: TextStyle(color: c.error)),
+                )
               else if (delDia.isEmpty)
-                GlassCard(
-                  child: Row(children: [
-                    Icon(Icons.event_busy_rounded, color: c.onSurfaceVariant),
-                    const SizedBox(width: 12),
-                    const Expanded(child: Text('Sin visitas este día.')),
-                  ]),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text('Sin visitas este día.', style: t.bodyLarge?.copyWith(color: c.onSurfaceVariant)),
                 )
               else
-                for (var i = 0; i < delDia.length; i++)
-                  EntradaEscalonada(
-                    indice: i,
-                    child: _TarjetaVisita(visita: delDia[i], onTap: () => _detalle(delDia[i])),
-                  ),
+                for (final v in delDia) _FilaVisita(visita: v, onTap: () => _detalle(v)),
               if (proximas.isNotEmpty) ...[
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-                  child: Text('Próximas visitas', style: t.titleMedium),
+                  padding: const EdgeInsets.fromLTRB(20, 32, 20, 8),
+                  child: Text('Próximas visitas', style: t.headlineMedium),
                 ),
-                for (final v in proximas)
-                  _TarjetaVisita(visita: v, conFecha: true, onTap: () => _detalle(v)),
+                for (final v in proximas) _FilaVisita(visita: v, conFecha: true, onTap: () => _detalle(v)),
               ],
-              const SizedBox(height: 88),
             ];
             if (ancho) {
-              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                  width: 420,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(children: [resumen, const SizedBox(height: 12), calendario]),
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 440,
+                    child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: calendario),
                   ),
-                ),
-                Expanded(
-                  child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: lista),
-                ),
-              ]);
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.only(bottom: Espacios.finalDeLista(context, extra: 96)),
+                      children: lista,
+                    ),
+                  ),
+                ],
+              );
             }
             return ListView(
-              padding: Espacios.lista(context, const EdgeInsets.all(16)),
-              children: [resumen, const SizedBox(height: 12), calendario, ...lista],
+              padding: EdgeInsets.only(bottom: Espacios.finalDeLista(context, extra: 96)),
+              children: [
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: calendario),
+                ...lista,
+              ],
             );
-          }),
+          },
         ),
       ),
     );
@@ -196,30 +186,35 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
   static String _capital(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }
 
-class _Calendario extends StatelessWidget {
-  const _Calendario({
+/// El mes pintado como fachada: siete ventanas por piso.
+class _FachadaMes extends StatelessWidget {
+  const _FachadaMes({
+    required this.pintura,
     required this.mes,
     required this.seleccionado,
     required this.visitas,
     required this.titulo,
     required this.alCambiarMes,
     required this.alElegir,
+    required this.datos,
   });
 
+  final Pintura pintura;
   final DateTime mes;
   final DateTime seleccionado;
   final List<Visita> visitas;
   final String titulo;
   final ValueChanged<int> alCambiarMes;
   final ValueChanged<DateTime> alElegir;
+  final List<(String, String)> datos;
 
   static const _semana = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
+    final b = Theme.of(context).brightness;
     final t = Theme.of(context).textTheme;
+    final tinta = pintura.tinta(b);
     final hoy = DateTime.now();
     final dias = Calendario.diasDelMes(mes.year, mes.month);
     final porDia = <int, int>{};
@@ -228,101 +223,190 @@ class _Calendario extends StatelessWidget {
         porDia[v.fecha.day] = (porDia[v.fecha.day] ?? 0) + 1;
       }
     }
-    final sobre = c.brightness == Brightness.dark ? c.onSurface : c.onPrimary;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Row(children: [
-        IconButton(
-          tooltip: 'Mes anterior',
-          onPressed: () => alCambiarMes(-1),
-          icon: const Icon(Icons.chevron_left_rounded),
-        ),
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            child: Text(
-              titulo[0].toUpperCase() + titulo.substring(1),
-              key: ValueKey(titulo),
-              textAlign: TextAlign.center,
-              style: t.titleMedium,
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Mes siguiente',
-          onPressed: () => alCambiarMes(1),
-          icon: const Icon(Icons.chevron_right_rounded),
-        ),
-      ]),
-      Row(children: [
-        for (final d in _semana)
-          Expanded(
-            child: Center(
-              child: Text(d, style: t.labelMedium?.copyWith(color: c.onSurfaceVariant)),
-            ),
-          ),
-      ]),
-      const SizedBox(height: 4),
-      GridView.count(
-        crossAxisCount: 7,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        childAspectRatio: 1,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(34),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (final d in dias)
-            if (d == null)
-              const SizedBox.shrink()
-            else
-              Builder(builder: (context) {
-                final sel = Calendario.mismoDia(d, seleccionado);
-                final esHoy = Calendario.mismoDia(d, hoy);
-                final n = porDia[d.day] ?? 0;
-                return Semantics(
-                  button: true,
-                  selected: sel,
-                  label: '${d.day}${n > 0 ? ', $n visitas' : ''}',
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => alElegir(d),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        gradient: sel ? LinearGradient(colors: k.encabezado) : null,
-                        border: esHoy && !sel ? Border.all(color: c.primary, width: 1.5) : null,
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            color: pintura.muro(b),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(titulo, style: t.headlineLarge?.copyWith(color: tinta)),
+                        ),
                       ),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text('${d.day}',
-                            style: t.bodyMedium?.copyWith(
-                              color: sel ? sobre : null,
-                              fontWeight: sel || esHoy ? FontWeight.w700 : null,
-                            )),
-                        const SizedBox(height: 2),
-                        Row(mainAxisSize: MainAxisSize.min, children: [
-                          for (var i = 0; i < n.clamp(0, 3); i++)
-                            Container(
-                              width: 5,
-                              height: 5,
-                              margin: const EdgeInsets.symmetric(horizontal: 1),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: sel ? sobre : k.accion.last,
-                              ),
-                            ),
-                        ]),
-                      ]),
+                    ),
+                    IconButton(
+                      tooltip: 'Mes anterior',
+                      onPressed: () => alCambiarMes(-1),
+                      icon: Icon(Icons.chevron_left_rounded, color: tinta),
+                    ),
+                    IconButton(
+                      tooltip: 'Mes siguiente',
+                      onPressed: () => alCambiarMes(1),
+                      icon: Icon(Icons.chevron_right_rounded, color: tinta),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    for (final d in _semana)
+                      Expanded(
+                        child: Center(
+                          child: Text(d, style: t.labelLarge?.copyWith(color: tinta)),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                GridView.count(
+                  crossAxisCount: 7,
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  physics: const NeverScrollableScrollPhysics(),
+                  childAspectRatio: 0.95,
+                  children: [
+                    for (final d in dias)
+                      if (d == null)
+                        const SizedBox.shrink()
+                      else
+                        _VentanaDia(
+                          dia: d.day,
+                          pintura: pintura,
+                          visitas: porDia[d.day] ?? 0,
+                          elegido: Calendario.mismoDia(d, seleccionado),
+                          hoy: Calendario.mismoDia(d, hoy),
+                          onTap: () => alElegir(d),
+                        ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            color: pintura.zoclo(b),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+            child: Row(
+              children: [
+                for (final (valor, etiqueta) in datos)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(valor, style: t.headlineMedium?.copyWith(color: pintura.tintaZoclo(b))),
+                        Text(etiqueta, style: t.bodySmall?.copyWith(color: pintura.tintaZoclo(b))),
+                      ],
                     ),
                   ),
-                );
-              }),
+              ],
+            ),
+          ),
         ],
       ),
-    ]);
+    );
   }
 }
 
-class _TarjetaVisita extends StatelessWidget {
-  const _TarjetaVisita({required this.visita, required this.onTap, this.conFecha = false});
+/// Un día: ventana apagada, o encendida si hay visita. El marco de tinta es
+/// el día elegido; la repisa marca hoy.
+class _VentanaDia extends StatelessWidget {
+  const _VentanaDia({
+    required this.dia,
+    required this.pintura,
+    required this.visitas,
+    required this.elegido,
+    required this.hoy,
+    required this.onTap,
+  });
+
+  final int dia;
+  final Pintura pintura;
+  final int visitas;
+  final bool elegido;
+  final bool hoy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = Theme.of(context).brightness;
+    final t = Theme.of(context).textTheme;
+    final con = visitas > 0;
+    final fondo = con ? AppPalette.luz : pintura.zoclo(b);
+    final tinta = con ? AppPalette.tinta : pintura.tintaZoclo(b);
+    final marco = pintura.tinta(b);
+    return Semantics(
+      button: true,
+      selected: elegido,
+      label: '$dia${con ? ', $visitas ${visitas == 1 ? 'visita' : 'visitas'}' : ''}${hoy ? ', hoy' : ''}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(3, 3, 3, 3),
+          child: Column(
+            children: [
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: fondo,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: elegido ? marco : fondo, width: 3),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$dia', style: t.titleMedium?.copyWith(color: tinta, height: 1.05)),
+                      if (visitas > 1)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < visitas.clamp(0, 4); i++)
+                              Container(
+                                width: 4,
+                                height: 4,
+                                margin: const EdgeInsets.fromLTRB(1.5, 1, 1.5, 0),
+                                color: tinta,
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: hoy ? marco : marco.withValues(alpha: 0),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Visita en la lista: la hora en letra de barda y a quién hay que ir a ver.
+class _FilaVisita extends StatelessWidget {
+  const _FilaVisita({required this.visita, required this.onTap, this.conFecha = false});
   final Visita visita;
   final VoidCallback onTap;
   final bool conFecha;
@@ -331,49 +415,70 @@ class _TarjetaVisita extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
     final v = visita;
-    final tono = switch (v.estado) {
-      EstadoVisita.programada => k.info,
-      EstadoVisita.realizada => k.exito,
-      EstadoVisita.cancelada => k.neutro,
-    };
-    final fecha = conFecha ? '${DateFormat('d MMM', 'es_MX').format(v.fecha)} · ' : '';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: GlassCard(
-        key: Key('visita_${v.id}'),
-        onTap: onTap,
-        child: Row(children: [
-          Container(
-            width: 64,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(color: tono.fondo, borderRadius: BorderRadius.circular(12)),
-            child: Column(children: [
-              Text(PlanVisitas.hora(v.fecha),
-                  style: t.titleSmall?.copyWith(color: tono.contenido)),
-              Text('${v.duracionMin} min',
-                  style: t.labelSmall?.copyWith(color: tono.contenido)),
-            ]),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(v.clienteNombre,
-                  style: t.titleSmall?.copyWith(
-                      decoration:
-                          v.estado == EstadoVisita.cancelada ? TextDecoration.lineThrough : null)),
-              Text(
-                '$fecha${v.direccion.isEmpty ? 'Sin dirección' : v.direccion}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+    final cancelada = v.estado == EstadoVisita.cancelada;
+    final apagado = v.programada ? c.onSurface : c.onSurfaceVariant;
+    return InkWell(
+      key: Key('visita_${v.id}'),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 88,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(PlanVisitas.hora(v.fecha), style: t.headlineSmall?.copyWith(color: apagado)),
+                  ),
+                  Text(
+                    conFecha ? DateFormat('d MMM', 'es_MX').format(v.fecha) : '${v.duracionMin} min',
+                    style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+                  ),
+                ],
               ),
-            ]),
-          ),
-          if (!v.programada)
-            Text(v.estado.etiqueta, style: t.labelMedium?.copyWith(color: tono.contenido)),
-        ]),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    v.clienteNombre,
+                    style: t.titleMedium?.copyWith(
+                      color: apagado,
+                      decoration: cancelada ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  Text(
+                    v.direccion.isEmpty ? 'Sin dirección' : v.direccion,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+                  ),
+                  if (!v.programada) Text(v.estado.etiqueta, style: t.labelLarge?.copyWith(color: c.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: PuntoLuz(
+                estado: switch (v.estado) {
+                  EstadoVisita.programada => LuzVentana.media,
+                  EstadoVisita.realizada => LuzVentana.encendida,
+                  EstadoVisita.cancelada => LuzVentana.cerrada,
+                },
+                marco: c.onSurface,
+                tam: 22,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -400,114 +505,129 @@ class _DetalleVisita extends ConsumerWidget {
     final negocio = ref.watch(configuracionActualProvider).nombre;
     final fecha = DateFormat("EEEE d 'de' MMMM", 'es_MX').format(v.fecha);
     final tieneTel = v.telefono.length == 10;
+    void ir(String ruta) {
+      Navigator.pop(context);
+      context.push(ruta);
+    }
+
     return SafeArea(
       child: SingleChildScrollView(
-        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 20)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(v.clienteNombre, style: t.headlineSmall),
-          const SizedBox(height: 4),
-          Text('$fecha, ${PlanVisitas.hora(v.fecha)} a ${PlanVisitas.hora(v.fin)}',
-              style: t.bodyLarge),
-          if (v.direccion.isNotEmpty) Text(v.direccion, style: t.bodyMedium),
-          if (v.notas.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(v.notas, style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(22, 0, 22, 20)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(v.clienteNombre, style: t.displaySmall),
+            const SizedBox(height: 6),
+            Text('$fecha, ${PlanVisitas.hora(v.fecha)} a ${PlanVisitas.hora(v.fin)}', style: t.titleSmall),
+            if (v.direccion.isNotEmpty) Text(v.direccion, style: t.bodyLarge),
+            if (v.notas.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(v.notas, style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
+            ],
+            if (!v.programada) ...[
+              const SizedBox(height: 10),
+              Text('Estado: ${v.estado.etiqueta}', style: t.titleSmall),
+            ],
+            const SizedBox(height: 18),
+            if (tieneTel) ...[
+              PrimaryButton(
+                icono: Icons.chat_rounded,
+                texto: 'Confirmar por WhatsApp',
+                onPressed: () => Contacto.whatsApp(
+                  v.telefono,
+                  mensaje:
+                      'Hola ${v.clienteNombre.split(' ').first}, te confirmo la visita '
+                      'de ${negocio.isEmpty ? 'la vidriería' : negocio} el $fecha a las '
+                      '${PlanVisitas.hora(v.fecha)} para tomar medidas. ¿Sigue en pie?',
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            PanelAzulejos(
+              radio: 26,
+              columnas: 4,
+              hijos: [
+                if (tieneTel)
+                  Azulejo(
+                    icono: Icons.call_rounded,
+                    texto: 'Llamar',
+                    pintura: Pintura.nopal,
+                    onTap: () => Contacto.llamar(v.telefono),
+                  ),
+                if (v.direccion.isNotEmpty)
+                  Azulejo(
+                    icono: Icons.map_rounded,
+                    texto: 'Cómo llegar',
+                    pintura: Pintura.anil,
+                    onTap: () => Contacto.mapa(v.direccion),
+                  ),
+                Azulejo(
+                  icono: Icons.straighten_rounded,
+                  texto: 'Medir con foto',
+                  pintura: Pintura.bugambilia,
+                  onTap: () => ir(Rutas.medirFoto),
+                ),
+                Azulejo(
+                  icono: Icons.request_quote_rounded,
+                  texto: 'Cotizar',
+                  pintura: Pintura.cempasuchil,
+                  onTap: () => ir(Rutas.presupuestoNuevo),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            if (v.programada) ...[
+              SecondaryButton(
+                key: const Key('visita_realizada'),
+                icono: Icons.task_alt_rounded,
+                texto: 'Marcar como realizada',
+                onPressed: () => _estado(context, ref, EstadoVisita.realizada),
+              ),
+              TextButton(
+                onPressed: () => _estado(context, ref, EstadoVisita.cancelada),
+                child: const Text('Cancelar visita'),
+              ),
+            ] else
+              TextButton(
+                onPressed: () => _estado(context, ref, EstadoVisita.programada),
+                child: const Text('Volver a programada'),
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: () => ir(Rutas.visitaEditar(v.id)),
+                    icon: const Icon(Icons.edit_rounded),
+                    label: const Text('Editar'),
+                  ),
+                ),
+                Expanded(
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: c.error),
+                    onPressed: () async {
+                      final ok = await Avisos.confirmar(
+                        context,
+                        titulo: 'Eliminar visita',
+                        mensaje: 'Se borra la visita con ${v.clienteNombre}.',
+                        aceptar: 'Eliminar',
+                        destructivo: true,
+                      );
+                      if (!ok || !context.mounted) return;
+                      try {
+                        await ref.read(visitasRepositorioProvider).eliminar(v);
+                        if (context.mounted) Navigator.pop(context);
+                      } catch (e) {
+                        if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
+                      }
+                    },
+                    icon: const Icon(Icons.delete_rounded),
+                    label: const Text('Eliminar'),
+                  ),
+                ),
+              ],
+            ),
           ],
-          const SizedBox(height: 4),
-          Text('Estado: ${v.estado.etiqueta}', style: t.labelLarge),
-          const SizedBox(height: 16),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            if (tieneTel)
-              FilledButton.icon(
-                onPressed: () => Contacto.whatsApp(v.telefono,
-                    mensaje: 'Hola ${v.clienteNombre.split(' ').first}, te confirmo la visita '
-                        'de ${negocio.isEmpty ? 'la vidriería' : negocio} el $fecha a las '
-                        '${PlanVisitas.hora(v.fecha)} para tomar medidas. ¿Sigue en pie?'),
-                icon: const Icon(Icons.chat_rounded),
-                label: const Text('Confirmar por WhatsApp'),
-              ),
-            if (tieneTel)
-              OutlinedButton.icon(
-                onPressed: () => Contacto.llamar(v.telefono),
-                icon: const Icon(Icons.call_rounded),
-                label: const Text('Llamar'),
-              ),
-            if (v.direccion.isNotEmpty)
-              OutlinedButton.icon(
-                onPressed: () => Contacto.mapa(v.direccion),
-                icon: const Icon(Icons.map_rounded),
-                label: const Text('Cómo llegar'),
-              ),
-            OutlinedButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                context.push(Rutas.medirFoto);
-              },
-              icon: const Icon(Icons.straighten_rounded),
-              label: const Text('Medir con foto'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                context.push(Rutas.presupuestoNuevo);
-              },
-              icon: const Icon(Icons.request_quote_rounded),
-              label: const Text('Cotizar'),
-            ),
-          ]),
-          const Divider(height: 28),
-          if (v.programada) ...[
-            FilledButton.tonalIcon(
-              key: const Key('visita_realizada'),
-              onPressed: () => _estado(context, ref, EstadoVisita.realizada),
-              icon: const Icon(Icons.task_alt_rounded),
-              label: const Text('Marcar como realizada'),
-            ),
-            TextButton.icon(
-              onPressed: () => _estado(context, ref, EstadoVisita.cancelada),
-              icon: const Icon(Icons.event_busy_rounded),
-              label: const Text('Cancelar visita'),
-            ),
-          ] else
-            TextButton.icon(
-              onPressed: () => _estado(context, ref, EstadoVisita.programada),
-              icon: const Icon(Icons.undo_rounded),
-              label: const Text('Volver a programada'),
-            ),
-          Row(children: [
-            Expanded(
-              child: TextButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  context.push(Rutas.visitaEditar(v.id));
-                },
-                icon: const Icon(Icons.edit_rounded),
-                label: const Text('Editar'),
-              ),
-            ),
-            Expanded(
-              child: TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: c.error),
-                onPressed: () async {
-                  final ok = await Avisos.confirmar(context,
-                      titulo: 'Eliminar visita',
-                      mensaje: 'Se borra la visita con ${v.clienteNombre}.',
-                      aceptar: 'Eliminar',
-                      destructivo: true);
-                  if (!ok || !context.mounted) return;
-                  try {
-                    await ref.read(visitasRepositorioProvider).eliminar(v);
-                    if (context.mounted) Navigator.pop(context);
-                  } catch (e) {
-                    if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
-                  }
-                },
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: const Text('Eliminar'),
-              ),
-            ),
-          ]),
-        ]),
+        ),
       ),
     );
   }

@@ -6,14 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/fondo_app.dart';
+import '../../../core/widgets/bloque.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../clientes/data/clientes_repositorio.dart';
 import '../../clientes/domain/cliente.dart';
 import '../data/visitas_repositorio.dart';
 import '../domain/visita.dart';
-import '../../../core/widgets/moderno.dart';
 
 /// Agendar o editar una visita técnica.
 class VisitaFormPantalla extends ConsumerStatefulWidget {
@@ -97,19 +96,23 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
     final fecha = DateTime(_dia.year, _dia.month, _dia.day, _hora.hour, _hora.minute);
     final o = _original;
     try {
-      await ref.read(visitasRepositorioProvider).guardar(Visita(
-            id: o?.id ?? '',
-            clienteId: _clienteId,
-            clienteNombre: _nombre.text,
-            telefono: _telefono.text,
-            direccion: _direccion.text,
-            fecha: fecha,
-            duracionMin: _duracion,
-            notas: _notas.text,
-            estado: o?.estado ?? EstadoVisita.programada,
-            creadoPor: o?.creadoPor ?? '',
-            creadoPorNombre: o?.creadoPorNombre ?? '',
-          ));
+      await ref
+          .read(visitasRepositorioProvider)
+          .guardar(
+            Visita(
+              id: o?.id ?? '',
+              clienteId: _clienteId,
+              clienteNombre: _nombre.text,
+              telefono: _telefono.text,
+              direccion: _direccion.text,
+              fecha: fecha,
+              duracionMin: _duracion,
+              notas: _notas.text,
+              estado: o?.estado ?? EstadoVisita.programada,
+              creadoPor: o?.creadoPor ?? '',
+              creadoPorNombre: o?.creadoPorNombre ?? '',
+            ),
+          );
       if (!mounted) return;
       Avisos.snack(context, 'Visita guardada. Te recordamos una hora antes.');
       context.pop();
@@ -129,140 +132,148 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
     final t = Theme.of(context).textTheme;
     final editando = widget.visitaId != null;
 
+    const hueco = SizedBox(height: 14);
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(title: Text(editando ? 'Editar visita' : 'Agendar visita')),
-      body: FondoCristal(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Form(
-                key: _form,
-                child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
-                  EncabezadoHero(
-                    icono: Icons.event_available_rounded,
-                    titulo: editando ? 'Editar visita' : 'Agendar visita',
-                    subtitulo: 'Te recordamos una hora antes y la confirmas por WhatsApp.',
-                  ),
-                  const SizedBox(height: 16),
-                  GlassCard(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text('Cliente', style: t.titleMedium),
-                      const SizedBox(height: 8),
-                      if (!editando && activos.isNotEmpty)
-                        Autocomplete<Cliente>(
-                          displayStringForOption: (c) => c.nombre,
-                          optionsBuilder: (v) {
-                            final q = v.text.trim().toLowerCase();
-                            if (q.isEmpty) return const Iterable<Cliente>.empty();
-                            return activos.where((c) =>
-                                c.nombre.toLowerCase().contains(q) || c.telefono.contains(q));
-                          },
-                          onSelected: _usarCliente,
-                          fieldViewBuilder: (context, ctrl, foco, _) => TextField(
-                            controller: ctrl,
-                            focusNode: foco,
-                            decoration: const InputDecoration(
-                              labelText: 'Buscar cliente guardado',
-                              prefixIcon: Icon(Icons.person_search_rounded),
+      appBar: AppBar(),
+      body: FondoApp(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Form(
+              key: _form,
+              child: ListView(
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
+                children: [
+                  Text(editando ? 'Editar visita' : 'Agendar visita', style: t.displaySmall),
+                  const SizedBox(height: 6),
+                  Text('Te recordamos una hora antes y la confirmas por WhatsApp.', style: t.bodyLarge),
+                  const SizedBox(height: 30),
+                  Seccion(
+                    titulo: 'Cliente',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!editando && activos.isNotEmpty) ...[
+                          Autocomplete<Cliente>(
+                            displayStringForOption: (c) => c.nombre,
+                            optionsBuilder: (v) {
+                              final q = v.text.trim().toLowerCase();
+                              if (q.isEmpty) return const Iterable<Cliente>.empty();
+                              return activos.where((c) => c.nombre.toLowerCase().contains(q) || c.telefono.contains(q));
+                            },
+                            onSelected: _usarCliente,
+                            fieldViewBuilder: (context, ctrl, foco, _) => TextField(
+                              controller: ctrl,
+                              focusNode: foco,
+                              decoration: const InputDecoration(
+                                labelText: 'Buscar cliente guardado',
+                                prefixIcon: Icon(Icons.person_search_rounded),
+                              ),
                             ),
                           ),
+                          hueco,
+                        ],
+                        TextFormField(
+                          key: const Key('visita_nombre'),
+                          controller: _nombre,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(labelText: 'Nombre *'),
+                          onChanged: (_) => _clienteId = '',
+                          validator: (v) => (v ?? '').trim().isEmpty ? 'Escribe el nombre del cliente' : null,
                         ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        key: const Key('visita_nombre'),
-                        controller: _nombre,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(labelText: 'Nombre *'),
-                        onChanged: (_) => _clienteId = '',
-                        validator: (v) =>
-                            (v ?? '').trim().isEmpty ? 'Escribe el nombre del cliente' : null,
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _telefono,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(labelText: 'Teléfono (10 dígitos)'),
-                        validator: (v) {
-                          final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                          return d.isEmpty || d.length == 10 ? null : 'Deben ser 10 dígitos';
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _direccion,
-                        maxLength: 300,
-                        decoration: const InputDecoration(
-                          labelText: 'Dirección',
-                          prefixIcon: Icon(Icons.place_rounded),
+                        hueco,
+                        TextFormField(
+                          controller: _telefono,
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(labelText: 'Teléfono (10 dígitos)'),
+                          validator: (v) {
+                            final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                            return d.isEmpty || d.length == 10 ? null : 'Deben ser 10 dígitos';
+                          },
                         ),
-                      ),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  GlassCard(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text('Cuándo', style: t.titleMedium),
-                      const SizedBox(height: 8),
-                      Row(children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            key: const Key('visita_dia'),
-                            onPressed: () async {
-                              final hoy = DateTime.now();
-                              final d = await showDatePicker(
-                                context: context,
-                                initialDate: _dia,
-                                firstDate: DateTime(hoy.year - 1),
-                                lastDate: DateTime(hoy.year + 2),
-                              );
-                              if (d != null) setState(() => _dia = d);
-                            },
-                            icon: const Icon(Icons.calendar_month_rounded),
-                            label: Text(DateFormat('EEE d MMM yyyy', 'es_MX').format(_dia)),
+                        hueco,
+                        TextFormField(
+                          controller: _direccion,
+                          maxLength: 300,
+                          decoration: const InputDecoration(
+                            labelText: 'Dirección',
+                            prefixIcon: Icon(Icons.place_rounded),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            key: const Key('visita_hora'),
-                            onPressed: () async {
-                              final h = await showTimePicker(context: context, initialTime: _hora);
-                              if (h != null) setState(() => _hora = h);
-                            },
-                            icon: const Icon(Icons.schedule_rounded),
-                            label: Text(_hora.format(context)),
-                          ),
-                        ),
-                      ]),
-                      const SizedBox(height: 12),
-                      Text('Duración', style: t.labelLarge),
-                      const SizedBox(height: 6),
-                      Wrap(spacing: 8, children: [
-                        for (final d in Visita.duraciones)
-                          ChoiceChip(
-                            label: Text(d < 60 ? '$d min' : '${d / 60 == d ~/ 60 ? d ~/ 60 : d / 60} h'),
-                            selected: _duracion == d,
-                            onSelected: (_) => setState(() => _duracion = d),
-                          ),
-                      ]),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  GlassCard(
-                    child: TextFormField(
-                      controller: _notas,
-                      minLines: 2,
-                      maxLines: 5,
-                      maxLength: 1000,
-                      decoration: const InputDecoration(
-                        labelText: 'Notas',
-                        hintText: 'Qué se va a medir, referencias para llegar…',
-                      ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
+                  Seccion(
+                    titulo: 'Cuándo',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: _Elegir(
+                                clave: const Key('visita_dia'),
+                                etiqueta: 'Día',
+                                valor: DateFormat('EEE d MMM', 'es_MX').format(_dia),
+                                onTap: () async {
+                                  final hoy = DateTime.now();
+                                  final d = await showDatePicker(
+                                    context: context,
+                                    initialDate: _dia,
+                                    firstDate: DateTime(hoy.year - 1),
+                                    lastDate: DateTime(hoy.year + 2),
+                                  );
+                                  if (d != null) setState(() => _dia = d);
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: _Elegir(
+                                clave: const Key('visita_hora'),
+                                etiqueta: 'Hora',
+                                valor: _hora.format(context),
+                                onTap: () async {
+                                  final h = await showTimePicker(context: context, initialTime: _hora);
+                                  if (h != null) setState(() => _hora = h);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Text('Duración', style: t.titleSmall),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final d in Visita.duraciones)
+                              ChoiceChip(
+                                label: Text(d < 60 ? '$d min' : '${d / 60 == d ~/ 60 ? d ~/ 60 : d / 60} h'),
+                                selected: _duracion == d,
+                                onSelected: (_) => setState(() => _duracion = d),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  TextFormField(
+                    controller: _notas,
+                    minLines: 2,
+                    maxLines: 5,
+                    maxLength: 1000,
+                    decoration: const InputDecoration(
+                      labelText: 'Notas',
+                      hintText: 'Qué se va a medir, referencias para llegar…',
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   PrimaryButton(
                     key: const Key('visita_guardar'),
                     texto: editando ? 'Guardar cambios' : 'Agendar visita',
@@ -270,11 +281,42 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                     cargando: _guardando,
                     onPressed: _guardar,
                   ),
-                ]),
+                ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Dato que se elige al tocar: su nombre y el valor en grande.
+class _Elegir extends StatelessWidget {
+  const _Elegir({required this.clave, required this.etiqueta, required this.valor, required this.onTap});
+
+  final Key clave;
+  final String etiqueta;
+  final String valor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Bloque(
+      key: clave,
+      radio: 20,
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(etiqueta, style: t.bodySmall),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(valor, maxLines: 1, style: t.headlineSmall),
+          ),
+        ],
       ),
     );
   }
