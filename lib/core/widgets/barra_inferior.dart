@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/cristal_theme.dart';
+import 'animaciones.dart';
 
 /// Una pestaña de la barra inferior.
 class DestinoBarra {
@@ -24,14 +25,23 @@ class BarraInferior extends StatelessWidget {
     required this.destinos,
     required this.indice,
     required this.alElegir,
+    this.accionCentral,
+    this.etiquetaAccion = 'Nueva cotización',
   });
 
   final List<DestinoBarra> destinos;
   final int indice;
   final ValueChanged<int> alElegir;
 
+  /// Botón redondo ámbar en medio de la barra (lo más usado: cotizar).
+  final VoidCallback? accionCentral;
+  final String etiquetaAccion;
+
   static const double alto = 60;
   static const double radio = 30;
+
+  /// Cuánto sobresale el botón central por arriba de la cápsula.
+  static const double sobresale = 18;
 
   @override
   Widget build(BuildContext context) {
@@ -45,37 +55,43 @@ class BarraInferior extends StatelessWidget {
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radio),
-              boxShadow: k.sombra,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(radio),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: k.desenfoque, sigmaY: k.desenfoque),
-                child: Container(
-                  height: alto,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(
-                    color: k.vidrio,
-                    borderRadius: BorderRadius.circular(radio),
-                    border: Border.all(color: k.bordeVidrio),
+          child: _conBotonCentral(
+            context,
+            DecoratedBox(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(radio), boxShadow: k.sombra),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(radio),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: k.desenfoque, sigmaY: k.desenfoque),
+                  child: Container(
+                    height: alto,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: k.vidrio,
+                      borderRadius: BorderRadius.circular(radio),
+                      border: Border.all(color: k.bordeVidrio),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final (i, d) in destinos.indexed) ...[
+                          // Hueco para el botón central a la mitad de las pestañas.
+                          if (accionCentral != null && i == (destinos.length + 1) ~/ 2) const SizedBox(width: 64),
+                          Expanded(
+                            flex: accionCentral != null ? 1 : (i == indice ? 5 : 3),
+                            child: _Pestana(
+                              destino: d,
+                              activa: i == indice,
+                              compacta: accionCentral != null,
+                              alTocar: () {
+                                if (i != indice) HapticFeedback.selectionClick();
+                                alElegir(i);
+                              },
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                  child: Row(children: [
-                    for (final (i, d) in destinos.indexed)
-                      Expanded(
-                        flex: i == indice ? 5 : 3,
-                        child: _Pestana(
-                          destino: d,
-                          activa: i == indice,
-                          alTocar: () {
-                            if (i != indice) HapticFeedback.selectionClick();
-                            alElegir(i);
-                          },
-                        ),
-                      ),
-                  ]),
                 ),
               ),
             ),
@@ -84,18 +100,75 @@ class BarraInferior extends StatelessWidget {
       ),
     );
   }
+
+  /// Pone el botón central encima de la cápsula. El Stack es más alto que la
+  /// cápsula para que el botón reciba los toques en toda su superficie.
+  Widget _conBotonCentral(BuildContext context, Widget capsula) {
+    final accion = accionCentral;
+    if (accion == null) return capsula;
+    final k = CristalTheme.of(context);
+    return SizedBox(
+      height: alto + sobresale,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          capsula,
+          Positioned(
+            top: 0,
+            child: Semantics(
+              button: true,
+              label: etiquetaAccion,
+              excludeSemantics: true,
+              child: Tooltip(
+                message: etiquetaAccion,
+                child: PressableScale(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    accion();
+                  },
+                  child: Container(
+                    key: const Key('barra_accion_central'),
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: k.accion),
+                      border: Border.all(color: Theme.of(context).colorScheme.surface, width: 4),
+                      boxShadow: [
+                        BoxShadow(
+                          color: k.accion.last.withValues(alpha: 0.45),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Icon(Icons.add_rounded, size: 30, color: k.sobreAccion),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Pestana extends StatelessWidget {
-  const _Pestana({required this.destino, required this.activa, required this.alTocar});
+  const _Pestana({required this.destino, required this.activa, required this.alTocar, this.compacta = false});
   final DestinoBarra destino;
   final bool activa;
+
+  /// Con botón central hay menos espacio: todas muestran ícono y nombre
+  /// chiquito abajo (más claro que solo íconos).
+  final bool compacta;
   final VoidCallback alTocar;
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final color = activa ? c.primary : c.onSurfaceVariant;
+    if (compacta) return _vertical(context, color);
     return Semantics(
       selected: activa,
       button: true,
@@ -112,31 +185,76 @@ class _Pestana extends StatelessWidget {
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutCubic,
               height: 42,
-              padding: EdgeInsets.symmetric(horizontal: activa ? 14 : 8),
+              padding: EdgeInsets.symmetric(horizontal: activa && !compacta ? 14 : 10),
               decoration: BoxDecoration(
                 color: activa ? c.primary.withValues(alpha: 0.16) : Colors.transparent,
                 borderRadius: BorderRadius.circular(21),
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(activa ? destino.iconoActivo : destino.icono, size: 22, color: color),
-                if (activa) ...[
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      destino.etiqueta,
-                      maxLines: 1,
-                      overflow: TextOverflow.fade,
-                      softWrap: false,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: color,
-                            fontWeight: FontWeight.w700,
-                          ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(activa ? destino.iconoActivo : destino.icono, size: 22, color: color),
+                  if (activa && !compacta) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        destino.etiqueta,
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(color: color, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ]),
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _vertical(BuildContext context, Color color) {
+    final c = Theme.of(context).colorScheme;
+    return Semantics(
+      selected: activa,
+      button: true,
+      label: destino.etiqueta,
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('nav_${destino.etiqueta}'),
+        borderRadius: BorderRadius.circular(22),
+        onTap: alTocar,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              width: 44,
+              height: 28,
+              decoration: BoxDecoration(
+                color: activa ? c.primary.withValues(alpha: 0.18) : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(activa ? destino.iconoActivo : destino.icono, size: 21, color: color),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              destino.etiqueta,
+              maxLines: 1,
+              overflow: TextOverflow.fade,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.1,
+                color: color,
+                fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );

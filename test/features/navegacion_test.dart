@@ -26,15 +26,14 @@ void main() {
   });
 
   Widget app({required Sesion sesion, FakeFirebaseFirestore? db}) => ProviderScope(
-        retry: (intento, error) => null,
-        overrides: [
-          arranqueProvider
-              .overrideWith((ref) async => Arranque(preferencias: prefs)),
-          sesionProvider.overrideWith((ref) => Stream.value(sesion)),
-          firestoreProvider.overrideWithValue(db ?? FakeFirebaseFirestore()),
-        ],
-        child: const VidrioApp(),
-      );
+    retry: (intento, error) => null,
+    overrides: [
+      arranqueProvider.overrideWith((ref) async => Arranque(preferencias: prefs)),
+      sesionProvider.overrideWith((ref) => Stream.value(sesion)),
+      firestoreProvider.overrideWithValue(db ?? FakeFirebaseFirestore()),
+    ],
+    child: const VidrioApp(),
+  );
 
   const ana = Sesion(
     estado: EstadoSesion.activa,
@@ -55,30 +54,29 @@ void main() {
     clienteId: 'c1',
   );
 
-  Presupuesto cotizacion(String id, EstadoPresupuesto estado, {String clienteId = 'c1'}) =>
-      Presupuesto(
-        id: id,
-        folio: 'VP-$id',
-        fecha: DateTime.now().subtract(const Duration(days: 1)),
-        estado: estado,
-        cliente: {'id': clienteId, 'nombre': 'Rosa Díaz', 'telefono': '4181234567'},
-        negocio: const {'nombre': 'Vidrios Cristal'},
-        tipoTrabajo: TipoTrabajo.ventanas,
-        elementos: const [
-          ElementoPresupuesto(
-            id: 'e1',
-            nombre: 'Ventana',
-            materialNombre: 'Claro',
-            altoCm: 100,
-            anchoCm: 120,
-            cantidad: 1,
-            precioM2Centavos: 60000,
-          ),
-        ],
-        parametros: const ParametrosCalculo(),
-        creadoPor: 'u2',
-        actualizadoEn: DateTime.now(),
-      );
+  Presupuesto cotizacion(String id, EstadoPresupuesto estado, {String clienteId = 'c1'}) => Presupuesto(
+    id: id,
+    folio: 'VP-$id',
+    fecha: DateTime.now().subtract(const Duration(days: 1)),
+    estado: estado,
+    cliente: {'id': clienteId, 'nombre': 'Rosa Díaz', 'telefono': '4181234567'},
+    negocio: const {'nombre': 'Vidrios Cristal'},
+    tipoTrabajo: TipoTrabajo.ventanas,
+    elementos: const [
+      ElementoPresupuesto(
+        id: 'e1',
+        nombre: 'Ventana',
+        materialNombre: 'Claro',
+        altoCm: 100,
+        anchoCm: 120,
+        cantidad: 1,
+        precioM2Centavos: 60000,
+      ),
+    ],
+    parametros: const ParametrosCalculo(),
+    creadoPor: 'u2',
+    actualizadoEn: DateTime.now(),
+  );
 
   Future<FakeFirebaseFirestore> conCotizaciones() async {
     final db = FakeFirebaseFirestore();
@@ -109,8 +107,7 @@ void main() {
     expect(find.byType(BarraInferior), findsNothing);
   });
 
-  testWidgets('con sesión activa se llega a Inicio con 4 pestañas',
-      (tester) async {
+  testWidgets('con sesión activa se llega a Inicio con 4 pestañas', (tester) async {
     await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
     expect(find.byType(BarraInferior), findsOneWidget);
@@ -133,8 +130,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('nav_Cotizaciones')));
     await tester.pumpAndSettle();
-    expect(find.text('Aún no tienes presupuestos. ¡Crea el primero!'),
-        findsOneWidget);
+    expect(find.text('Aún no tienes presupuestos. ¡Crea el primero!'), findsOneWidget);
 
     // Clientes vive en la pestaña superior de Cotizaciones.
     await tester.tap(find.widgetWithText(Tab, 'Clientes'));
@@ -142,8 +138,7 @@ void main() {
     expect(find.text('Aún no tienes clientes'), findsOneWidget);
   });
 
-  testWidgets('el modo oscuro se aplica y se guarda en el teléfono',
-      (tester) async {
+  testWidgets('el modo oscuro se aplica y se guarda en el teléfono', (tester) async {
     await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
 
@@ -162,7 +157,7 @@ void main() {
   testWidgets('Nueva cotización abre todo en una sola pantalla', (tester) async {
     await tester.pumpWidget(app(sesion: admin));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('inicio_nueva_cotizacion')));
+    await tester.tap(find.byKey(const Key('barra_accion_central')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('flujo_cliente_nombre')), findsOneWidget);
     expect(find.byKey(const Key('rapida_ancho')), findsOneWidget);
@@ -207,8 +202,7 @@ void main() {
     expect(find.text('Pieza 2', skipOffstage: false), findsOneWidget);
   });
 
-  testWidgets('el cliente entra a SU app: ve sus cotizaciones y no el menú de la vidriería',
-      (tester) async {
+  testWidgets('el cliente entra a SU app: ve sus cotizaciones y no el menú de la vidriería', (tester) async {
     await tester.pumpWidget(app(sesion: cliente, db: await conCotizaciones()));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('cliente_inicio')), findsOneWidget);
@@ -232,8 +226,7 @@ void main() {
     expect(find.byKey(const Key('cliente_saldo_puntos')), findsOneWidget);
   });
 
-  testWidgets('el cliente acepta su cotización (sin escribir en la bitácora)',
-      (tester) async {
+  testWidgets('el cliente acepta su cotización (sin escribir en la bitácora)', (tester) async {
     final db = await conCotizaciones();
     await tester.pumpWidget(app(sesion: cliente, db: db));
     await tester.pumpAndSettle();
@@ -343,29 +336,28 @@ void main() {
   testWidgets('el botón sol/luna alterna el tema', (tester) async {
     await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
-    final antes = Theme.of(tester.element(find.byKey(const Key('boton_tema')).first))
-        .brightness;
+    final antes = Theme.of(tester.element(find.byKey(const Key('boton_tema')).first)).brightness;
     await tester.tap(find.byKey(const Key('boton_tema')).first);
     await tester.pumpAndSettle();
-    final despues = Theme.of(tester.element(find.byKey(const Key('boton_tema')).first))
-        .brightness;
+    final despues = Theme.of(tester.element(find.byKey(const Key('boton_tema')).first)).brightness;
     expect(despues, isNot(antes));
   });
 
-  testWidgets('si falta Firebase, el Splash muestra el error y Reintentar',
-      (tester) async {
-    await tester.pumpWidget(ProviderScope(
-      retry: (intento, error) => null,
-      overrides: [
-        arranqueProvider.overrideWith((ref) async => throw UnsupportedError(
-            'Ejecuta "flutterfire configure" en la carpeta del proyecto.')),
-      ],
-      child: const VidrioApp(),
-    ));
+  testWidgets('si falta Firebase, el Splash muestra el error y Reintentar', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (intento, error) => null,
+        overrides: [
+          arranqueProvider.overrideWith(
+            (ref) async => throw UnsupportedError('Ejecuta "flutterfire configure" en la carpeta del proyecto.'),
+          ),
+        ],
+        child: const VidrioApp(),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('splash_error')), findsOneWidget);
-    expect(find.textContaining('Falta la configuración de Firebase'),
-        findsOneWidget);
+    expect(find.textContaining('Falta la configuración de Firebase'), findsOneWidget);
     expect(find.text('Reintentar'), findsOneWidget);
   });
 }

@@ -83,9 +83,11 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
     final visitas = lista ?? ref.read(visitasProvider).value;
     if (visitas == null) return;
     Notificaciones.instancia
-        .sincronizarVisitas(PlanVisitas.calcular(visitas, DateTime.now()),
-            ref.read(preferenciasProvider),
-            activos: ref.read(recordatoriosActivosProvider))
+        .sincronizarVisitas(
+          PlanVisitas.calcular(visitas, DateTime.now()),
+          ref.read(preferenciasProvider),
+          activos: ref.read(recordatoriosActivosProvider),
+        )
         .catchError((Object _) {});
   }
 
@@ -93,8 +95,7 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
     final presupuestos = lista ?? ref.read(presupuestosProvider).value;
     if (presupuestos == null) return;
     Notificaciones.instancia
-        .sincronizar(presupuestos, ref.read(preferenciasProvider),
-            activos: ref.read(recordatoriosActivosProvider))
+        .sincronizar(presupuestos, ref.read(preferenciasProvider), activos: ref.read(recordatoriosActivosProvider))
         .catchError((Object _) {});
   }
 
@@ -106,10 +107,10 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
   ];
 
   void _irA(int indice) => navigationShell.goBranch(
-        indice,
-        // Tocar la sección activa regresa a su pantalla inicial.
-        initialLocation: indice == navigationShell.currentIndex,
-      );
+    indice,
+    // Tocar la sección activa regresa a su pantalla inicial.
+    initialLocation: indice == navigationShell.currentIndex,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -131,40 +132,57 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
     if (ancho >= 840) {
       return Scaffold(
         body: FondoCristal(
-          child: Row(children: [
-            SafeArea(
-              child: NavigationRail(
-                selectedIndex: navigationShell.currentIndex,
-                onDestinationSelected: _irA,
-                destinations: [
-                  for (final (i, s, t) in _destinos)
-                    NavigationRailDestination(
-                        icon: Icon(i), selectedIcon: Icon(s), label: Text(t)),
-                ],
+          child: Row(
+            children: [
+              SafeArea(
+                child: NavigationRail(
+                  leading: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: FloatingActionButton(
+                      key: const Key('barra_accion_central'),
+                      heroTag: 'rail_nueva',
+                      tooltip: 'Nueva cotización',
+                      onPressed: () => context.push(Rutas.presupuestoNuevo),
+                      child: const Icon(Icons.add_rounded),
+                    ),
+                  ),
+                  selectedIndex: navigationShell.currentIndex,
+                  onDestinationSelected: _irA,
+                  destinations: [
+                    for (final (i, s, t) in _destinos)
+                      NavigationRailDestination(icon: Icon(i), selectedIcon: Icon(s), label: Text(t)),
+                  ],
+                ),
               ),
-            ),
-            VerticalDivider(width: 1, color: k.bordeVidrio),
-            Expanded(
-              child: Stack(children: [
-                Column(children: [
-                  Expanded(child: navigationShell),
-                  const AvisoSincronizacion(),
-                ]),
-                // Vidrín flota sobre todas las pestañas.
-                const Positioned.fill(child: BurbujaVidrin(margenInferior: 24)),
-              ]),
-            ),
-          ]),
+              VerticalDivider(width: 1, color: k.bordeVidrio),
+              Expanded(
+                child: Stack(
+                  children: [
+                    Column(
+                      children: [
+                        Expanded(child: navigationShell),
+                        const AvisoSincronizacion(),
+                      ],
+                    ),
+                    // Vidrín flota sobre todas las pestañas.
+                    const Positioned.fill(child: BurbujaVidrin(margenInferior: 24)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
     return Scaffold(
       extendBody: true,
-      body: Stack(children: [
-        FondoCristal(child: navigationShell),
-        // Vidrín flota sobre todas las pestañas (arriba de la barra inferior).
-        const Positioned.fill(child: BurbujaVidrin()),
-      ]),
+      body: Stack(
+        children: [
+          FondoCristal(child: navigationShell),
+          // Vidrín flota sobre todas las pestañas (arriba de la barra inferior).
+          const Positioned.fill(child: BurbujaVidrin()),
+        ],
+      ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -173,6 +191,8 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
           BarraInferior(
             indice: navigationShell.currentIndex,
             alElegir: _irA,
+            // Cotizar está siempre a un toque, en medio de la barra.
+            accionCentral: () => context.push(Rutas.presupuestoNuevo),
             destinos: [for (final (i, s, t) in _destinos) DestinoBarra(i, s, t)],
           ),
         ],
@@ -180,4 +200,3 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
     );
   }
 }
-
