@@ -72,19 +72,19 @@ class NumeroAnimado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) {
-      return Text(formato(valor), style: style);
+      return Text(formato(valor), maxLines: 1, style: style);
     }
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: valor.toDouble()),
       duration: duracion,
       curve: Curves.easeOutCubic,
-      builder: (_, v, _) => Text(formato(valor is int ? v.round() : v), style: style),
+      builder: (_, v, _) => Text(formato(valor is int ? v.round() : v), maxLines: 1, style: style),
     );
   }
 }
 
 /// Aparición discreta de los elementos de una lista: solo se aclaran, sin
-/// brincar de lugar. El movimiento se guarda para las ventanas.
+/// brincar de lugar. El movimiento se guarda para las piezas de vidrio.
 class EntradaEscalonada extends StatefulWidget {
   const EntradaEscalonada({super.key, required this.indice, required this.child});
 

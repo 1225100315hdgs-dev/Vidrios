@@ -1,44 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_palette.dart';
-import 'azulejos.dart';
+import '../theme/showroom.dart';
 
-/// Ícono dentro de un azulejo chico. Cada ícono tiene siempre la misma
-/// pintura, así las listas largas se reconocen por color.
-class IconoAzulejo extends StatelessWidget {
-  const IconoAzulejo(this.icono, {super.key, this.color, this.pintura, this.tamano = 44});
+/// Ícono dentro de un círculo suave, para filas y avisos.
+class IconoSuave extends StatelessWidget {
+  const IconoSuave(this.icono, {super.key, this.tono, this.tamano = 42});
 
   final IconData icono;
 
-  /// Color liso propio (por ejemplo, el de un estado). Gana a [pintura].
-  final Color? color;
-  final Pintura? pintura;
+  /// Con un estado, toma sus colores.
+  final Tono? tono;
   final double tamano;
 
   @override
   Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
-    final p = pintura ?? Pintura.para(icono);
-    final fondo = color ?? p.muro(b);
-    final sombra = color == null ? p.zoclo(b) : AppPalette.tinta;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(tamano * 0.30),
-      child: SizedBox.square(
-        dimension: tamano,
-        child: ColoredBox(
-          color: fondo,
-          child: CustomPaint(
-            painter: PintorAzulejo(Color.lerp(fondo, sombra, 0.22)!, radio: 0.27),
-            child: Icon(icono, size: tamano * 0.52, color: AppPalette.tintaSobre(fondo)),
-          ),
-        ),
-      ),
+    final k = Showroom.of(context);
+    return Container(
+      width: tamano,
+      height: tamano,
+      decoration: BoxDecoration(color: tono?.fondo ?? k.relleno, shape: BoxShape.circle),
+      child: Icon(icono, size: tamano * 0.47, color: tono?.contenido ?? k.tinta),
     );
   }
 }
 
-/// Título grande de las pestañas principales, con una línea de contexto
-/// debajo (p. ej. "12 productos").
+/// Título de las pestañas principales, con una línea de contexto debajo (p.
+/// ej. "12 productos").
 class TituloPestana extends StatelessWidget {
   const TituloPestana(this.titulo, {super.key, this.subtitulo});
 
@@ -48,11 +36,10 @@ class TituloPestana extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
     // Ya es la letra más grande de la pantalla: crece poco para no salirse de
     // la barra.
     return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.1,
+      maxScaleFactor: 1.15,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -60,14 +47,14 @@ class TituloPestana extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(titulo, maxLines: 1, style: t.displaySmall),
+            child: Text(titulo, maxLines: 1, style: t.headlineLarge),
           ),
           if (subtitulo != null && subtitulo!.isNotEmpty)
             Text(
               subtitulo!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+              style: t.bodySmall?.copyWith(color: Showroom.of(context).tenue),
             ),
         ],
       ),
@@ -75,14 +62,13 @@ class TituloPestana extends StatelessWidget {
   }
 }
 
-/// La casita de una persona: la pared con su pintura, el guardapolvo y sus
-/// iniciales. Es la misma casa en toda la app.
+/// Las iniciales de una persona o un negocio, en un círculo del color del
+/// vidrio.
 class AvatarIniciales extends StatelessWidget {
-  const AvatarIniciales(this.nombre, {super.key, this.tamano = 48, this.pintura});
+  const AvatarIniciales(this.nombre, {super.key, this.tamano = 46});
 
   final String nombre;
   final double tamano;
-  final Pintura? pintura;
 
   static String iniciales(String nombre) {
     final partes = nombre.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -93,33 +79,22 @@ class AvatarIniciales extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
-    final p = pintura ?? Pintura.para(nombre);
-    final franja = tamano * 0.17;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(tamano * 0.28),
-      child: SizedBox.square(
-        dimension: tamano,
-        child: Column(
-          children: [
-            Expanded(
-              child: ColoredBox(
-                color: p.muro(b),
-                child: Center(
-                  child: Text(
-                    iniciales(nombre),
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(color: p.tinta(b), fontSize: tamano * 0.46, fontWeight: FontWeight.w900, height: 1),
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(
-              height: franja,
-              width: tamano,
-              child: ColoredBox(color: p.zoclo(b)),
-            ),
-          ],
+    final k = Showroom.of(context);
+    final fondo = Color.lerp(k.noche ? k.suave : k.hoja, k.vidrio, k.noche ? 0.16 : 0.20)!;
+    return Container(
+      width: tamano,
+      height: tamano,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: fondo, shape: BoxShape.circle),
+      child: MediaQuery.withNoTextScaling(
+        child: Text(
+          iniciales(nombre),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: AppPalette.contraste(k.tinta, fondo) >= 4.5 ? k.tinta : AppPalette.tintaSobre(fondo),
+            fontSize: tamano * 0.36,
+            height: 1,
+            letterSpacing: -0.2,
+          ),
         ),
       ),
     );

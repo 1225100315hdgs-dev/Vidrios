@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Franja del color de la página detrás de la hora. En las pantallas que
-/// empiezan con el cielo a todo lo alto aparece al bajar [desde] píxeles, para
-/// que lo que se desliza no se encime con la hora y la batería.
+/// Franja del color de la página detrás de la hora (y de la barra de título, si
+/// la hay). En las pantallas que empiezan con la sala a todo lo alto aparece al
+/// bajar [desde] píxeles, para que lo que se desliza no se encime.
 class VeloEstado extends StatefulWidget {
   const VeloEstado({super.key, required this.child, required this.desde});
 

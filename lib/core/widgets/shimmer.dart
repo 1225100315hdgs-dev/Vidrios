@@ -31,8 +31,7 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
       MediaQuery.disableAnimationsOf(context) ? widget.child : FadeTransition(opacity: _pulso, child: widget.child);
 }
 
-/// Bloque redondeado para armar esqueletos ([circulo] = casita de una
-/// persona).
+/// Bloque redondeado para armar esqueletos ([circulo] = avatar).
 class SkeletonBox extends StatelessWidget {
   const SkeletonBox({super.key, this.ancho, required this.alto, this.radio = 10, this.circulo = false});
   final double? ancho;
@@ -46,7 +45,7 @@ class SkeletonBox extends StatelessWidget {
     height: alto,
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(circulo ? alto * 0.28 : radio),
+      borderRadius: BorderRadius.circular(circulo ? alto / 2 : radio),
     ),
   );
 }

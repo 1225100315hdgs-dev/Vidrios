@@ -1,78 +1,82 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/espacios.dart';
-import '../theme/app_palette.dart';
-import '../theme/fachada_theme.dart';
-import 'fachada.dart';
+import '../theme/app_theme.dart';
+import '../theme/iconos.dart';
+import '../theme/showroom.dart';
+import 'espacios.dart';
+import 'hoja.dart';
+import 'pieza.dart';
 import 'shimmer.dart';
 
-/// Estado vacío: una casa sin ventanas todavía, qué falta y cómo empezar.
+/// Estado vacío: una hoja de vidrio con el ícono esmerilado, qué falta y cómo
+/// empezar.
 class EstadoVacio extends StatelessWidget {
-  const EstadoVacio({super.key, required this.icono, required this.titulo, this.mensaje, this.accion, this.pintura});
+  const EstadoVacio({super.key, required this.icono, required this.titulo, this.mensaje, this.accion});
 
   final IconData icono;
   final String titulo;
   final String? mensaje;
   final Widget? accion;
-  final Pintura? pintura;
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
-    final b = Theme.of(context).brightness;
-    final p = pintura ?? FachadaTheme.of(context).pintura;
     return Center(
       child: SingleChildScrollView(
-        padding: Espacios.lista(context, const EdgeInsets.all(28)),
+        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(32, 12, 32, 28)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(34),
-              child: SizedBox(
-                width: 196,
-                height: 164,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: ColoredBox(
-                        color: p.muro(b),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(44, 26, 44, 20),
-                              child: Ventanas(
-                                vanos: const [Vano(120, 100)],
-                                estado: LuzVentana.trazo,
-                                marco: p.tinta(b),
-                                grosor: 3.5,
-                              ),
-                            ),
-                            Icon(icono, size: 40, color: p.tinta(b)),
-                          ],
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 28, child: ColoredBox(color: p.zoclo(b))),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
+            VidrioGrabado(icono: icono, tam: 190),
+            const SizedBox(height: 4),
             Text(titulo, textAlign: TextAlign.center, style: t.headlineSmall),
             if (mensaje != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                mensaje!,
-                textAlign: TextAlign.center,
-                style: t.bodyLarge?.copyWith(color: c.onSurfaceVariant),
+              const SizedBox(height: 7),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Text(
+                  mensaje!,
+                  textAlign: TextAlign.center,
+                  style: t.bodyMedium?.copyWith(color: k.tenue),
+                ),
               ),
             ],
-            if (accion != null) ...[const SizedBox(height: 24), accion!],
+            if (accion != null) ...[const SizedBox(height: 22), accion!],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Una hoja de vidrio parada con un ícono grabado, en la misma perspectiva.
+class VidrioGrabado extends StatelessWidget {
+  const VidrioGrabado({super.key, required this.icono, this.tam = 190, this.luz});
+
+  final IconData icono;
+  final double tam;
+  final Color? luz;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = Showroom.of(context);
+    return SizedBox.square(
+      dimension: tam,
+      child: PiezaCentrada(
+        'hoja_100',
+        parte: 0.62,
+        luz: luz ?? k.vidrio,
+        grabado: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0016)
+            ..rotateY(0.42),
+          child: Icon(
+            icono,
+            size: tam * 0.25,
+            color: k.tinta.withValues(alpha: k.noche ? 1 : 0.78),
+          ),
         ),
       ),
     );
@@ -91,21 +95,28 @@ class ListaEsqueleto extends StatelessWidget {
       child: Shimmer(
         child: ListView.separated(
           physics: const NeverScrollableScrollPhysics(),
-          padding: Espacios.lista(context, const EdgeInsets.all(20)),
+          padding: Espacios.lista(context, const EdgeInsets.all(AppTheme.margen)),
           itemCount: filas,
-          separatorBuilder: (_, _) => const SizedBox(height: 18),
-          itemBuilder: (_, _) => const Row(
-            children: [
-              SkeletonBox(alto: 52, circulo: true),
-              SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [SkeletonBox(ancho: 170, alto: 17), SizedBox(height: 9), SkeletonBox(ancho: 110, alto: 12)],
+          separatorBuilder: (_, _) => const SizedBox(height: AppTheme.hueco),
+          itemBuilder: (_, _) => const Hoja(
+            child: Row(
+              children: [
+                SkeletonBox(ancho: 64, alto: 64, radio: 14),
+                SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(ancho: 150, alto: 15),
+                      SizedBox(height: 9),
+                      SkeletonBox(ancho: 100, alto: 11),
+                      SizedBox(height: 12),
+                      SkeletonBox(ancho: 84, alto: 17),
+                    ],
+                  ),
                 ),
-              ),
-              SkeletonBox(ancho: 64, alto: 18),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -113,9 +124,9 @@ class ListaEsqueleto extends StatelessWidget {
   }
 }
 
-/// Aviso corto dentro de una pantalla: un bloque del tono con su ícono.
+/// Aviso corto dentro de una pantalla: su tono suave, el ícono y el texto.
 class Nota extends StatelessWidget {
-  const Nota(this.texto, {super.key, required this.tono, this.icono = Icons.info_rounded, this.margen, this.accion});
+  const Nota(this.texto, {super.key, required this.tono, this.icono = Iconos.info, this.margen, this.accion});
 
   final String texto;
   final Tono tono;
@@ -130,12 +141,12 @@ class Nota extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Container(
       margin: margen,
-      padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
-      decoration: BoxDecoration(color: tono.fondo, borderRadius: BorderRadius.circular(18)),
+      padding: const EdgeInsets.fromLTRB(14, 13, 16, 13),
+      decoration: BoxDecoration(color: tono.fondo, borderRadius: BorderRadius.circular(AppTheme.radio)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icono, size: 21, color: tono.contenido),
+          Icon(icono, size: 20, color: tono.contenido),
           const SizedBox(width: 11),
           Expanded(
             child: Column(
@@ -143,7 +154,7 @@ class Nota extends StatelessWidget {
               children: [
                 Text(
                   texto,
-                  style: t.bodyMedium?.copyWith(color: tono.contenido, fontWeight: FontWeight.w600),
+                  style: t.bodyMedium?.copyWith(color: tono.contenido, fontWeight: FontWeight.w500),
                 ),
                 if (accion != null) ...[const SizedBox(height: 6), accion!],
               ],
@@ -155,17 +166,25 @@ class Nota extends StatelessWidget {
   }
 }
 
-/// Sección: título grande y su contenido directo en la página, sin caja. Lo
-/// que separa una sección de otra es el tamaño del título y el aire.
+/// Sección: su título y su contenido. Con [enHoja] el contenido va dentro de
+/// una hoja.
 class Seccion extends StatelessWidget {
-  const Seccion({super.key, required this.titulo, required this.child, this.accion, this.icono});
+  const Seccion({
+    super.key,
+    required this.titulo,
+    required this.child,
+    this.accion,
+    this.enHoja = false,
+    this.padding = const EdgeInsets.all(16),
+  });
 
   final String titulo;
   final Widget child;
   final Widget? accion;
+  final bool enHoja;
 
-  /// Se conserva para lectores de pantalla y pruebas; ya no se dibuja.
-  final IconData? icono;
+  /// Relleno de la hoja (solo con [enHoja]).
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -173,12 +192,13 @@ class Seccion extends StatelessWidget {
     children: [
       TituloSeccion(titulo, accion: accion),
       const SizedBox(height: 10),
-      child,
+      if (enHoja) Hoja(padding: padding, child: child) else child,
     ],
   );
 }
 
-/// Título de sección, con una acción a la derecha si hace falta.
+/// Título de sección, con una acción a la derecha si hace falta. Va un poco
+/// más adentro que las hojas, alineado con su texto.
 class TituloSeccion extends StatelessWidget {
   const TituloSeccion(this.titulo, {super.key, this.accion});
 
@@ -186,17 +206,23 @@ class TituloSeccion extends StatelessWidget {
   final Widget? accion;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Semantics(header: true, child: Text(titulo, style: Theme.of(context).textTheme.headlineSmall)),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 8),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 30),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(header: true, child: Text(titulo, style: Theme.of(context).textTheme.headlineSmall)),
+          ),
+          ?accion,
+        ],
       ),
-      ?accion,
-    ],
+    ),
   );
 }
 
-/// Fila etiqueta — importe. Con [resaltar] es el total: letra de rótulo.
+/// Fila etiqueta — importe. Con [resaltar] es el total.
 class FilaImporte extends StatelessWidget {
   const FilaImporte(this.etiqueta, this.valor, {super.key, this.resaltar = false, this.color});
 
@@ -208,7 +234,7 @@ class FilaImporte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: resaltar ? 6 : 4),
       child: Row(
@@ -216,9 +242,7 @@ class FilaImporte extends StatelessWidget {
           Expanded(
             child: Text(
               etiqueta,
-              style: resaltar
-                  ? t.titleMedium?.copyWith(color: color)
-                  : t.bodyMedium?.copyWith(color: color ?? c.onSurfaceVariant),
+              style: resaltar ? t.titleMedium?.copyWith(color: color) : t.bodyMedium?.copyWith(color: color ?? k.tenue),
             ),
           ),
           const SizedBox(width: 12),
@@ -230,7 +254,7 @@ class FilaImporte extends StatelessWidget {
               textAlign: TextAlign.end,
               style: resaltar
                   ? t.headlineMedium?.copyWith(color: color)
-                  : t.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: color ?? c.onSurface),
+                  : t.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: color ?? k.tinta),
             ),
           ),
         ],

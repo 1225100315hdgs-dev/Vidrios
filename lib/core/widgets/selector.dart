@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/fachada_theme.dart';
+import '../theme/showroom.dart';
 
 /// Elegir una de dos a cuatro opciones cortas: una franja suave y, encima, la
-/// píldora de tinta que se recorre a la elegida.
+/// hoja que se recorre a la elegida.
 class Selector<T> extends StatelessWidget {
   const Selector({super.key, required this.opciones, required this.valor, required this.alCambiar});
 
@@ -12,12 +12,11 @@ class Selector<T> extends StatelessWidget {
   final T valor;
   final ValueChanged<T> alCambiar;
 
-  static const double alto = 54;
+  static const double alto = 48;
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
     final valores = opciones.keys.toList();
     final n = valores.length;
@@ -25,11 +24,11 @@ class Selector<T> extends StatelessWidget {
     return SizedBox(
       height: alto,
       child: Material(
-        color: k.bloque,
+        color: k.noche ? (k.dentroDeHoja ? k.pagina : k.hoja) : k.suave,
         borderRadius: BorderRadius.circular(alto / 2),
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.all(5),
+          padding: const EdgeInsets.all(4),
           child: Stack(
             children: [
               if (i >= 0)
@@ -41,7 +40,19 @@ class Selector<T> extends StatelessWidget {
                     widthFactor: 1 / n,
                     heightFactor: 1,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(color: k.tinta, borderRadius: BorderRadius.circular(alto / 2)),
+                      decoration: BoxDecoration(
+                        color: k.noche ? k.marcado : k.hoja,
+                        borderRadius: BorderRadius.circular(alto / 2),
+                        boxShadow: k.noche
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: k.tinta.withValues(alpha: 0.14),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                      ),
                     ),
                   ),
                 ),
@@ -64,7 +75,10 @@ class Selector<T> extends StatelessWidget {
                                 child: Text(
                                   opciones[v]!,
                                   maxLines: 1,
-                                  style: t.labelLarge?.copyWith(color: v == valor ? k.sobreTinta : c.onSurface),
+                                  style: t.labelLarge?.copyWith(
+                                    color: v == valor ? k.tinta : k.tenue,
+                                    fontWeight: v == valor ? FontWeight.w600 : FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ),

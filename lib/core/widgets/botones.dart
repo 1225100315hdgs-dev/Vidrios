@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/fachada_theme.dart';
+import '../theme/showroom.dart';
 import 'animaciones.dart';
 
-/// Botón flotante: píldora de tinta con la luz a la izquierda. Es lo único
-/// de la pantalla que lleva sombra, porque de verdad flota sobre la lista.
+/// Botón flotante: píldora con su ícono, sobre la lista.
 class BotonFlotante extends StatelessWidget {
   const BotonFlotante({
     super.key,
@@ -20,12 +19,12 @@ class BotonFlotante extends StatelessWidget {
   final VoidCallback onPressed;
   final Object? heroTag;
 
-  /// Con false se recoge y solo deja la luz con el ícono.
+  /// Con false se recoge y solo deja el ícono.
   final bool extendido;
 
   @override
   Widget build(BuildContext context) {
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
     final boton = Semantics(
       button: true,
@@ -34,9 +33,9 @@ class BotonFlotante extends StatelessWidget {
         onTap: onPressed,
         escala: 0.94,
         child: DecoratedBox(
-          decoration: ShapeDecoration(shape: const StadiumBorder(), shadows: k.sombra),
+          decoration: ShapeDecoration(shape: const StadiumBorder(), shadows: k.sombraFlotante),
           child: Material(
-            color: k.tinta,
+            color: k.accion,
             shape: const StadiumBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -45,19 +44,14 @@ class BotonFlotante extends StatelessWidget {
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(7, 7, extendido ? 24 : 7, 7),
+                  padding: EdgeInsets.fromLTRB(18, 18, extendido ? 24 : 18, 18),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(color: k.luz, shape: BoxShape.circle),
-                        child: Icon(icono, color: k.sobreLuz, size: 24),
-                      ),
+                      Icon(icono, color: k.sobreAccion, size: 21),
                       if (extendido) ...[
-                        const SizedBox(width: 12),
-                        Text(texto, style: t.titleMedium?.copyWith(color: k.sobreTinta)),
+                        const SizedBox(width: 10),
+                        Text(texto, style: t.titleMedium?.copyWith(color: k.sobreAccion, height: 1.2)),
                       ],
                     ],
                   ),
@@ -72,7 +66,7 @@ class BotonFlotante extends StatelessWidget {
   }
 }
 
-/// Botón secundario: píldora de tono suave, para lo que acompaña a la acción
+/// Botón secundario: píldora de vidrio, para lo que acompaña a la acción
 /// principal.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({super.key, required this.texto, required this.onPressed, this.icono, this.expandido = true});
@@ -84,17 +78,17 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final activo = onPressed != null;
-    final tinta = activo ? c.onSurface : c.onSurfaceVariant.withValues(alpha: 0.7);
+    final tinta = activo ? k.tinta : k.tenue;
     return Semantics(
       button: true,
       enabled: activo,
       child: PressableScale(
         onTap: onPressed,
         child: Material(
-          color: c.surfaceContainerHigh,
-          shape: const StadiumBorder(),
+          color: k.relleno,
+          shape: StadiumBorder(side: k.noche && !k.dentroDeHoja ? BorderSide(color: k.linea) : BorderSide.none),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
@@ -106,7 +100,7 @@ class SecondaryButton extends StatelessWidget {
                   mainAxisSize: expandido ? MainAxisSize.max : MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (icono != null) ...[Icon(icono, color: tinta, size: 21), const SizedBox(width: 10)],
+                    if (icono != null) ...[Icon(icono, color: tinta, size: 20), const SizedBox(width: 9)],
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -127,8 +121,8 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-/// Botón de solo ícono en un cuadro redondeado (atrás, favorito, editar).
-/// [destacado] lo prende: tinta con el ícono en luz.
+/// Botón de solo ícono en un círculo (buscar, favorito, editar). [destacado]
+/// lo marca como la acción principal o como prendido.
 class BotonIcono extends StatelessWidget {
   const BotonIcono({
     super.key,
@@ -136,7 +130,7 @@ class BotonIcono extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.destacado = false,
-    this.tamano = 48,
+    this.tamano = 44,
     this.color,
   });
 
@@ -151,29 +145,30 @@ class BotonIcono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     return Tooltip(
       message: tooltip,
       child: PressableScale(
         onTap: onPressed,
         escala: 0.9,
-        child: Material(
-          color: destacado ? k.tinta : (color ?? c.surfaceContainerHigh),
-          borderRadius: BorderRadius.circular(tamano * 0.36),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            child: SizedBox(
-              width: tamano,
-              height: tamano,
-              child: Icon(
-                icono,
-                size: tamano * 0.48,
-                color: destacado
-                    ? (Theme.of(context).brightness == Brightness.dark ? k.sobreTinta : k.luz)
-                    : c.onSurface,
-                semanticLabel: tooltip,
+        // El círculo mide 44, pero se toca en 48.
+        child: Padding(
+          padding: EdgeInsets.all(tamano < 48 ? (48 - tamano) / 2 : 0),
+          child: Material(
+            color: destacado ? k.accion : (color ?? k.relleno),
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onPressed,
+              child: SizedBox(
+                width: tamano,
+                height: tamano,
+                child: Icon(
+                  icono,
+                  size: tamano * 0.46,
+                  color: destacado ? k.sobreAccion : (onPressed == null ? k.tenue : k.tinta),
+                  semanticLabel: tooltip,
+                ),
               ),
             ),
           ),

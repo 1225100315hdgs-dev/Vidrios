@@ -50,6 +50,7 @@ import '../../features/splash/presentation/splash_pantalla.dart';
 import '../../features/trabajo/presentation/trabajos_pantalla.dart';
 import '../../features/usuarios/presentation/usuarios_pantalla.dart';
 import '../sesion/sesion.dart';
+import '../theme/iconos.dart';
 import '../widgets/comunes.dart';
 import '../widgets/primary_button.dart';
 import 'redireccion.dart';
@@ -208,12 +209,12 @@ class _RutaNoEncontrada extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(),
     body: EstadoVacio(
-      icono: Icons.search_off_rounded,
+      icono: Iconos.sinResultados,
       titulo: 'Página no encontrada',
       mensaje: 'La ruta "$ruta" no existe.',
       accion: PrimaryButton(
         expandido: false,
-        icono: Icons.arrow_forward_rounded,
+        icono: Iconos.adelante,
         texto: 'Ir al inicio',
         onPressed: () => context.go(Rutas.inicio),
       ),

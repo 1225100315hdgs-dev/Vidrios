@@ -1,23 +1,21 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_palette.dart';
-import '../theme/fachada_theme.dart';
+import '../theme/iconos.dart';
+import '../theme/showroom.dart';
 import 'animaciones.dart';
-import 'fachada.dart';
 
 /// Una pestaña de la barra inferior.
 class DestinoBarra {
-  const DestinoBarra(this.icono, this.iconoActivo, this.etiqueta);
+  const DestinoBarra(this.icono, this.etiqueta);
   final IconData icono;
-  final IconData iconoActivo;
   final String etiqueta;
 }
 
-/// Barra de navegación: una franja de tinta pegada al borde, como el
-/// guardapolvo de la pantalla. La pestaña donde estás tiene la luz prendida
-/// y al centro está la ventana de cruceta (que también es un «+») para
-/// cotizar.
+/// Barra de navegación: una hoja de vidrio que flota sobre la página y deja
+/// pasar, borroso, lo que hay detrás. Al centro, el botón para cotizar.
 ///
 /// Cada pestaña tiene la llave `nav_<etiqueta>`.
 class BarraInferior extends StatelessWidget {
@@ -34,94 +32,112 @@ class BarraInferior extends StatelessWidget {
   final int indice;
   final ValueChanged<int> alElegir;
 
-  /// Ventana encendida en medio de la barra (lo más usado: cotizar).
+  /// Botón en medio de la barra (lo más usado: cotizar).
   final VoidCallback? accionCentral;
   final String etiquetaAccion;
 
-  static const double alto = 70;
-  static const double radio = 28;
+  static const double alto = 66;
 
-  /// Cuánto sobresale la ventana central por arriba de la franja.
-  static const double sobresale = 16;
+  /// Aire entre la barra y la orilla de abajo.
+  static const double aire = 12;
 
   @override
   Widget build(BuildContext context) {
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final abajo = MediaQuery.viewPaddingOf(context).bottom;
     final accion = accionCentral;
-    final franja = Container(
-      height: alto + abajo,
-      padding: EdgeInsets.only(bottom: abajo),
-      decoration: BoxDecoration(
-        color: k.barra,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(radio)),
-      ),
+    const radio = BorderRadius.all(Radius.circular(alto / 2));
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, abajo > 0 ? abajo + 6 : aire),
       child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              children: [
-                for (final (i, d) in destinos.indexed) ...[
-                  // Hueco para la ventana central a la mitad de las pestañas.
-                  if (accion != null && i == (destinos.length + 1) ~/ 2) const SizedBox(width: 72),
-                  Expanded(
-                    child: _Pestana(
-                      destino: d,
-                      activa: i == indice,
-                      alTocar: () {
-                        if (i != indice) HapticFeedback.selectionClick();
-                        alElegir(i);
-                      },
-                    ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(borderRadius: radio, boxShadow: k.sombraFlotante),
+            child: ClipRRect(
+              borderRadius: radio,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Material(
+                  color: k.hoja.withValues(alpha: k.noche ? 0.84 : 0.86),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: radio,
+                    side: BorderSide(color: k.noche ? k.linea : k.hoja),
                   ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (accion == null) return franja;
-    void cotizar() {
-      HapticFeedback.lightImpact();
-      accion();
-    }
-
-    // El Stack es más alto que la franja para que la ventana reciba los
-    // toques en toda su superficie.
-    return SizedBox(
-      width: double.infinity,
-      height: alto + abajo + sobresale,
-      child: Stack(
-        alignment: Alignment.topCenter,
-        children: [
-          Positioned(left: 0, right: 0, bottom: 0, child: franja),
-          Semantics(
-            button: true,
-            label: etiquetaAccion,
-            excludeSemantics: true,
-            child: Tooltip(
-              message: etiquetaAccion,
-              child: GestureDetector(
-                // PressableScale solo anima; el toque lo recibe el GestureDetector.
-                behavior: HitTestBehavior.opaque,
-                onTap: cotizar,
-                child: PressableScale(
-                  onTap: cotizar,
-                  escala: 0.92,
-                  child: Container(
-                    key: const Key('barra_accion_central'),
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(color: k.barra, borderRadius: BorderRadius.circular(22)),
-                    child: const VentanaMarca(tam: 58, marco: AppPalette.cal),
+                  child: SizedBox(
+                    height: alto,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Row(
+                        children: [
+                          for (final (i, d) in destinos.indexed) ...[
+                            if (accion != null && i == (destinos.length + 1) ~/ 2)
+                              _BotonCentral(etiqueta: etiquetaAccion, onTap: accion),
+                            Expanded(
+                              child: _Pestana(
+                                destino: d,
+                                activa: i == indice,
+                                alTocar: () {
+                                  if (i != indice) HapticFeedback.selectionClick();
+                                  alElegir(i);
+                                },
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BotonCentral extends StatelessWidget {
+  const _BotonCentral({required this.etiqueta, required this.onTap});
+  final String etiqueta;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = Showroom.of(context);
+    void tocar() {
+      HapticFeedback.lightImpact();
+      onTap();
+    }
+
+    return Semantics(
+      button: true,
+      label: etiqueta,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: etiqueta,
+        child: GestureDetector(
+          // PressableScale solo anima; el toque lo recibe el GestureDetector.
+          behavior: HitTestBehavior.opaque,
+          onTap: tocar,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: PressableScale(
+              onTap: tocar,
+              escala: 0.92,
+              child: Container(
+                key: const Key('barra_accion_central'),
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(color: k.accion, shape: BoxShape.circle),
+                child: Icon(Iconos.mas, color: k.sobreAccion, size: 25),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -135,8 +151,8 @@ class _Pestana extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = FachadaTheme.of(context);
-    final color = activa ? k.luz : k.sobreBarra.withValues(alpha: 0.72);
+    final k = Showroom.of(context);
+    final color = activa ? k.tinta : k.tenue;
     return Semantics(
       selected: activa,
       button: true,
@@ -145,31 +161,35 @@ class _Pestana extends StatelessWidget {
       child: InkResponse(
         key: Key('nav_${destino.etiqueta}'),
         onTap: alTocar,
-        radius: 44,
+        radius: 40,
         child: SizedBox.expand(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                child: Icon(
-                  activa ? destino.iconoActivo : destino.icono,
-                  key: ValueKey(activa),
-                  size: 25,
-                  color: color,
-                ),
-              ),
+              Icon(destino.icono, size: 21, color: color),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   destino.etiqueta,
                   maxLines: 1,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    height: 1.1,
-                    color: activa ? k.sobreBarra : color,
-                    fontWeight: activa ? FontWeight.w800 : FontWeight.w600,
-                  ),
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(height: 1.1, color: color, fontWeight: activa ? FontWeight.w600 : FontWeight.w500),
+                ),
+              ),
+              const SizedBox(height: 3),
+              // Un canto corto bajo la pestaña donde estás.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                width: activa ? 16 : 0,
+                height: 2.5,
+                decoration: BoxDecoration(
+                  color: k.vidrio,
+                  borderRadius: BorderRadius.circular(2),
+                  boxShadow: k.noche && activa
+                      ? [BoxShadow(color: k.vidrio.withValues(alpha: 0.8), blurRadius: 7)]
+                      : null,
                 ),
               ),
             ],

@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/barras_sistema.dart';
-import '../theme/fachada_theme.dart';
-import 'barra_inferior.dart';
+import '../theme/showroom.dart';
 
-/// Franja de tinta pegada abajo con el total en letra de barda y el botón
-/// para seguir. Es el guardapolvo de las pantallas donde se arma algo.
+/// Hoja pegada abajo con el total y el botón para seguir, en las pantallas
+/// donde se arma algo.
 class BarraTotal extends StatelessWidget {
   const BarraTotal({
     super.key,
@@ -23,49 +23,57 @@ class BarraTotal extends StatelessWidget {
   /// de la barra.
   final Widget? cifra;
 
-  /// Normalmente un `PrimaryButton(enBarra: true, expandido: false)`.
+  /// Normalmente un `PrimaryButton(expandido: false)`.
   final Widget boton;
   final Key? claveValor;
 
   @override
   Widget build(BuildContext context) {
-    final k = FachadaTheme.of(context);
-    final t = Theme.of(context).textTheme;
+    final tema = Theme.of(context);
+    final k = Showroom.of(context);
+    final t = tema.textTheme;
     return BarrasSistema(
-      fondo: k.barra,
+      fondo: k.hoja,
       child: Container(
         decoration: BoxDecoration(
-          color: k.barra,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(BarraInferior.radio)),
+          color: k.hoja,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: k.noche ? Border(top: BorderSide(color: k.linea)) : null,
+          boxShadow: k.noche
+              ? null
+              : [BoxShadow(color: k.tinta.withValues(alpha: 0.10), blurRadius: 30, offset: const Offset(0, -8))],
         ),
-        padding: EdgeInsets.fromLTRB(22, 14, 14, 14 + MediaQuery.viewPaddingOf(context).bottom),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(etiqueta, maxLines: 1, style: t.labelMedium?.copyWith(color: k.sobreBarra)),
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: DefaultTextStyle(
-                      style: (t.headlineMedium ?? const TextStyle()).copyWith(color: k.sobreBarra),
-                      maxLines: 1,
-                      child: cifra ?? Text(valor, key: claveValor),
+        padding: EdgeInsets.fromLTRB(22, 13, 14, 13 + MediaQuery.viewPaddingOf(context).bottom),
+        child: Theme(
+          data: AppTheme.enHoja(tema),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(etiqueta, maxLines: 1, style: t.bodySmall?.copyWith(color: k.tenue)),
                     ),
-                  ),
-                ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: DefaultTextStyle(
+                        style: (t.headlineMedium ?? const TextStyle()).copyWith(color: k.tinta),
+                        maxLines: 1,
+                        child: cifra ?? Text(valor, key: claveValor),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            boton,
-          ],
+              const SizedBox(width: 12),
+              boton,
+            ],
+          ),
         ),
       ),
     );

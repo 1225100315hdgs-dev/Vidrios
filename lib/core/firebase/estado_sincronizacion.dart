@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../sesion/sesion.dart';
-import '../theme/fachada_theme.dart';
+import '../theme/showroom.dart';
+import '../theme/iconos.dart';
 import 'rutas_firestore.dart';
 
 /// ¿Hay internet y cuántos cambios faltan por subir?
@@ -98,17 +99,17 @@ class _AvisoState extends ConsumerState<AvisoSincronizacion> {
       if (v != null) _actualizar(v.sinConexion);
     });
     final estado = ref.watch(estadoSincronizacionProvider).value ?? const EstadoSincronizacion();
-    final tono = FachadaTheme.of(context).advertencia;
+    final tono = Showroom.of(context).advertencia;
 
     String? texto;
-    IconData icono = Icons.cloud_off_rounded;
+    IconData icono = Iconos.sinNube;
     if (_mostrarSinConexion && estado.sinConexion) {
       texto = estado.pendientes > 0
           ? 'Sin internet. ${estado.pendientes} cambio(s) guardados en el '
                 'teléfono, se suben al reconectar'
           : 'Sin internet. Puedes seguir cotizando, todo se guarda en el teléfono';
     } else if (estado.pendientes > 0) {
-      icono = Icons.cloud_upload_rounded;
+      icono = Iconos.subir;
       texto = 'Subiendo ${estado.pendientes} cambio(s)';
     }
 
