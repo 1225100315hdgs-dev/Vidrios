@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/acciones.dart';
+import '../../../core/widgets/importe.dart';
 import '../../../core/widgets/selector.dart';
-import '../../../core/widgets/diseno.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/utilidades/contacto.dart';
@@ -11,9 +14,10 @@ import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../cobros/data/datos_cobro_provider.dart';
 import '../../cobros/domain/cobro.dart';
+import '../../metas/presentation/metas_widgets.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../data/pagos_repositorio.dart';
@@ -74,7 +78,7 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
         if (!mounted) return;
         Scrollable.ensureVisible(
           context,
-          alignment: 0.1,
+          alignment: 0.16,
           duration: const Duration(milliseconds: 350),
           curve: Curves.easeOutCubic,
         );
@@ -89,8 +93,7 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final pago = ref.watch(pagoProvider(p.id)).value;
     final datos = ref.watch(datosCobroNubeProvider).value ?? const DatosCobro();
 
@@ -98,16 +101,17 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
       key: const Key('pago_cliente'),
       titulo: 'Pago',
       accion: estado,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const SizedBox(height: 4), ...hijos]),
+      enHoja: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos),
     );
 
     if (pago != null && pago.estado == EstadoPago.avisado) {
-      return tarjeta(estado: EtiquetaEstado.pago(context, pago.estado), [
+      return tarjeta(estado: EstadoDePago(pago.estado), [
         BarraPagado(pagadoCentavos: 0, totalCentavos: pago.totalCentavos),
         const SizedBox(height: 12),
         _Aviso(
           tono: k.advertencia,
-          icono: Icons.hourglass_top_rounded,
+          icono: Iconos.espera,
           titulo: 'Avisaste ${_montoTexto(pago.montoCentavos, pago.totalCentavos).toLowerCase()}',
           texto: '${pago.metodo.etiqueta}, ${pago.entrega.etiqueta.toLowerCase()}.\nLa vidriería lo está revisando.',
         ),
@@ -115,12 +119,12 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
     }
     if (pago != null && pago.estado == EstadoPago.confirmado) {
       final resta = pago.restaCentavos;
-      return tarjeta(estado: EtiquetaEstado.pago(context, pago.estado), [
+      return tarjeta(estado: EstadoDePago(pago.estado), [
         BarraPagado(pagadoCentavos: pago.montoCentavos, totalCentavos: pago.totalCentavos),
         const SizedBox(height: 12),
         _Aviso(
           tono: k.exito,
-          icono: Icons.verified_rounded,
+          icono: Iconos.verificado,
           titulo: 'Pago confirmado: ${Dinero.formatear(pago.montoCentavos)}',
           texto: resta == 0
               ? 'Tu trabajo está pagado. ${pago.entrega == Entrega.recoger ? 'Te avisamos cuando esté listo para recoger.' : ''}'
@@ -142,8 +146,14 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
       padding: const EdgeInsets.only(bottom: 12, top: 10),
       child: Row(
         children: [
-          Text('$n', style: t.headlineLarge),
-          const SizedBox(width: 14),
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: k.suave, shape: BoxShape.circle),
+            child: Text('$n', style: t.labelLarge?.copyWith(height: 1)),
+          ),
+          const SizedBox(width: 11),
           Expanded(child: Text(titulo, style: t.titleMedium)),
         ],
       ),
@@ -153,18 +163,18 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
       if (pago != null && pago.estado == EstadoPago.rechazado) ...[
         _Aviso(
           tono: k.peligro,
-          icono: Icons.error_rounded,
+          icono: Iconos.alerta,
           titulo: 'La vidriería no encontró tu pago',
           texto: '${pago.nota}. Revísalo y vuelve a avisar.',
         ),
         const SizedBox(height: 12),
       ],
       // Total grande arriba, como en una caja de cobro.
-      Text('Total de tu trabajo', style: t.titleSmall?.copyWith(color: c.onSurfaceVariant)),
+      Text('Total de tu trabajo', style: t.bodySmall?.copyWith(color: k.tenue)),
       FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
-        child: Text(Dinero.formatear(p.totalCentavos), style: t.displaySmall),
+        child: Importe(p.totalCentavos, estilo: t.displaySmall),
       ),
       const SizedBox(height: 14),
       paso(1, '¿Cómo recibes tu trabajo?'),
@@ -175,7 +185,7 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
             Expanded(
               child: OpcionTarjeta(
                 key: Key('pago_entrega_${e.valor}'),
-                icono: e == Entrega.recoger ? Icons.storefront_rounded : Icons.home_repair_service_rounded,
+                icono: e == Entrega.recoger ? Iconos.negocio : Iconos.taller,
                 titulo: e == Entrega.recoger ? 'Recoger' : 'Instalación',
                 subtitulo: e == Entrega.recoger ? 'En la vidriería' : 'A domicilio',
                 seleccionada: _entrega == e,
@@ -190,7 +200,7 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
       for (final o in opciones) ...[
         OpcionTarjeta(
           key: Key('pago_monto_$o'),
-          icono: o >= p.totalCentavos ? Icons.task_alt_rounded : Icons.pie_chart_rounded,
+          icono: o >= p.totalCentavos ? Iconos.terminado : Iconos.pastel,
           titulo: _montoTexto(o, p.totalCentavos),
           subtitulo: o >= p.totalCentavos
               ? 'Liquidas todo de una vez'
@@ -206,7 +216,7 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
       if (metodos.isEmpty)
         _Aviso(
           tono: k.neutro,
-          icono: Icons.info_rounded,
+          icono: Iconos.info,
           titulo: 'Aún sin datos de pago',
           texto:
               'La vidriería aún no pone sus datos de pago en la app. Puedes pagar en '
@@ -224,7 +234,7 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
                 Avisos.snack(context, 'No se pudo abrir la liga de pago.', error: true);
               }
             },
-            icon: const Icon(Icons.credit_card_rounded),
+            icon: const Icon(Iconos.tarjeta),
             label: Text('Pagar ${Dinero.formatear(monto)} con tarjeta'),
           ),
         if (datos.clabe.isNotEmpty) ...[
@@ -251,14 +261,14 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
           decoration: const InputDecoration(
             labelText: 'Referencia o autorización (opcional)',
             helperText: 'Ayuda a la vidriería a encontrar tu pago',
-            prefixIcon: Icon(Icons.receipt_long_rounded),
+            prefixIcon: Icon(Iconos.recibo),
           ),
         ),
         const SizedBox(height: 4),
         PrimaryButton(
           key: const Key('pago_ya_pague'),
           texto: 'Ya pagué ${Dinero.formatear(monto)}',
-          icono: Icons.check_rounded,
+          icono: Iconos.listo,
           cargando: _ocupado,
           onPressed: metodo == null ? null : () => _avisar(monto, metodo),
         ),
@@ -279,20 +289,20 @@ class _Aviso extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      decoration: BoxDecoration(color: tono.fondo, borderRadius: BorderRadius.circular(24)),
+      padding: const EdgeInsets.fromLTRB(14, 13, 16, 14),
+      decoration: BoxDecoration(color: tono.fondo, borderRadius: BorderRadius.circular(AppTheme.radio)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icono, color: tono.contenido),
-          const SizedBox(width: 14),
+          Icon(icono, size: 20, color: tono.contenido),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titulo, style: t.titleMedium?.copyWith(color: tono.contenido)),
+                Text(titulo, style: t.titleSmall?.copyWith(color: tono.contenido)),
                 const SizedBox(height: 2),
-                Text(texto, style: t.bodyMedium?.copyWith(color: tono.contenido)),
+                Text(texto, style: t.bodySmall?.copyWith(color: tono.contenido)),
               ],
             ),
           ),
@@ -402,28 +412,28 @@ class PagoAdminCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final pago = ref.watch(pagoProvider(presupuesto.id)).value;
     return Seccion(
       key: const Key('pago_admin'),
       titulo: 'Pago del cliente',
-      accion: pago == null ? null : EtiquetaEstado.pago(context, pago.estado),
+      accion: pago == null ? null : EstadoDePago(pago.estado),
+      enHoja: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 4),
           if (pago == null) ...[
             BarraPagado(pagadoCentavos: 0, totalCentavos: presupuesto.totalCentavos),
             const SizedBox(height: 8),
             Text(
               'Aún no hay pago. Si tiene cuenta en la app, puede pagar desde ahí.',
-              style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+              style: t.bodySmall?.copyWith(color: k.tenue),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               key: const Key('pago_registrar'),
               onPressed: () => _registrar(context, ref),
-              icon: const Icon(Icons.add_card_rounded),
+              icon: const Icon(Iconos.tarjeta),
               label: const Text('Registrar pago recibido'),
             ),
           ] else ...[
@@ -438,18 +448,15 @@ class PagoAdminCard extends ConsumerWidget {
               children: [
                 _Pastilla(
                   pago.metodo == MetodoPago.liga
-                      ? Icons.credit_card_rounded
+                      ? Iconos.tarjeta
                       : pago.metodo == MetodoPago.transferencia
-                      ? Icons.account_balance_rounded
-                      : Icons.payments_rounded,
+                      ? Iconos.banco
+                      : Iconos.pagos,
                   '${_montoTexto(pago.montoCentavos, pago.totalCentavos)}, ${pago.metodo.etiqueta.toLowerCase()}',
                 ),
-                _Pastilla(
-                  pago.entrega == Entrega.recoger ? Icons.storefront_rounded : Icons.home_repair_service_rounded,
-                  pago.entrega.etiqueta,
-                ),
-                if (pago.referencia.isNotEmpty) _Pastilla(Icons.receipt_long_rounded, 'Ref. ${pago.referencia}'),
-                if (pago.avisadoEn != null) _Pastilla(Icons.schedule_rounded, Fechas.conHora(pago.avisadoEn!)),
+                _Pastilla(pago.entrega == Entrega.recoger ? Iconos.negocio : Iconos.taller, pago.entrega.etiqueta),
+                if (pago.referencia.isNotEmpty) _Pastilla(Iconos.recibo, 'Ref. ${pago.referencia}'),
+                if (pago.avisadoEn != null) _Pastilla(Iconos.hora, Fechas.conHora(pago.avisadoEn!)),
               ],
             ),
             if (pago.estado == EstadoPago.avisado) ...[
@@ -460,7 +467,7 @@ class PagoAdminCard extends ConsumerWidget {
                     child: FilledButton.icon(
                       key: const Key('pago_confirmar'),
                       onPressed: () => _revisar(context, ref, pago, true),
-                      icon: const Icon(Icons.check_rounded),
+                      icon: const Icon(Iconos.listo),
                       label: const Text('Sí llegó'),
                     ),
                   ),
@@ -469,7 +476,7 @@ class PagoAdminCard extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       key: const Key('pago_no_llego'),
                       onPressed: () => _revisar(context, ref, pago, false),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(Iconos.cerrar),
                       label: const Text('No llegó'),
                     ),
                   ),
@@ -477,7 +484,7 @@ class PagoAdminCard extends ConsumerWidget {
               ),
             ] else if (pago.estado == EstadoPago.rechazado) ...[
               const SizedBox(height: 8),
-              Text('Le dijiste: ${pago.nota}', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+              Text('Le dijiste: ${pago.nota}', style: t.bodySmall?.copyWith(color: k.tenue)),
             ],
           ],
         ],
@@ -492,27 +499,15 @@ class _Pastilla extends StatelessWidget {
   final String texto;
 
   @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 9, 15, 9),
-      decoration: ShapeDecoration(color: c.surfaceContainer, shape: const StadiumBorder()),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icono, size: 17, color: c.onSurface),
-          const SizedBox(width: 8),
-          Flexible(child: Text(texto, style: t.labelMedium)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ChipMeta(icono: icono, texto: texto);
 }
 
 /// Lista de pagos que los clientes avisaron y falta revisar (Cobros e Inicio).
 class PagosPorRevisar extends ConsumerWidget {
-  const PagosPorRevisar({super.key});
+  const PagosPorRevisar({super.key, this.conTitulo = true});
+
+  /// En Inicio va dentro de «Por atender», sin su propio título.
+  final bool conTitulo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -524,31 +519,30 @@ class PagosPorRevisar extends ConsumerWidget {
       return nombre.trim().isEmpty ? a.folio : nombre;
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 26),
-      child: Seccion(
-        key: const Key('pagos_por_revisar'),
-        titulo: lista.length == 1 ? '1 pago por revisar' : '${lista.length} pagos por revisar',
-        child: Column(
-          children: [
-            for (final a in lista)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: AvatarIniciales(quien(a)),
-                title: Text(quien(a)),
-                subtitle: Text(
+    return Column(
+      key: const Key('pagos_por_revisar'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (conTitulo) ...[
+          TituloSeccion(lista.length == 1 ? '1 pago por revisar' : '${lista.length} pagos por revisar'),
+          const SizedBox(height: 10),
+        ],
+        for (final a in lista)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppTheme.hueco),
+            child: TarjetaPendiente(
+              titulo: '${quien(a)} avisó un pago',
+              detalle:
                   '${Dinero.formatear(a.montoCentavos)} por ${a.metodo.etiqueta.toLowerCase()}'
                   '${a.referencia.isEmpty ? '' : ', ref. ${a.referencia}'}',
-                ),
-                trailing: FilledButton(
-                  onPressed: () => context.push(Rutas.presupuesto(a.presupuestoId)),
-                  child: const Text('Revisar'),
-                ),
-                onTap: () => context.push(Rutas.presupuesto(a.presupuestoId)),
+              boton: FilledButton(
+                onPressed: () => context.push(Rutas.presupuesto(a.presupuestoId)),
+                child: const Text('Revisar'),
               ),
-          ],
-        ),
-      ),
+              onTap: () => context.push(Rutas.presupuesto(a.presupuestoId)),
+            ),
+          ),
+      ],
     );
   }
 }

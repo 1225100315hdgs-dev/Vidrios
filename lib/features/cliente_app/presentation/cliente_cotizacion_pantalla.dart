@@ -3,29 +3,29 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
-import '../../presupuestos/presentation/portada_cotizacion.dart';
-import '../../presupuestos/presentation/casa_cotizacion.dart';
-import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/botones.dart';
-import '../../../core/theme/fachada_theme.dart';
-import '../../../core/widgets/diseno.dart';
-import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/utilidades/contacto.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
+import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/fondo_app.dart';
+import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/pieza.dart';
+import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/velo_estado.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../documentos/data/pdf_presupuesto.dart';
 import '../../firma/data/firma_repositorio.dart';
 import '../../pagos/presentation/pago_tarjetas.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
+import '../../presupuestos/presentation/escena_cotizacion.dart';
+import '../../presupuestos/presentation/tarjeta_cotizacion.dart';
 import '../../trabajo/presentation/linea_trabajo.dart';
 import '../data/cliente_app_repositorio.dart';
-import '../../../core/widgets/portada.dart';
 
 /// Cotización vista por el cliente: la revisa, la acepta o rechaza, la firma,
 /// descarga el PDF y sigue el avance del trabajo.
@@ -118,7 +118,7 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final config = ref.watch(configuracionActualProvider);
     final firma = ref.watch(firmaProvider(widget.presupuestoId)).value;
 
@@ -129,19 +129,26 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
         appBar: AppBar(title: const Text('Cotización')),
         body: asincrono.when(
           loading: () => const ListaEsqueleto(),
-          error: (e, _) => EstadoVacio(icono: Icons.cloud_off_rounded, titulo: Fallo.mensajeDe(e)),
-          data: (_) => const EstadoVacio(icono: Icons.search_off_rounded, titulo: 'Esta cotización ya no existe.'),
+          error: (e, _) => EstadoVacio(icono: Iconos.sinNube, titulo: Fallo.mensajeDe(e)),
+          data: (_) => const EstadoVacio(icono: Iconos.sinResultados, titulo: 'Esta cotización ya no existe.'),
         ),
       );
     }
     final estado = p.estadoEfectivo();
     final responder = ClienteAppRepositorio.esperaRespuesta(p);
-    final pintura = CasaCotizacion.deFolio(p);
-    Widget margen(Widget w, {double arriba = 32}) => Padding(padding: EdgeInsets.fromLTRB(20, arriba, 20, 0), child: w);
+    final canto = PiezasCotizacion.canto(estado, k);
+    Widget margen(Widget w, {double arriba = 26}) => Padding(padding: EdgeInsets.fromLTRB(16, arriba, 16, 0), child: w);
 
     return Scaffold(
-      appBar: BarraMuro(pintura: pintura, titulo: p.folio),
-      body: FondoApp(
+      // La sala llega hasta arriba, detrás del folio.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: k.pagina.withValues(alpha: 0),
+        centerTitle: true,
+        title: Text(p.folio, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
+      ),
+      body: VeloEstado(
+        desde: 30,
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -153,38 +160,34 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Al aceptar, las ventanas se encienden una por una.
-                  PortadaCotizacion(
-                    p,
-                    pintura: pintura,
-                    titulo: 'Tu cotización',
-                    pie: responder
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              PrimaryButton(
-                                key: const Key('cliente_aceptar'),
-                                enBarra: true,
-                                onPressed: _ocupado ? null : () => _aceptar(p),
-                                icono: Icons.check_rounded,
-                                texto: 'Aceptar cotización',
-                              ),
-                              const SizedBox(height: 4),
-                              TextButton(
-                                key: const Key('cliente_rechazar'),
-                                onPressed: _ocupado ? null : () => _rechazar(p),
-                                child: const Text('Rechazar'),
-                              ),
-                            ],
-                          )
-                        : null,
-                  ),
+                  EscenaCotizacion(p, titulo: 'Tu cotización'),
+                  if (responder)
+                    margen(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          PrimaryButton(
+                            key: const Key('cliente_aceptar'),
+                            onPressed: _ocupado ? null : () => _aceptar(p),
+                            icono: Iconos.listo,
+                            texto: 'Aceptar cotización',
+                          ),
+                          const SizedBox(height: 4),
+                          TextButton(
+                            key: const Key('cliente_rechazar'),
+                            onPressed: _ocupado ? null : () => _rechazar(p),
+                            child: const Text('Rechazar'),
+                          ),
+                        ],
+                      ),
+                      arriba: 18,
+                    ),
                   if (estado == EstadoPresupuesto.vencido)
                     margen(
                       Nota(
                         'Esta cotización ya venció. Pide a la vidriería una actualizada.',
-                        tono: FachadaTheme.of(context).advertencia,
-                        icono: Icons.event_busy_rounded,
+                        tono: k.advertencia,
+                        icono: Iconos.sinVisitas,
                       ),
                       arriba: 18,
                     ),
@@ -194,20 +197,20 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                         SecondaryButton(
                           key: const Key('cliente_firmar'),
                           onPressed: () => context.push(Rutas.clienteFirma(p.id)),
-                          icono: Icons.draw_rounded,
+                          icono: Iconos.firma,
                           texto: 'Firmar de conformidad',
                         ),
                         arriba: 20,
                       )
                     else
                       margen(
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const IconoAzulejo(Icons.verified_rounded),
-                          title: Text('Firmada por ${firma.nombre}'),
-                          subtitle: firma.fecha == null ? null : Text(Fechas.conHora(firma.fecha!)),
+                        Nota(
+                          'Firmada por ${firma.nombre}'
+                          '${firma.fecha == null ? '' : ' el ${Fechas.conHora(firma.fecha!)}'}',
+                          tono: k.exito,
+                          icono: Iconos.verificado,
                         ),
-                        arriba: 14,
+                        arriba: 18,
                       ),
                     margen(PagoClienteCard(presupuesto: p), arriba: 26),
                     margen(SeguimientoTrabajo(presupuesto: p, soloLectura: true)),
@@ -215,43 +218,40 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                   margen(
                     Seccion(
                       titulo: 'Qué incluye',
+                      enHoja: true,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (p.descripcion.isNotEmpty) ...[
-                            Text(p.descripcion, style: t.bodyLarge),
-                            const SizedBox(height: 14),
+                            Text(p.descripcion, style: t.bodyMedium),
+                            const SizedBox(height: 12),
                           ],
                           for (final e in p.elementos)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 14),
                               child: Row(
                                 children: [
-                                  MuroPieza(
-                                    ancho: 72,
-                                    alto: 72,
-                                    radio: 18,
-                                    pintura: pintura,
-                                    estado: CasaCotizacion.luz(estado),
-                                    vanos: [
-                                      CasaCotizacion.vano(
-                                        e.anchoCm,
-                                        e.altoCm,
-                                        p.tipoTrabajo,
-                                        nombre: '${e.nombre} ${e.materialNombre}',
-                                      ),
-                                    ],
+                                  MuestraPieza(
+                                    PiezasCotizacion.vano(
+                                      e.anchoCm,
+                                      e.altoCm,
+                                      p.tipoTrabajo,
+                                      nombre: '${e.nombre} ${e.materialNombre}',
+                                    ),
+                                    luz: canto,
+                                    ancho: 64,
+                                    alto: 64,
                                   ),
-                                  const SizedBox(width: 16),
+                                  const SizedBox(width: 14),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text('${e.cantidad} × ${e.nombre}', style: t.titleMedium),
+                                        Text('${e.cantidad} × ${e.nombre}', style: t.titleSmall),
                                         Text(
                                           '${Numero.medida(e.anchoCm)} × ${Numero.medida(e.altoCm)} cm'
                                           '${e.descripcionMaterial.isEmpty ? '' : ', ${e.descripcionMaterial}'}',
-                                          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+                                          style: t.bodySmall?.copyWith(color: k.tenue),
                                         ),
                                       ],
                                     ),
@@ -266,22 +266,25 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                     ),
                   ),
                   margen(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Del ${Fechas.corta(p.fecha)}, vigente hasta el ${Fechas.corta(p.vigenteHasta)}.',
-                          style: t.bodyMedium,
-                        ),
-                        if (p.tiempoEntrega.isNotEmpty)
-                          Text('Tiempo de entrega: ${p.tiempoEntrega}', style: t.bodyMedium),
-                        if (p.condiciones.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text(p.condiciones, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Del ${Fechas.corta(p.fecha)}, vigente hasta el ${Fechas.corta(p.vigenteHasta)}.',
+                            style: t.bodyMedium,
+                          ),
+                          if (p.tiempoEntrega.isNotEmpty)
+                            Text('Tiempo de entrega: ${p.tiempoEntrega}', style: t.bodyMedium),
+                          if (p.condiciones.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(p.condiciones, style: t.bodySmall?.copyWith(color: k.tenue)),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                    arriba: 18,
+                    arriba: 16,
                   ),
                   margen(
                     Row(
@@ -289,7 +292,7 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                         Expanded(
                           child: SecondaryButton(
                             onPressed: _ocupado ? null : () => _pdf(p, firma),
-                            icono: Icons.picture_as_pdf_rounded,
+                            icono: Iconos.pdf,
                             texto: 'PDF',
                           ),
                         ),
@@ -301,7 +304,7 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                                 config.telefono,
                                 mensaje: 'Hola, tengo una duda sobre la cotización ${p.folio}.',
                               ),
-                              icono: Icons.chat_rounded,
+                              icono: Iconos.mensaje,
                               texto: 'Preguntar',
                             ),
                           ),
