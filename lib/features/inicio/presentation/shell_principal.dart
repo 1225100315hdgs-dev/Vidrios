@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +27,10 @@ import '../../pagos/domain/pago.dart';
 /// Contenedor de las 4 secciones: Inicio, Catálogo, Cotizaciones y Ajustes.
 /// Cada sección conserva su propia pila (StatefulShellRoute). En teléfono usa
 /// NavigationBar inferior de vidrio; en tableta (≥ 840 px), NavigationRail.
+///
+/// El botón «atrás» del teléfono: en Catálogo, Cotizaciones o Ajustes regresa
+/// a Inicio; en Inicio pide tocar otra vez para salir, así la app no se cierra
+/// por accidente.
 ///
 /// También conecta las notificaciones: pide permiso la primera vez, suscribe
 /// al push del negocio, mantiene programados los recordatorios de las
@@ -171,8 +176,42 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
     initialLocation: indice == navigationShell.currentIndex,
   );
 
+  DateTime? _ultimoAtras;
+
+  /// Atrás en la raíz de una pestaña: si no es Inicio, va a Inicio; en Inicio,
+  /// un segundo toque en menos de 2 segundos cierra la app.
+  void _alRegresar(bool didPop, Object? _) {
+    if (didPop || !mounted) return;
+    if (navigationShell.currentIndex != 0) {
+      navigationShell.goBranch(0);
+      return;
+    }
+    final ahora = DateTime.now();
+    final previo = _ultimoAtras;
+    if (previo != null && ahora.difference(previo) < const Duration(seconds: 2)) {
+      SystemNavigator.pop();
+      return;
+    }
+    _ultimoAtras = ahora;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        key: Key('aviso_salir'),
+        content: Text('Toca «atrás» otra vez para salir'),
+        duration: Duration(seconds: 2),
+      ));
+  }
+
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: _alRegresar,
+      child: _contenido(context),
+    );
+  }
+
+  Widget _contenido(BuildContext context) {
     // Cada cambio en las cotizaciones o en el ajuste reprograma recordatorios.
     ref.listen(presupuestosProvider, (_, s) {
       final lista = s.value;
@@ -225,7 +264,12 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
                   children: [
                     Column(
                       children: [
-                        Expanded(child: navigationShell),
+                        Expanded(
+                          child: _TransicionPestana(
+                            indice: navigationShell.currentIndex,
+                            child: navigationShell,
+                          ),
+                        ),
                         const AvisoSincronizacion(),
                       ],
                     ),
@@ -243,7 +287,12 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
       extendBody: true,
       body: Stack(
         children: [
-          FondoCristal(child: navigationShell),
+          FondoCristal(
+            child: _TransicionPestana(
+              indice: navigationShell.currentIndex,
+              child: navigationShell,
+            ),
+          ),
           // Vidrín flota sobre todas las pestañas (arriba de la barra inferior).
           const Positioned.fill(child: BurbujaVidrin()),
         ],
@@ -262,6 +311,57 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Al cambiar de pestaña, el contenido aparece con un desvanecido y un leve
+/// deslizamiento hacia arriba. No recrea las pantallas: cada pestaña conserva
+/// su estado y su scroll.
+class _TransicionPestana extends StatefulWidget {
+  const _TransicionPestana({required this.indice, required this.child});
+
+  final int indice;
+  final Widget child;
+
+  @override
+  State<_TransicionPestana> createState() => _TransicionPestanaState();
+}
+
+class _TransicionPestanaState extends State<_TransicionPestana>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 280),
+    value: 1,
+  );
+  late final Animation<double> _curva =
+      CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+
+  @override
+  void didUpdateWidget(covariant _TransicionPestana anterior) {
+    super.didUpdateWidget(anterior);
+    if (anterior.indice != widget.indice) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _curva,
+      child: widget.child,
+      builder: (context, child) {
+        final v = _curva.value;
+        return Opacity(
+          opacity: 0.35 + 0.65 * v,
+          child: Transform.translate(offset: Offset(0, 14 * (1 - v)), child: child),
+        );
+      },
     );
   }
 }
