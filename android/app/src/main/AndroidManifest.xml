@@ -6,6 +6,8 @@
          cámara ni de almacenamiento). No se usan micrófono, ubicación ni
          contactos. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "Cotiza con tu voz": solo graba mientras se mantiene el botón activo. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Notificaciones (Android 13+ pide permiso al usuario) y volver a
          programar los recordatorios después de reiniciar el teléfono.
          No se usan alarmas exactas: los recordatorios son "inexactos". -->

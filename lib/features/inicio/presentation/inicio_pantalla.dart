@@ -277,10 +277,10 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                         () => context.push(Rutas.herramientas),
                       ),
                       _Acceso(
-                        Icons.photo_library_rounded,
-                        'Galería',
+                        Icons.mic_rounded,
+                        'Dictar',
                         const Color(0xFF60A5FA),
-                        () => context.push(Rutas.galeria),
+                        () => context.push(Rutas.cotizarVoz),
                       ),
                     ],
                   ),

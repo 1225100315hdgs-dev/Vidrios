@@ -33,6 +33,7 @@ import '../../features/herramientas/presentation/medir_foto_pantalla.dart';
 import '../../features/herramientas/presentation/mensajes_rapidos_pantalla.dart';
 import '../../features/herramientas/presentation/simulador_pantalla.dart';
 import '../../features/ia/presentation/asistente_ia_pantalla.dart';
+import '../../features/ia/presentation/cotizar_voz_pantalla.dart';
 import '../../features/ia/presentation/leer_hoja_ia_pantalla.dart';
 import '../../features/inicio/presentation/inicio_pantalla.dart';
 import '../../features/inicio/presentation/shell_principal.dart';
@@ -136,6 +137,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       completa(Rutas.asistenteIA,
           (s) => AsistenteIAPantalla(pregunta: s.uri.queryParameters['q'])),
       completa(Rutas.leerHojaIA, (_) => const LeerHojaIAPantalla()),
+      completa(Rutas.cotizarVoz, (_) => const CotizarVozPantalla()),
       completa(Rutas.simulador, (_) => const SimuladorPantalla()),
       completa(Rutas.medirFoto, (_) => const MedirFotoPantalla()),
       completa(Rutas.asistente, (_) => const AsistentePantalla()),
@@ -176,6 +178,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   }
                   return PresupuestoFlujoPantalla(
                       materialInicialId: q['material'],
+                      nombreClienteInicial: q['nombre'],
+                      telefonoClienteInicial: q['telefono'],
                       medidasIniciales: MedicionFoto.leerParametro(q['medidas']));
                 }),
                 completa(':id', (s) =>

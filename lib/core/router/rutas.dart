@@ -43,6 +43,19 @@ class Rutas {
 
   static String presupuestoNuevoConMedidas(String medidas) =>
       '$presupuestoNuevo?medidas=${Uri.encodeQueryComponent(medidas)}';
+  /// Cotización armada al dictarla: medidas, cliente y vidrio.
+  static String presupuestoDictado({
+    required String medidas,
+    String nombre = '',
+    String telefono = '',
+    String? material,
+  }) =>
+      Uri(path: presupuestoNuevo, queryParameters: {
+        'medidas': medidas,
+        if (nombre.isNotEmpty) 'nombre': nombre,
+        if (telefono.isNotEmpty) 'telefono': telefono,
+        if (material != null) 'material': material,
+      }).toString();
   static String presupuesto(String id) => '/presupuestos/$id';
   static String presupuestoEditar(String id) => '/presupuestos/$id/editar';
   static String vistaPrevia(String id) => '/presupuestos/$id/vista-previa';
@@ -69,6 +82,7 @@ class Rutas {
   static const String mensajes = '/herramientas/mensajes';
   static const String asistenteIA = '/herramientas/ia';
   static const String leerHojaIA = '/herramientas/ia-hoja';
+  static const String cotizarVoz = '/herramientas/voz';
   static String mensajesPara(String clienteId) =>
       '$mensajes?cliente=${Uri.encodeQueryComponent(clienteId)}';
 

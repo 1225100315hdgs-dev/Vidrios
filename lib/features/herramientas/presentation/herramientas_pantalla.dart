@@ -30,6 +30,14 @@ class HerramientasPantalla extends StatelessWidget {
       'herr_ia_hoja',
     ),
     _Herramienta(
+      Icons.mic_rounded,
+      'Cotiza con tu voz',
+      'Dicta cliente, medidas y vidrio; Vidrín arma la cotización para '
+          'revisarla y mandarla.',
+      Rutas.cotizarVoz,
+      'herr_voz',
+    ),
+    _Herramienta(
       Icons.event_rounded,
       'Agenda de visitas',
       'Calendario para ir a medir, con recordatorio una hora antes y '

@@ -100,6 +100,8 @@ const List<_Accion> _acciones = [
       claves: ['hojas', 'existencia', 'material'], soloAdmin: false),
   (icono: Icons.auto_awesome_rounded, titulo: 'Simulador de vidrio', ruta: Rutas.simulador,
       claves: ['ver', 'probar', 'tono'], soloAdmin: false),
+  (icono: Icons.mic_rounded, titulo: 'Cotiza con tu voz', ruta: Rutas.cotizarVoz,
+      claves: ['dictar', 'voz', 'hablar', 'microfono'], soloAdmin: false),
   (icono: Icons.straighten_rounded, titulo: 'Medir con foto', ruta: Rutas.medirFoto,
       claves: ['medida', 'camara'], soloAdmin: false),
   (icono: Icons.chat_rounded, titulo: 'Mensajes rápidos', ruta: Rutas.mensajes,

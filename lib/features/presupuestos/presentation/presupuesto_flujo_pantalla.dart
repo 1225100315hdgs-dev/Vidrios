@@ -110,7 +110,13 @@ class PresupuestoFlujoPantalla extends ConsumerStatefulWidget {
     this.clienteInicial,
     this.materialInicialId,
     this.medidasIniciales = const [],
+    this.nombreClienteInicial,
+    this.telefonoClienteInicial,
   });
+
+  /// Cliente dictado por voz (aún no está en el catálogo de clientes).
+  final String? nombreClienteInicial;
+  final String? telefonoClienteInicial;
   final Presupuesto? existente;
 
   /// "Duplicar": nueva cotización con el cliente y las piezas de otra.
@@ -210,6 +216,10 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
         : (_b.descuentoMontoCentavos == 0
             ? ''
             : Dinero.aTextoPlano(_b.descuentoMontoCentavos));
+    if (widget.existente == null) {
+      _nombreCliente.text = widget.nombreClienteInicial ?? '';
+      _telefonoCliente.text = widget.telefonoClienteInicial ?? '';
+    }
     for (final c in [_nombreCliente, _telefonoCliente]) {
       c.addListener(() => setState(() {}));
     }

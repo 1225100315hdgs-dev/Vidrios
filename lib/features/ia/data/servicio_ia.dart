@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/preferencias/preferencias.dart';
 import '../domain/ia.dart';
+import '../domain/voz.dart';
 
 /// Acceso a Gemini por Firebase AI Logic ("Gemini Developer API"): funciona
 /// en el plan gratuito Spark, sin servidor propio y sin poner la clave de la
@@ -110,6 +111,41 @@ class ServicioIA {
           Content.multi([TextPart(PromptsIA.leerHoja), InlineDataPart('image/jpeg', jpg)]),
         ]));
     return RespuestasIA.medidas(respuesta.text ?? '');
+  }
+
+  /// Entiende una cotización dictada (audio AAC grabado en el teléfono).
+  Future<CotizacionVoz> cotizarPorVoz(Uint8List aac) async {
+    _contarUso();
+    final medida = Schema.object(
+      properties: {
+        'ancho': Schema.number(),
+        'alto': Schema.number(),
+        'piezas': Schema.integer(),
+        'unidad': Schema.enumString(enumValues: ['cm', 'mm', 'm', 'in']),
+        'dudosa': Schema.boolean(),
+      },
+      optionalProperties: ['piezas', 'dudosa'],
+    );
+    final esquema = Schema.object(properties: {
+      'transcripcion': Schema.string(),
+      'cliente': Schema.string(),
+      'telefono': Schema.string(),
+      'material': Schema.string(),
+      'instalacion': Schema.boolean(),
+      'medidas': Schema.array(items: medida),
+    });
+    final respuesta = await _conRespaldo((m) => _modelo(
+          m,
+          config: GenerationConfig(
+            responseMimeType: 'application/json',
+            responseSchema: esquema,
+            temperature: 0,
+            thinkingConfig: pensamiento(m, leer: true),
+          ),
+        ).generateContent([
+          Content.multi([TextPart(PromptsVoz.cotizar), InlineDataPart('audio/aac', aac)]),
+        ]));
+    return CotizacionVoz.desdeRespuesta(respuesta.text ?? '');
   }
 
   /// Respuesta de texto corta (reescribir mensajes, analizar reportes).
