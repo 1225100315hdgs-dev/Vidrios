@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/dinero.dart';
@@ -9,7 +10,7 @@ import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
 import '../data/catalogo_repositorio.dart';
 import '../domain/catalogo.dart';
-import '../../../core/widgets/moderno.dart';
+import 'muestra_vidrio.dart';
 
 /// Alta y edición de material (solo administrador; la ruta está protegida).
 class MaterialFormPantalla extends ConsumerStatefulWidget {
@@ -80,10 +81,7 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
 
   @override
   void dispose() {
-    for (final c in [
-      _nombre, _tipo, _grosor, _precio, _costo, _descripcion, _hojaAlto,
-      _hojaAncho, _tramo,
-    ]) {
+    for (final c in [_nombre, _tipo, _grosor, _precio, _costo, _descripcion, _hojaAlto, _hojaAncho, _tramo]) {
       c.dispose();
     }
     super.dispose();
@@ -107,8 +105,7 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
         activo: _activo,
         hojaAltoCm: esVidrio ? Numero.desdeTexto(_hojaAlto.text) : null,
         hojaAnchoCm: esVidrio ? Numero.desdeTexto(_hojaAncho.text) : null,
-        largoTramoCm:
-            _categoria == 'Aluminio' ? Numero.desdeTexto(_tramo.text) : null,
+        largoTramoCm: _categoria == 'Aluminio' ? Numero.desdeTexto(_tramo.text) : null,
         actualizadoEn: DateTime.now(),
       );
       await repo.guardarMaterial(
@@ -131,20 +128,36 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
     final esVidrio = CategoriasMaterial.esVidrio(_categoria);
     const decimal = TextInputType.numberWithOptions(decimal: true);
     return Scaffold(
-      appBar: AppBar(title: Text(_nuevo ? 'Nuevo material' : 'Editar material')),
+      appBar: AppBar(),
       body: !_cargado
           ? const ListaEsqueleto(filas: 5)
           : Form(
               key: _form,
               child: ListView(
-                padding: Espacios.lista(context, const EdgeInsets.all(16)),
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
                 children: [
-                  EncabezadoHero(
-                    icono: Icons.window_rounded,
-                    titulo: _nuevo ? 'Nuevo material' : 'Editar material',
-                    subtitulo: 'Precio, grosor y medidas de la hoja.',
+                  Text(_nuevo ? 'Nuevo material' : 'Editar material', style: Theme.of(context).textTheme.displaySmall),
+                  const SizedBox(height: 18),
+                  // Cambia al escribir el nombre: así se verá en el catálogo.
+                  ListenableBuilder(
+                    listenable: Listenable.merge([_nombre, _tipo]),
+                    builder: (_, _) => SizedBox(
+                      height: 190,
+                      child: MuestraVidrio(
+                        hero: false,
+                        radio: 34,
+                        material: MaterialCatalogo(
+                          id: 'muestra',
+                          nombre: _nombre.text,
+                          categoria: _categoria,
+                          tipoVidrio: _tipo.text,
+                          precioCentavos: 0,
+                          actualizadoEn: DateTime(2026),
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
                   TextFormField(
                     controller: _nombre,
                     textCapitalization: TextCapitalization.sentences,
@@ -152,16 +165,12 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
                     decoration: const InputDecoration(labelText: 'Nombre *'),
                     validator: (v) => Validadores.requerido(v, 'El nombre'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
-                    initialValue: CategoriasMaterial.todas.contains(_categoria)
-                        ? _categoria
-                        : 'Otros',
+                    borderRadius: BorderRadius.circular(22),
+                    initialValue: CategoriasMaterial.todas.contains(_categoria) ? _categoria : 'Otros',
                     decoration: const InputDecoration(labelText: 'Categoría'),
-                    items: [
-                      for (final c in CategoriasMaterial.todas)
-                        DropdownMenuItem(value: c, child: Text(c)),
-                    ],
+                    items: [for (final c in CategoriasMaterial.todas) DropdownMenuItem(value: c, child: Text(c))],
                     onChanged: (v) => setState(() {
                       _categoria = v!;
                       if (CategoriasMaterial.esVidrio(_categoria)) {
@@ -169,103 +178,99 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
                       }
                     }),
                   ),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _tipo,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: InputDecoration(
-                            labelText: esVidrio ? 'Tipo de vidrio *' : 'Tipo o modelo'),
-                        validator: esVidrio
-                            ? (v) => Validadores.requerido(v, 'El tipo')
-                            : null,
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _tipo,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(labelText: esVidrio ? 'Tipo de vidrio *' : 'Tipo o modelo'),
+                          validator: esVidrio ? (v) => Validadores.requerido(v, 'El tipo') : null,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      width: 120,
-                      child: TextFormField(
-                        controller: _grosor,
-                        keyboardType: decimal,
-                        decoration: const InputDecoration(
-                            labelText: 'Grosor', suffixText: 'mm'),
-                        validator: (v) {
-                          if (!esVidrio && (v == null || v.trim().isEmpty)) return null;
-                          final n = Numero.desdeTexto(v);
-                          return (n == null || n <= 0) ? 'Mayor que 0' : null;
-                        },
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 120,
+                        child: TextFormField(
+                          controller: _grosor,
+                          keyboardType: decimal,
+                          decoration: const InputDecoration(labelText: 'Grosor', suffixText: 'mm'),
+                          validator: (v) {
+                            if (!esVidrio && (v == null || v.trim().isEmpty)) return null;
+                            final n = Numero.desdeTexto(v);
+                            return (n == null || n <= 0) ? 'Mayor que 0' : null;
+                          },
+                        ),
                       ),
-                    ),
-                  ]),
-                  const SizedBox(height: 12),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
                   DropdownButtonFormField<UnidadMedida>(
+                    borderRadius: BorderRadius.circular(22),
                     key: ValueKey('unidad_${_unidad.valor}'),
                     initialValue: _unidad,
                     decoration: const InputDecoration(labelText: 'Unidad de medida'),
-                    items: [
-                      for (final u in UnidadMedida.values)
-                        DropdownMenuItem(value: u, child: Text(u.etiqueta)),
-                    ],
+                    items: [for (final u in UnidadMedida.values) DropdownMenuItem(value: u, child: Text(u.etiqueta))],
                     onChanged: esVidrio ? null : (v) => setState(() => _unidad = v!),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   TextFormField(
                     controller: _precio,
                     keyboardType: decimal,
                     decoration: InputDecoration(
-                        labelText: 'Precio de venta por ${_unidad.etiqueta} *',
-                        prefixText: r'$ '),
+                      labelText: 'Precio de venta por ${_unidad.etiqueta} *',
+                      prefixText: r'$ ',
+                    ),
                     validator: (v) => Validadores.dinero(v, 'El precio'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   TextFormField(
                     controller: _costo,
                     keyboardType: decimal,
                     decoration: const InputDecoration(
                       labelText: 'Costo de compra (solo lo ve el administrador)',
                       prefixText: r'$ ',
-                      prefixIcon: Icon(Icons.lock_outline),
+                      prefixIcon: Icon(Icons.lock_rounded),
                     ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? null
-                        : Validadores.dinero(v, 'El costo'),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? null : Validadores.dinero(v, 'El costo'),
                   ),
                   if (esVidrio) ...[
-                    const SizedBox(height: 12),
-                    Text('Hoja comercial (para el optimizador de cortes)',
-                        style: Theme.of(context).textTheme.labelLarge),
-                    const SizedBox(height: 6),
-                    Row(children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _hojaAlto,
-                          keyboardType: decimal,
-                          decoration: const InputDecoration(
-                              labelText: 'Alto', suffixText: 'cm'),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Hoja comercial (para el optimizador de cortes)',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: _hojaAlto,
+                            keyboardType: decimal,
+                            decoration: const InputDecoration(labelText: 'Alto', suffixText: 'cm'),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _hojaAncho,
-                          keyboardType: decimal,
-                          decoration: const InputDecoration(
-                              labelText: 'Ancho', suffixText: 'cm'),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextFormField(
+                            controller: _hojaAncho,
+                            keyboardType: decimal,
+                            decoration: const InputDecoration(labelText: 'Ancho', suffixText: 'cm'),
+                          ),
                         ),
-                      ),
-                    ]),
+                      ],
+                    ),
                   ],
                   if (_categoria == 'Aluminio') ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     TextFormField(
                       controller: _tramo,
                       keyboardType: decimal,
-                      decoration: const InputDecoration(
-                          labelText: 'Largo del tramo', suffixText: 'cm'),
+                      decoration: const InputDecoration(labelText: 'Largo del tramo', suffixText: 'cm'),
                     ),
                   ],
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   TextFormField(
                     controller: _descripcion,
                     maxLines: 3,
@@ -279,17 +284,18 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
                     onChanged: (v) => setState(() => _activo = v),
                   ),
                   if (!_nuevo)
-                    const Text(
+                    Text(
                       'Cambiar el precio no modifica los presupuestos ya hechos: '
                       'cada uno guarda una copia. El cambio queda en el historial '
                       'de precios y en la bitácora.',
-                      style: TextStyle(fontSize: 12),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: _guardando ? null : _guardar,
-                    icon: const Icon(Icons.save_outlined),
-                    label: Text(_guardando ? 'Guardando…' : 'Guardar material'),
+                  PrimaryButton(
+                    cargando: _guardando,
+                    onPressed: _guardar,
+                    icono: Icons.save_rounded,
+                    texto: _guardando ? 'Guardando' : 'Guardar material',
                   ),
                 ],
               ),
@@ -381,64 +387,61 @@ class _AccesorioFormState extends ConsumerState<AccesorioFormPantalla> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_nuevo ? 'Nuevo accesorio' : 'Editar accesorio')),
+      appBar: AppBar(),
       body: !_cargado
           ? const ListaEsqueleto(filas: 3)
           : Form(
               key: _form,
               child: ListView(
-                padding: Espacios.lista(context, const EdgeInsets.all(16)),
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
                 children: [
-                  EncabezadoHero(
-                    icono: Icons.hardware_rounded,
-                    titulo: _nuevo ? 'Nuevo accesorio' : 'Editar accesorio',
-                    subtitulo: 'Herrajes, perfiles y lo que se cobra por pieza.',
+                  Text(
+                    _nuevo ? 'Nuevo accesorio' : 'Editar accesorio',
+                    style: Theme.of(context).textTheme.displaySmall,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 6),
+                  const Text('Herrajes, perfiles y lo que se cobra por pieza.'),
+                  const SizedBox(height: 24),
                   TextFormField(
                     controller: _nombre,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(labelText: 'Nombre *'),
                     validator: (v) => Validadores.requerido(v, 'El nombre'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
-                    initialValue: CategoriasAccesorio.todas.contains(_categoria)
-                        ? _categoria
-                        : 'Otros',
+                    borderRadius: BorderRadius.circular(22),
+                    initialValue: CategoriasAccesorio.todas.contains(_categoria) ? _categoria : 'Otros',
                     decoration: const InputDecoration(labelText: 'Categoría'),
-                    items: [
-                      for (final c in CategoriasAccesorio.todas)
-                        DropdownMenuItem(value: c, child: Text(c)),
-                    ],
+                    items: [for (final c in CategoriasAccesorio.todas) DropdownMenuItem(value: c, child: Text(c))],
                     onChanged: (v) => setState(() => _categoria = v!),
                   ),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _precio,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
-                            labelText: 'Precio *', prefixText: r'$ '),
-                        validator: (v) => Validadores.dinero(v, 'El precio'),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _precio,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(labelText: 'Precio *', prefixText: r'$ '),
+                          validator: (v) => Validadores.dinero(v, 'El precio'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      width: 150,
-                      child: DropdownButtonFormField<UnidadMedida>(
-                        initialValue: _unidad,
-                        decoration: const InputDecoration(labelText: 'Unidad'),
-                        items: [
-                          for (final u in UnidadMedida.values)
-                            DropdownMenuItem(value: u, child: Text(u.etiqueta)),
-                        ],
-                        onChanged: (v) => setState(() => _unidad = v!),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 150,
+                        child: DropdownButtonFormField<UnidadMedida>(
+                          borderRadius: BorderRadius.circular(22),
+                          initialValue: _unidad,
+                          decoration: const InputDecoration(labelText: 'Unidad'),
+                          items: [
+                            for (final u in UnidadMedida.values) DropdownMenuItem(value: u, child: Text(u.etiqueta)),
+                          ],
+                          onChanged: (v) => setState(() => _unidad = v!),
+                        ),
                       ),
-                    ),
-                  ]),
+                    ],
+                  ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Activo'),
@@ -446,10 +449,11 @@ class _AccesorioFormState extends ConsumerState<AccesorioFormPantalla> {
                     onChanged: (v) => setState(() => _activo = v),
                   ),
                   const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: _guardando ? null : _guardar,
-                    icon: const Icon(Icons.save_outlined),
-                    label: Text(_guardando ? 'Guardando…' : 'Guardar accesorio'),
+                  PrimaryButton(
+                    cargando: _guardando,
+                    onPressed: _guardar,
+                    icono: Icons.save_rounded,
+                    texto: _guardando ? 'Guardando' : 'Guardar accesorio',
                   ),
                 ],
               ),

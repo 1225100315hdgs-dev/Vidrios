@@ -3,16 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/bloque.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/galeria_repositorio.dart';
 import '../domain/trabajo.dart';
-import '../../../core/widgets/moderno.dart';
 
 /// Alta de un trabajo: título, cliente opcional y dos fotos (antes y
 /// después). Las fotos se comprimen en otro hilo antes de guardarlas.
@@ -67,19 +67,22 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const IconoTintado(Icons.photo_camera_rounded),
-            title: const Text('Tomar foto'),
-            onTap: () => Navigator.pop(ctx, ImageSource.camera),
-          ),
-          ListTile(
-            leading: const IconoTintado(Icons.photo_library_rounded),
-            title: const Text('Elegir de la galería'),
-            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-          ),
-          const SizedBox(height: 8),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const IconoAzulejo(Icons.photo_camera_rounded),
+              title: const Text('Tomar foto'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const IconoAzulejo(Icons.photo_library_rounded),
+              title: const Text('Elegir de la galería'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
     if (origen != null) await _elegir(cual, origen);
@@ -93,7 +96,9 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
     }
     setState(() => _guardando = true);
     try {
-      await ref.read(galeriaRepositorioProvider).crear(
+      await ref
+          .read(galeriaRepositorioProvider)
+          .crear(
             titulo: _titulo.text,
             clienteNombre: _cliente.text,
             descripcion: _descripcion.text,
@@ -111,37 +116,46 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
   }
 
   Widget _foto(String cual, String etiqueta, FotoPreparada? foto) {
-    final c = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final b = Theme.of(context).brightness;
+    final pintura = cual == 'antes' ? Pintura.cantera : Pintura.bugambilia;
+    final tinta = pintura.tinta(b);
     return Expanded(
-      child: GlassCard(
-        padding: const EdgeInsets.all(8),
+      child: Bloque(
+        pintura: pintura,
+        padding: EdgeInsets.zero,
         onTap: _procesando == null ? () => _origen(cual) : null,
         child: AspectRatio(
           aspectRatio: 3 / 4,
           child: _procesando == cual
-              ? const Center(child: CircularProgressIndicator())
+              ? Center(child: CircularProgressIndicator(color: tinta))
               : foto == null
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.add_a_photo_rounded, size: 36, color: c.primary),
-                        const SizedBox(height: 8),
-                        Text(etiqueta, style: Theme.of(context).textTheme.titleSmall),
-                      ],
-                    )
-                  : Stack(children: [
-                      Positioned.fill(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.memory(foto.completa, fit: BoxFit.cover),
-                        ),
+              ? Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.add_a_photo_rounded, size: 32, color: tinta),
+                      const Spacer(),
+                      Text(etiqueta, style: t.headlineMedium?.copyWith(color: tinta)),
+                      Text('Agregar foto', style: t.bodyMedium?.copyWith(color: tinta)),
+                    ],
+                  ),
+                )
+              : Stack(
+                  children: [
+                    Positioned.fill(child: Image.memory(foto.completa, fit: BoxFit.cover)),
+                    Positioned(
+                      left: 12,
+                      top: 12,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
+                        decoration: const ShapeDecoration(color: AppPalette.tinta, shape: StadiumBorder()),
+                        child: Text(etiqueta, style: t.labelLarge?.copyWith(color: AppPalette.cal)),
                       ),
-                      Positioned(
-                        left: 6,
-                        top: 6,
-                        child: Chip(label: Text(etiqueta)),
-                      ),
-                    ]),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
@@ -149,45 +163,45 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Nuevo trabajo')),
+      appBar: AppBar(),
       body: Form(
         key: _form,
         child: ListView(
-          padding: Espacios.lista(context, const EdgeInsets.all(16)),
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
           children: [
-            EncabezadoHero(
-              icono: Icons.add_a_photo_rounded,
-              titulo: 'Nuevo trabajo',
-              subtitulo: 'Sube una foto de antes y otra de después para presumirlo.',
+            Text('Nuevo trabajo', style: t.displaySmall),
+            const SizedBox(height: 6),
+            Text('Sube una foto de antes y otra de después para presumirlo.', style: t.bodyLarge),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                _foto('antes', 'Antes', _antes),
+                const SizedBox(width: 12),
+                _foto('despues', 'Después', _despues),
+              ],
             ),
-            const SizedBox(height: 16),
-            Row(children: [
-              _foto('antes', 'Antes', _antes),
-              const SizedBox(width: 12),
-              _foto('despues', 'Después', _despues),
-            ]),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             TextFormField(
               controller: _titulo,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                  labelText: 'Título *', hintText: 'Cancel de baño templado'),
+              decoration: const InputDecoration(labelText: 'Título *', hintText: 'Cancel de baño templado'),
               validator: (v) => Validadores.requerido(v, 'El título'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _cliente,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(labelText: 'Cliente (opcional)'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _descripcion,
               maxLines: 3,
               decoration: const InputDecoration(labelText: 'Descripción (opcional)'),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
             Text(
               'Las fotos se comprimen para guardarse gratis en Firestore. '
               'Pide permiso al cliente antes de mostrar su casa.',
@@ -197,10 +211,10 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
         ),
       ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 14),
         child: PrimaryButton(
           texto: 'Guardar en la galería',
-          icono: Icons.cloud_upload_rounded,
+          icono: Icons.check_rounded,
           cargando: _guardando,
           onPressed: _procesando == null ? _guardar : null,
         ),

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/selector.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/dinero.dart';
@@ -80,9 +82,7 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
     try {
       // Sin internet, Firestore guarda el cambio en el teléfono y lo sube
       // después; no se espera más de 8 segundos la confirmación.
-      await repo
-          .guardarMaterial(m, costoCentavos: Dinero.desdeTexto(_costo.text))
-          .timeout(const Duration(seconds: 8));
+      await repo.guardarMaterial(m, costoCentavos: Dinero.desdeTexto(_costo.text)).timeout(const Duration(seconds: 8));
     } on TimeoutException {
       sinConexion = true;
     } catch (e) {
@@ -93,10 +93,9 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
     }
     if (!mounted) return;
     Avisos.snack(
-        context,
-        sinConexion
-            ? 'Se agregará al catálogo cuando vuelva la conexión'
-            : '${m.nombre} agregado al catálogo');
+      context,
+      sinConexion ? 'Se agregará al catálogo cuando vuelva la conexión' : '${m.nombre} agregado al catálogo',
+    );
     Navigator.of(context).pop(ProductoNuevo(m, enCatalogo: true));
   }
 
@@ -105,8 +104,7 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
     final esAdmin = ref.watch(sesionActualProvider).esAdmin;
     const decimal = TextInputType.numberWithOptions(decimal: true);
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          16, 0, 16, MediaQuery.viewInsetsOf(context).bottom + 24),
+      padding: EdgeInsets.fromLTRB(22, 0, 22, MediaQuery.viewInsetsOf(context).bottom + 24),
       child: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -114,80 +112,71 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Nuevo producto', style: Theme.of(context).textTheme.titleLarge),
+              Text('Nuevo producto', style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 4),
-              Text(esAdmin
-                  ? 'Se usa en esta pieza y, si quieres, queda en tu catálogo.'
-                  : 'Se usa solo en este presupuesto. Pide al administrador que '
-                      'lo agregue al catálogo.'),
-              const SizedBox(height: 12),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(
-                      value: 'Vidrio',
-                      icon: Icon(Icons.window_outlined),
-                      label: Text('Vidrio')),
-                  ButtonSegment(
-                      value: 'Espejo',
-                      icon: Icon(Icons.crop_portrait),
-                      label: Text('Espejo')),
-                ],
-                selected: {_categoria},
-                onSelectionChanged: (s) => setState(() => _categoria = s.first),
+              Text(
+                esAdmin
+                    ? 'Se usa en esta pieza y, si quieres, queda en tu catálogo.'
+                    : 'Se usa solo en este presupuesto. Pide al administrador que '
+                          'lo agregue al catálogo.',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+              Selector<String>(
+                opciones: const {'Vidrio': 'Vidrio', 'Espejo': 'Espejo'},
+                valor: _categoria,
+                alCambiar: (v) => setState(() => _categoria = v),
+              ),
+              const SizedBox(height: 14),
               TextFormField(
                 key: const Key('producto_nombre'),
                 controller: _nombre,
                 autofocus: widget.nombreInicial.isEmpty,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                    labelText: 'Nombre *', hintText: 'Filtrasol bronce'),
+                decoration: const InputDecoration(labelText: 'Nombre *', hintText: 'Filtrasol bronce'),
                 validator: (v) => Validadores.requerido(v, 'El nombre'),
               ),
-              const SizedBox(height: 12),
-              Row(children: [
-                SizedBox(
-                  width: 110,
-                  child: TextFormField(
-                    key: const Key('producto_grosor'),
-                    controller: _grosor,
-                    keyboardType: decimal,
-                    decoration:
-                        const InputDecoration(labelText: 'Grosor *', suffixText: 'mm'),
-                    validator: (v) {
-                      final n = Numero.desdeTexto(v);
-                      return (n == null || n <= 0 || n > 50) ? 'De 1 a 50' : null;
-                    },
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 110,
+                    child: TextFormField(
+                      key: const Key('producto_grosor'),
+                      controller: _grosor,
+                      keyboardType: decimal,
+                      decoration: const InputDecoration(labelText: 'Grosor *', suffixText: 'mm'),
+                      validator: (v) {
+                        final n = Numero.desdeTexto(v);
+                        return (n == null || n <= 0 || n > 50) ? 'De 1 a 50' : null;
+                      },
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('producto_precio'),
-                    controller: _precio,
-                    keyboardType: decimal,
-                    decoration: const InputDecoration(
-                        labelText: 'Precio de venta por m² *', prefixText: r'$ '),
-                    validator: (v) {
-                      final c = Dinero.desdeTexto(v);
-                      return (c == null || c <= 0) ? 'Escribe un precio válido' : null;
-                    },
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      key: const Key('producto_precio'),
+                      controller: _precio,
+                      keyboardType: decimal,
+                      decoration: const InputDecoration(labelText: 'Precio de venta por m² *', prefixText: r'$ '),
+                      validator: (v) {
+                        final c = Dinero.desdeTexto(v);
+                        return (c == null || c <= 0) ? 'Escribe un precio válido' : null;
+                      },
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
               if (esAdmin) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextFormField(
                   controller: _costo,
                   keyboardType: decimal,
                   decoration: const InputDecoration(
-                      labelText: 'Costo de compra por m² (opcional)',
-                      helperText: 'Solo lo ves tú',
-                      prefixText: r'$ '),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? null
-                      : Validadores.dinero(v, 'El costo'),
+                    labelText: 'Costo de compra por m² (opcional)',
+                    helperText: 'Solo lo ves tú',
+                    prefixText: r'$ ',
+                  ),
+                  validator: (v) => (v ?? '').trim().isEmpty ? null : Validadores.dinero(v, 'El costo'),
                 ),
                 const SizedBox(height: 4),
                 SwitchListTile(
@@ -199,12 +188,13 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
                   onChanged: (v) => setState(() => _guardarEnCatalogo = v),
                 ),
               ],
-              const SizedBox(height: 12),
-              FilledButton.icon(
+              const SizedBox(height: 14),
+              PrimaryButton(
                 key: const Key('producto_aceptar'),
-                onPressed: _guardando ? null : () => _aceptar(esAdmin),
-                icon: const Icon(Icons.check),
-                label: Text(_guardando ? 'Guardando…' : 'Usar este producto'),
+                cargando: _guardando,
+                onPressed: () => _aceptar(esAdmin),
+                icono: Icons.check_rounded,
+                texto: _guardando ? 'Guardando' : 'Usar este producto',
               ),
             ],
           ),

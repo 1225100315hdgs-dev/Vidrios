@@ -4,19 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/fondo_cristal.dart';
-import '../../../core/widgets/glass_card.dart';
-import '../../../core/widgets/prisma.dart';
+import '../../../core/widgets/fondo_app.dart';
+import '../../../core/widgets/fachada.dart';
 import '../data/galeria_repositorio.dart';
 import '../domain/trabajo.dart';
 
 final _fotosProvider = FutureProvider.autoDispose.family<(String?, String?), String>(
-    (ref, id) => ref.watch(galeriaRepositorioProvider).fotos(id));
+  (ref, id) => ref.watch(galeriaRepositorioProvider).fotos(id),
+);
 
 /// Detalle de un trabajo: comparador antes/después con un deslizador.
 class TrabajoPantalla extends ConsumerStatefulWidget {
@@ -31,11 +32,13 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
   double _corte = 0.5;
 
   Future<void> _eliminar(Trabajo t) async {
-    final ok = await Avisos.confirmar(context,
-        titulo: 'Eliminar trabajo',
-        mensaje: 'Se borrarán "${t.titulo}" y sus fotos.',
-        aceptar: 'Eliminar',
-        destructivo: true);
+    final ok = await Avisos.confirmar(
+      context,
+      titulo: 'Eliminar trabajo',
+      mensaje: 'Se borrarán "${t.titulo}" y sus fotos.',
+      aceptar: 'Eliminar',
+      destructivo: true,
+    );
     if (!ok) return;
     try {
       await ref.read(galeriaRepositorioProvider).eliminar(t);
@@ -57,122 +60,109 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
     if (t == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const EstadoVacio(
-            icono: Icons.photo_rounded, titulo: 'Este trabajo ya no existe'),
+        body: const EstadoVacio(icono: Icons.photo_rounded, titulo: 'Este trabajo ya no existe'),
       );
     }
     final puedeBorrar = s.esAdmin || t.creadoPor == s.uid;
     final antes = fotos.value?.$1 ?? t.miniAntes;
     final despues = fotos.value?.$2 ?? t.miniDespues;
-    return FondoCristal(
+    return FondoApp(
       child: Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: Text(t.titulo),
-        actions: [
-          if (puedeBorrar)
-            IconButton(
-              tooltip: 'Eliminar',
-              onPressed: () => _eliminar(t),
-              icon: const Icon(Icons.delete_outline_rounded),
-            ),
-        ],
-      ),
-      body: ListView(
-        padding: Espacios.lista(context, const EdgeInsets.all(16)),
-        children: [
-          AspectRatio(
-            aspectRatio: 3 / 4,
-            child: LayoutBuilder(builder: (context, caja) {
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: Stack(fit: StackFit.expand, children: [
-                  Hero(
-                    tag: 'trabajo_${t.id}',
-                    child: Image.memory(base64Decode(despues),
-                        fit: BoxFit.cover, gaplessPlayback: true),
-                  ),
-                  ClipRect(
-                    clipper: _Corte(_corte),
-                    child: Image.memory(base64Decode(antes),
-                        fit: BoxFit.cover, gaplessPlayback: true),
-                  ),
-                  // Línea de corte con la luz del prisma y una perilla al centro.
-                  Positioned(
-                    left: caja.maxWidth * _corte - 1.5,
-                    top: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 3,
-                      decoration: BoxDecoration(
-                        gradient: degradadoPrisma(inicio: Alignment.topCenter, fin: Alignment.bottomCenter),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: caja.maxWidth * _corte - 20,
-                    top: caja.maxHeight / 2 - 20,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: degradadoPrisma(inicio: Alignment.topLeft, fin: Alignment.bottomRight),
-                          border: Border.all(color: Colors.white, width: 2),
-                          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 10)],
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Text(t.titulo),
+          actions: [
+            if (puedeBorrar)
+              IconButton(tooltip: 'Eliminar', onPressed: () => _eliminar(t), icon: const Icon(Icons.delete_rounded)),
+          ],
+        ),
+        body: ListView(
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
+          children: [
+            AspectRatio(
+              aspectRatio: 3 / 4,
+              child: LayoutBuilder(
+                builder: (context, caja) {
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(34),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Hero(
+                          tag: 'trabajo_${t.id}',
+                          child: Image.memory(base64Decode(despues), fit: BoxFit.cover, gaplessPlayback: true),
                         ),
-                        child: const Icon(Icons.compare_arrows_rounded, color: Colors.white, size: 22),
-                      ),
+                        ClipRect(
+                          clipper: _Corte(_corte),
+                          child: Image.memory(base64Decode(antes), fit: BoxFit.cover, gaplessPlayback: true),
+                        ),
+                        // El marco que se recorre: de un lado antes, del otro después.
+                        Positioned(
+                          left: caja.maxWidth * _corte - 3,
+                          top: 0,
+                          bottom: 0,
+                          child: const SizedBox(width: 6, child: ColoredBox(color: AppPalette.tinta)),
+                        ),
+                        Positioned(
+                          left: caja.maxWidth * _corte - 26,
+                          top: caja.maxHeight / 2 - 26,
+                          child: const IgnorePointer(
+                            child: VentanaMarca(
+                              tam: 52,
+                              marco: AppPalette.tinta,
+                              child: Icon(Icons.compare_arrows_rounded, size: 27),
+                            ),
+                          ),
+                        ),
+                        const Positioned(left: 14, top: 14, child: _Letrero('Antes')),
+                        const Positioned(right: 14, top: 14, child: _Letrero('Después')),
+                        if (fotos.isLoading)
+                          const Positioned(right: 12, bottom: 12, child: CircularProgressIndicator()),
+                      ],
                     ),
-                  ),
-                  Positioned(left: 10, top: 10, child: Chip(label: const Text('Antes'))),
-                  Positioned(right: 10, top: 10, child: Chip(label: const Text('Después'))),
-                  if (fotos.isLoading)
-                    const Positioned(
-                        right: 12, bottom: 12, child: CircularProgressIndicator()),
-                ]),
-              );
-            }),
-          ),
-          Slider(
-            value: _corte,
-            onChanged: (v) => setState(() => _corte = v),
-            semanticFormatterCallback: (v) => 'Antes ${(v * 100).round()}%',
-          ),
-          GlassCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t.titulo, style: texto.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              const LineaPrisma(ancho: 30),
-              const SizedBox(height: 8),
-              Row(children: [
-                Icon(Icons.event_rounded, size: 16, color: c.onSurfaceVariant),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text([
-                    Fechas.larga(t.fecha),
-                    if (t.clienteNombre.isNotEmpty) t.clienteNombre,
-                  ].join(' · '), style: texto.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
-                ),
-              ]),
-              if (t.descripcion.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(t.descripcion, style: texto.bodyLarge),
-              ],
-            ]),
-          ),
-          if (fotos.hasError)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text('No se pudieron cargar las fotos completas: '
-                  '${Fallo.mensajeDe(fotos.error!)}'),
+                  );
+                },
+              ),
             ),
-        ],
-      ),
+            Slider(
+              value: _corte,
+              onChanged: (v) => setState(() => _corte = v),
+              semanticFormatterCallback: (v) => 'Antes ${(v * 100).round()}%',
+            ),
+            const SizedBox(height: 10),
+            Text(t.titulo, style: texto.displaySmall),
+            const SizedBox(height: 6),
+            Text(
+              [Fechas.larga(t.fecha), if (t.clienteNombre.isNotEmpty) t.clienteNombre].join(', '),
+              style: texto.titleSmall?.copyWith(color: c.onSurfaceVariant),
+            ),
+            if (t.descripcion.isNotEmpty) ...[const SizedBox(height: 14), Text(t.descripcion, style: texto.bodyLarge)],
+            if (fotos.hasError)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  'No se pudieron cargar las fotos completas: '
+                  '${Fallo.mensajeDe(fotos.error!)}',
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Letrero sobre la foto.
+class _Letrero extends StatelessWidget {
+  const _Letrero(this.texto);
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
+    decoration: const ShapeDecoration(color: AppPalette.tinta, shape: StadiumBorder()),
+    child: Text(texto, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppPalette.cal)),
+  );
 }
 
 class _Corte extends CustomClipper<Rect> {

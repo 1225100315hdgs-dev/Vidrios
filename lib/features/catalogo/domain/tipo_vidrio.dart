@@ -31,7 +31,7 @@ enum TipoVisual {
     return TipoVisual.otro;
   }
 
-  /// Clave de color para CristalTheme.muestras.
+  /// Clave de color para FachadaTheme.muestras.
   static String tono(MaterialCatalogo m) {
     final t = Validadores.normalizar('${m.nombre} ${m.tipoVidrio}');
     if (TipoVisual.de(m) == TipoVisual.espejo) return 'espejo';

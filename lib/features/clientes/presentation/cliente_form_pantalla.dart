@@ -10,7 +10,6 @@ import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
 import '../data/clientes_repositorio.dart';
 import '../domain/cliente.dart';
-import '../../../core/widgets/moderno.dart';
 
 /// Alta y edición de cliente con detección de duplicados por teléfono.
 /// Si se abre con [rapido] = true (desde el presupuesto), solo pide nombre y
@@ -72,13 +71,13 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
     setState(() => _guardando = true);
     final repo = ref.read(clientesRepositorioProvider);
     try {
-      final duplicado = await repo.buscarPorTelefono(_telefono.text,
-          excepto: _original?.id);
+      final duplicado = await repo.buscarPorTelefono(_telefono.text, excepto: _original?.id);
       if (duplicado != null && mounted) {
         final abrir = await Avisos.confirmar(
           context,
           titulo: 'Teléfono ya registrado',
-          mensaje: '${duplicado.nombre} ya tiene el teléfono '
+          mensaje:
+              '${duplicado.nombre} ya tiene el teléfono '
               '${duplicado.telefonoFormateado}. ¿Quieres usar ese cliente?',
           aceptar: widget.rapido ? 'Usar ese cliente' : 'Abrir cliente',
         );
@@ -93,8 +92,7 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
         }
         return;
       }
-      String? opt(TextEditingController c) =>
-          c.text.trim().isEmpty ? null : c.text.trim();
+      String? opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
       final c = Cliente(
         id: _original?.id ?? '',
         nombre: _nombre.text.trim(),
@@ -128,85 +126,83 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
   Widget build(BuildContext context) {
     final edicion = widget.clienteId != null;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.rapido
-            ? 'Alta rápida de cliente'
-            : (edicion ? 'Editar cliente' : 'Nuevo cliente')),
-      ),
+      appBar: AppBar(),
       body: !_cargado
           ? const ListaEsqueleto(filas: 4)
           : Form(
               key: _form,
               child: ListView(
-                padding: Espacios.lista(context, const EdgeInsets.all(16)),
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
                 children: [
-                  EncabezadoHero(
-                    icono: Icons.person_add_alt_1_rounded,
-                    titulo: edicion ? 'Editar cliente' : 'Nuevo cliente',
-                    subtitulo: 'Los campos con * son obligatorios.',
+                  Text(
+                    widget.rapido ? 'Alta rápida de cliente' : (edicion ? 'Editar cliente' : 'Nuevo cliente'),
+                    style: Theme.of(context).textTheme.displaySmall,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 6),
+                  const Text('Los campos con * son obligatorios.'),
+                  const SizedBox(height: 26),
                   TextFormField(
                     key: const Key('cliente_nombre'),
                     controller: _nombre,
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
-                        labelText: 'Nombre completo *',
-                        prefixIcon: Icon(Icons.person_outline)),
+                      labelText: 'Nombre completo *',
+                      prefixIcon: Icon(Icons.person_rounded),
+                    ),
                     validator: (v) => Validadores.requerido(v, 'El nombre'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   TextFormField(
                     key: const Key('cliente_telefono'),
                     controller: _telefono,
                     keyboardType: TextInputType.phone,
-                    textInputAction: widget.rapido
-                        ? TextInputAction.done
-                        : TextInputAction.next,
+                    textInputAction: widget.rapido ? TextInputAction.done : TextInputAction.next,
                     decoration: const InputDecoration(
-                        labelText: 'Teléfono (10 dígitos) *',
-                        hintText: '418 123 4567',
-                        prefixIcon: Icon(Icons.phone_outlined)),
+                      labelText: 'Teléfono (10 dígitos) *',
+                      hintText: '418 123 4567',
+                      prefixIcon: Icon(Icons.phone_rounded),
+                    ),
                     validator: Validadores.telefono,
                   ),
                   if (!widget.rapido) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     TextFormField(
                       controller: _correo,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
-                          labelText: 'Correo (opcional)',
-                          prefixIcon: Icon(Icons.email_outlined)),
+                        labelText: 'Correo (opcional)',
+                        prefixIcon: Icon(Icons.email_rounded),
+                      ),
                       validator: Validadores.correoOpcional,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     TextFormField(
                       controller: _direccion,
                       textCapitalization: TextCapitalization.sentences,
                       maxLines: 2,
                       decoration: const InputDecoration(
-                          labelText: 'Dirección (opcional)',
-                          prefixIcon: Icon(Icons.place_outlined)),
+                        labelText: 'Dirección (opcional)',
+                        prefixIcon: Icon(Icons.place_rounded),
+                      ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     TextFormField(
                       controller: _rfc,
                       textCapitalization: TextCapitalization.characters,
                       decoration: const InputDecoration(
-                          labelText: 'RFC (opcional)',
-                          prefixIcon: Icon(Icons.badge_outlined)),
+                        labelText: 'RFC (opcional)',
+                        prefixIcon: Icon(Icons.badge_rounded),
+                      ),
                       validator: Validadores.rfcOpcional,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     TextFormField(
                       controller: _notas,
                       maxLines: 3,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                          labelText: 'Notas',
-                          prefixIcon: Icon(Icons.notes_outlined)),
+                      decoration: const InputDecoration(labelText: 'Notas', prefixIcon: Icon(Icons.notes_rounded)),
                     ),
                   ],
                   const SizedBox(height: 24),
@@ -215,7 +211,7 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
                     cargando: _guardando,
                     onPressed: _guardar,
                     icono: Icons.save_rounded,
-                    texto: _guardando ? 'Guardando…' : 'Guardar cliente',
+                    texto: _guardando ? 'Guardando' : 'Guardar cliente',
                   ),
                 ],
               ),
