@@ -42,12 +42,17 @@ enum EstadoPresupuesto {
   List<EstadoPresupuesto> get siguientes => switch (this) {
         borrador => const [pendiente, cancelado],
         pendiente => const [enviado, aceptado, rechazado, cancelado, borrador],
-        enviado => const [aceptado, rechazado, cancelado],
+        // Regresar a borrador permite corregirla y volver a mandarla.
+        enviado => const [aceptado, rechazado, cancelado, borrador],
         aceptado => const [cancelado],
         rechazado || cancelado || vencido => const [],
       };
 
   bool puedeCambiarA(EstadoPresupuesto e) => siguientes.contains(e);
+
+  /// Se puede corregir: en borrador directo; pendiente o enviada regresando
+  /// primero a borrador.
+  bool get editable => this == borrador || this == pendiente || this == enviado;
 }
 
 enum MotivoRechazo {
@@ -179,8 +184,15 @@ class ElementoPresupuesto {
   ElementoPresupuesto conPrecioM2(int centavos, {bool especial = false}) =>
       copyWith(precioM2Centavos: centavos, precioEspecial: especial);
 
-  ElementoPresupuesto copyWith(
-          {String? id, String? nombre, int? precioM2Centavos, bool? precioEspecial}) =>
+  ElementoPresupuesto copyWith({
+    String? id,
+    String? nombre,
+    int? precioM2Centavos,
+    bool? precioEspecial,
+    double? anchoCm,
+    double? altoCm,
+    int? cantidad,
+  }) =>
       ElementoPresupuesto(
         id: id ?? this.id,
         nombre: nombre ?? this.nombre,
@@ -188,9 +200,9 @@ class ElementoPresupuesto {
         materialNombre: materialNombre,
         tipoVidrio: tipoVidrio,
         grosorMm: grosorMm,
-        altoCm: altoCm,
-        anchoCm: anchoCm,
-        cantidad: cantidad,
+        altoCm: altoCm ?? this.altoCm,
+        anchoCm: anchoCm ?? this.anchoCm,
+        cantidad: cantidad ?? this.cantidad,
         precioM2Centavos: precioM2Centavos ?? this.precioM2Centavos,
         accesorios: accesorios,
         modoManoObra: modoManoObra,

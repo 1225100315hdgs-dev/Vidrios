@@ -179,6 +179,13 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
             ]),
           ),
           const SizedBox(height: 12),
+          SecondaryButton(
+            key: const Key('resumen_corregir'),
+            onPressed: () => Navigator.of(context).pop(),
+            icono: Icons.edit_outlined,
+            texto: 'Corregir: editar o quitar piezas',
+          ),
+          const SizedBox(height: 12),
           Text(
             'Reglas de cobro: ${p.resumenReglas()}.\n'
             'Los precios quedan congelados en esta cotización: si después '

@@ -202,6 +202,47 @@ void main() {
     expect(find.text('Pieza 2', skipOffstage: false), findsOneWidget);
   });
 
+  testWidgets('lo agregado se ve, se edita y se quita (con deshacer)', (tester) async {
+    await tester.pumpWidget(app(sesion: admin));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('barra_accion_central')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('rapida_tipo')), 'Claro 6 mm');
+    await tester.enterText(find.byKey(const Key('rapida_precio')), '1000');
+    await tester.enterText(find.byKey(const Key('rapida_ancho')), '92');
+    await tester.enterText(find.byKey(const Key('rapida_alto')), '57');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('rapida_agregar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('rapida_agregar')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('flujo_lo_agregado')), findsOneWidget);
+    expect(find.text('92 × 57 cm · 1 pza'), findsOneWidget);
+
+    // Editar: cambia medidas y piezas desde la hoja rápida.
+    await tester.ensureVisible(find.byKey(const Key('pieza_editar_1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pieza_editar_1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('rapida_editar_ancho')), '100');
+    await tester.enterText(find.byKey(const Key('rapida_editar_piezas')), '2');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('rapida_editar_guardar')));
+    await tester.pumpAndSettle();
+    expect(find.text('100 × 57 cm · 2 pza'), findsOneWidget);
+
+    // Quitar y deshacer.
+    await tester.ensureVisible(find.byKey(const Key('pieza_quitar_1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pieza_quitar_1')));
+    await tester.pumpAndSettle();
+    expect(find.text('100 × 57 cm · 2 pza'), findsNothing);
+    expect(find.byKey(const Key('flujo_lo_agregado')), findsNothing);
+    await tester.tap(find.text('Deshacer'));
+    await tester.pumpAndSettle();
+    expect(find.text('100 × 57 cm · 2 pza'), findsOneWidget);
+  });
+
   testWidgets('el cliente entra a SU app: ve sus cotizaciones y no el menú de la vidriería', (tester) async {
     await tester.pumpWidget(app(sesion: cliente, db: await conCotizaciones()));
     await tester.pumpAndSettle();
