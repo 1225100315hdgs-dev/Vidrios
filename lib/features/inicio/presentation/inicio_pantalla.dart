@@ -388,38 +388,73 @@ class _Encabezado extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        AvatarIniciales(nombreCompleto, tamano: 48),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                toBeginningOfSentenceCase(fecha),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+    final k = CristalTheme.of(context);
+    final sobre = c.brightness == Brightness.dark ? c.onSurface : c.onPrimary;
+    return GlassCard(
+      degradado: k.encabezado,
+      padding: EdgeInsets.zero,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -40,
+            top: -50,
+            child: IgnorePointer(
+              child: Container(
+                width: 150,
+                height: 150,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: sobre.withValues(alpha: 0.10)),
               ),
-              Text(
-                nombre.isEmpty ? 'Hola' : 'Hola, $nombre',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.4),
-              ),
-              if (negocio.isNotEmpty)
-                Text(
-                  negocio,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.labelMedium?.copyWith(color: c.primary),
-                ),
-            ],
+            ),
           ),
-        ),
-        const ThemeToggleButton(),
-      ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: sobre.withValues(alpha: 0.5), width: 2),
+                  ),
+                  child: AvatarIniciales(nombreCompleto, tamano: 48),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        toBeginningOfSentenceCase(fecha),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall?.copyWith(color: sobre.withValues(alpha: 0.85)),
+                      ),
+                      Text(
+                        nombre.isEmpty ? 'Hola' : 'Hola, $nombre',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.headlineSmall?.copyWith(
+                          color: sobre,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      if (negocio.isNotEmpty)
+                        Text(
+                          negocio,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.labelMedium?.copyWith(color: sobre.withValues(alpha: 0.9)),
+                        ),
+                    ],
+                  ),
+                ),
+                IconTheme(data: IconThemeData(color: sobre), child: const ThemeToggleButton()),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -453,7 +488,18 @@ class _Mosaico extends StatelessWidget {
         degradado: colores,
         onTap: onTap,
         padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-        child: Column(
+        child: Stack(
+          children: [
+            Positioned(
+              right: -30,
+              top: -34,
+              child: Container(
+                width: 90,
+                height: 90,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: blanco.withValues(alpha: 0.10)),
+              ),
+            ),
+            Column(
           // stretch: el Stack de GlassCard afloja el ancho; así llena el mosaico.
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -480,6 +526,8 @@ class _Mosaico extends StatelessWidget {
               style: t.labelSmall?.copyWith(color: blanco.withValues(alpha: 0.85)),
             ),
           ],
+            ),
+          ],
         ),
       ),
     );
@@ -496,9 +544,10 @@ class _Acceso extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // En modo claro el color se oscurece para que el ícono se distinga.
+    // Cuadro de color lleno con ícono blanco; en modo claro el color se
+    // oscurece un poco para que el blanco contraste.
     final claro = Theme.of(context).brightness == Brightness.light;
-    final color = claro ? Color.lerp(this.color, Colors.black, 0.35)! : this.color;
+    final color = claro ? Color.lerp(this.color, Colors.black, 0.15)! : this.color;
     return Semantics(
       button: true,
       label: texto,
@@ -515,11 +564,15 @@ class _Acceso extends StatelessWidget {
                 width: 54,
                 height: 54,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: color.withValues(alpha: 0.35)),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [color, Color.lerp(color, Colors.black, 0.3)!],
+                  ),
+                  boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4))],
                 ),
-                child: Icon(icono, color: color, size: 24),
+                child: Icon(icono, color: Colors.white, size: 24),
               ),
               const SizedBox(height: 6),
               Text(
