@@ -11,6 +11,7 @@ import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../data/inventario_repositorio.dart';
 import '../domain/inventario.dart';
@@ -129,6 +130,16 @@ class _InventarioState extends ConsumerState<InventarioPantalla> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: ListView(padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)), children: [
+                EncabezadoHero(
+                  icono: Icons.inventory_2_rounded,
+                  titulo: 'Inventario',
+                  subtitulo: 'Hojas de vidrio, perfiles y herrajes',
+                  datos: [
+                    DatoHero('${todos.length}', 'Artículos', icono: Icons.category_rounded),
+                    DatoHero('$alertas', 'Por agotarse', icono: Icons.warning_amber_rounded),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 if (alertas > 0)
                   GlassCard(
                     child: Row(children: [

@@ -8,6 +8,7 @@ import '../../../core/utilidades/csv.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -119,6 +120,18 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 900),
                       child: ListView(padding: const EdgeInsets.all(16), children: [
+                        EncabezadoHero(
+                          icono: Icons.insights_rounded,
+                          titulo: Dinero.formatear(r.aprobadoCentavos),
+                          subtitulo: 'Aprobado · ${_periodo.etiqueta.toLowerCase()}',
+                          datos: [
+                            DatoHero('${r.cotizaciones}', 'Cotizaciones', icono: Icons.request_quote_rounded),
+                            DatoHero('${(r.tasaAprobacion * 100).toStringAsFixed(0)} %', 'Aprobación',
+                                icono: Icons.thumb_up_alt_rounded),
+                            DatoHero(Dinero.formatear(r.ticketPromedio), 'Ticket promedio', icono: Icons.sell_rounded),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(children: [

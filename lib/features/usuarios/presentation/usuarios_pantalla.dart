@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/widgets/diseno.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
@@ -140,6 +141,19 @@ class UsuariosPantalla extends ConsumerWidget {
         data: (lista) => ListView(
           padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 16, 16, 96)),
           children: [
+            EncabezadoHero(
+              icono: Icons.group_rounded,
+              titulo: 'Usuarios',
+              subtitulo: 'Quién entra a la app de tu negocio',
+              datos: [
+                DatoHero('${lista.where((u) => u.rol == Rol.administrador).length}', 'Administradores',
+                    icono: Icons.admin_panel_settings_rounded),
+                DatoHero('${lista.where((u) => u.rol == Rol.cliente).length}', 'Clientes',
+                    icono: Icons.person_rounded),
+                DatoHero('${invitaciones.length}', 'Invitaciones', icono: Icons.vpn_key_rounded),
+              ],
+            ),
+            const SizedBox(height: 16),
             Text('Administradores', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             for (final u in lista)

@@ -11,6 +11,7 @@ import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/shimmer.dart';
@@ -52,20 +53,37 @@ class GaleriaPantalla extends ConsumerWidget {
                       )
                     : LayoutBuilder(builder: (context, caja) {
                         final columnas = (caja.maxWidth / 200).floor().clamp(2, 5);
-                        return GridView.builder(
-                          padding: EdgeInsets.fromLTRB(16, 12, 16, Espacios.finalDeLista(context, extra: 96)),
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: columnas,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.8,
+                        return CustomScrollView(slivers: [
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            sliver: SliverToBoxAdapter(
+                              child: EncabezadoHero(
+                                icono: Icons.photo_library_rounded,
+                                titulo: 'Galería',
+                                subtitulo: 'Tus trabajos de antes y después para presumir',
+                                datos: [DatoHero('${lista.length}', 'Trabajos', icono: Icons.collections_rounded)],
+                              ),
+                            ),
                           ),
-                          itemCount: lista.length,
-                          itemBuilder: (context, i) => EntradaEscalonada(
-                            indice: i,
-                            child: _TarjetaTrabajo(trabajo: lista[i]),
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(16, 12, 16, Espacios.finalDeLista(context, extra: 96)),
+                            sliver: SliverGrid(
+                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columnas,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                childAspectRatio: 0.8,
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, i) => EntradaEscalonada(
+                                  indice: i,
+                                  child: _TarjetaTrabajo(trabajo: lista[i]),
+                                ),
+                                childCount: lista.length,
+                              ),
+                            ),
                           ),
-                        );
+                        ]);
                       }),
               ),
         ),

@@ -8,6 +8,7 @@ import '../../../core/theme/cristal_theme.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../data/puntos_repositorio.dart';
@@ -27,15 +28,6 @@ class PuntosPantalla extends ConsumerWidget {
     final c = Theme.of(context).colorScheme;
     final k = CristalTheme.of(context);
 
-    Widget dato(String titulo, String valor) => Expanded(
-          child: GlassCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(valor, style: t.titleLarge),
-              Text(titulo, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-            ]),
-          ),
-        );
-
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(title: const Text('Programa de puntos')),
@@ -45,19 +37,21 @@ class PuntosPantalla extends ConsumerWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
-                Row(children: [
-                  dato('Puntos otorgados', '$emitidos'),
-                  const SizedBox(width: 10),
-                  dato('Puntos canjeados', '$canjeados'),
-                ]),
-                const SizedBox(height: 12),
-                GlassCard(
-                  child: Text(
-                    'Los clientes ganan 1 punto por cada \$20 de compra y '
-                    '${ProgramaPuntos.puntosRecomendacion} por cada recomendación. '
-                    'Abre un cliente para acreditar compras o canjear.',
-                    style: t.bodyMedium,
-                  ),
+                EncabezadoHero(
+                  icono: Icons.stars_rounded,
+                  titulo: 'Programa de puntos',
+                  subtitulo: 'Los clientes ganan 1 punto por cada \$20 de compra y '
+                      '${ProgramaPuntos.puntosRecomendacion} por cada recomendación.',
+                  datos: [
+                    DatoHero('$emitidos', 'Otorgados', icono: Icons.add_circle_rounded),
+                    DatoHero('$canjeados', 'Canjeados', icono: Icons.redeem_rounded),
+                    DatoHero('${ranking.length}', 'Clientes', icono: Icons.people_rounded),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Abre un cliente para acreditar compras o canjear.',
+                  style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
                 Text('Clientes con más puntos', style: t.titleMedium),

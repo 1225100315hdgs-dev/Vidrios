@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/diseno.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -104,13 +105,10 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
+            child: BarraBusqueda(
               key: const Key('catalogo_buscar'),
+              pista: 'Buscar vidrio, espejo o accesorio',
               onChanged: (v) => setState(() => _consulta = v),
-              decoration: const InputDecoration(
-                hintText: 'Buscar vidrio, espejo o accesorio',
-                prefixIcon: Icon(Icons.search_rounded),
-              ),
             ),
           ),
           Padding(

@@ -10,6 +10,7 @@ import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/barra_inferior.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
@@ -111,16 +112,20 @@ class _Cotizaciones extends StatelessWidget {
     return ListView(
       padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
       children: [
-        Text(nombre.isEmpty ? 'Hola' : 'Hola, ${nombre.split(' ').first}',
-            style: t.headlineSmall),
-        const SizedBox(height: 4),
-        Text(
-          porResponder == 0
+        EncabezadoHero(
+          icono: Icons.waving_hand_rounded,
+          titulo: nombre.isEmpty ? 'Hola' : 'Hola, ${nombre.split(' ').first}',
+          subtitulo: porResponder == 0
               ? 'No tienes cotizaciones por responder.'
               : porResponder == 1
                   ? 'Tienes 1 cotización esperando tu respuesta.'
                   : 'Tienes $porResponder cotizaciones esperando tu respuesta.',
-          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+          datos: [
+            DatoHero('${lista.length}', 'Cotizaciones', icono: Icons.request_quote_rounded),
+            DatoHero('$porResponder', 'Por responder', icono: Icons.mark_email_unread_rounded),
+            DatoHero('${lista.where((p) => p.estado == EstadoPresupuesto.aceptado).length}', 'Aceptadas',
+                icono: Icons.task_alt_rounded),
+          ],
         ),
         const SizedBox(height: 16),
         for (final (i, p) in lista.indexed)

@@ -2,10 +2,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Herramientas para atender mejor al cliente: simulador, medición con foto,
 /// asistente de vidrio, guía de cuidados y mensajes rápidos.
@@ -120,7 +120,6 @@ class HerramientasPantalla extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(title: const Text('Herramientas')),
@@ -132,8 +131,15 @@ class HerramientasPantalla extends StatelessWidget {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 sliver: SliverToBoxAdapter(
-                  child: Text('Atiende al cliente en el momento, sin salir de la app.',
-                      style: t.bodyLarge),
+                  child: EncabezadoHero(
+                    icono: Icons.handyman_rounded,
+                    titulo: '${_herramientas.length} herramientas',
+                    subtitulo: 'Atiende al cliente en el momento, sin salir de la app.',
+                    datos: const [
+                      DatoHero('3', 'con Vidrín (IA)', icono: Icons.auto_awesome_rounded),
+                      DatoHero('Gratis', 'sin pasarela', icono: Icons.savings_rounded),
+                    ],
+                  ),
                 ),
               ),
               SliverPadding(
@@ -143,7 +149,7 @@ class HerramientasPantalla extends StatelessWidget {
                     crossAxisCount: columnas,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    mainAxisExtent: 132,
+                    mainAxisExtent: 128,
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, i) => EntradaEscalonada(
@@ -176,8 +182,8 @@ class _Tarjeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    final k = CristalTheme.of(context);
     final t = Theme.of(context).textTheme;
+    final base = colorVivo(context, h.icono);
     return GlassCard(
       key: Key(h.clave),
       onTap: () => context.push(h.ruta),
@@ -188,13 +194,13 @@ class _Tarjeta extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             gradient: LinearGradient(
-              colors: k.encabezado,
+              colors: [base, Color.lerp(base, Colors.black, 0.25)!],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            boxShadow: [BoxShadow(color: base.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4))],
           ),
-          child: Icon(h.icono,
-              color: c.brightness == Brightness.dark ? c.onSurface : c.onPrimary),
+          child: Icon(h.icono, color: Colors.white),
         ),
         const SizedBox(width: 14),
         Expanded(

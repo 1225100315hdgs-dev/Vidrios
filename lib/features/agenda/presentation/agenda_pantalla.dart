@@ -11,6 +11,7 @@ import '../../../core/utilidades/contacto.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
@@ -88,7 +89,7 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Agenda de visitas'),
+        title: const Text('Agenda'),
         actions: [
           IconButton(
             tooltip: 'Hoy',
@@ -121,6 +122,21 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
                 alCambiarMes: _cambiarMes,
                 alElegir: (d) => setState(() => _dia = d),
               ),
+            );
+            final hoy = _hoy();
+            final deHoy = visitas.where((v) => v.programada && v.esDelDia(hoy)).length;
+            final semana = visitas
+                .where((v) => v.programada && !v.fecha.isBefore(hoy) && v.fecha.isBefore(hoy.add(const Duration(days: 7))))
+                .length;
+            final resumen = EncabezadoHero(
+              icono: Icons.event_rounded,
+              titulo: 'Agenda de visitas',
+              subtitulo: 'Ve a medir con recordatorio una hora antes',
+              datos: [
+                DatoHero('$deHoy', 'Hoy', icono: Icons.today_rounded),
+                DatoHero('$semana', 'Esta semana', icono: Icons.date_range_rounded),
+                DatoHero('${visitas.where((v) => v.programada).length}', 'Programadas', icono: Icons.event_note_rounded),
+              ],
             );
             final lista = <Widget>[
               Padding(
@@ -157,7 +173,10 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
               return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SizedBox(
                   width: 420,
-                  child: Padding(padding: const EdgeInsets.all(16), child: calendario),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(children: [resumen, const SizedBox(height: 12), calendario]),
+                  ),
                 ),
                 Expanded(
                   child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: lista),
@@ -166,7 +185,7 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
             }
             return ListView(
               padding: Espacios.lista(context, const EdgeInsets.all(16)),
-              children: [calendario, ...lista],
+              children: [resumen, const SizedBox(height: 12), calendario, ...lista],
             );
           }),
         ),

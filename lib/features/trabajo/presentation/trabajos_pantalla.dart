@@ -12,6 +12,7 @@ import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../data/seguimiento_repositorio.dart';
@@ -64,7 +65,21 @@ class _TrabajosPantallaState extends ConsumerState<TrabajosPantalla> {
                 ..sort((a, b) => a.$2.index != b.$2.index
                     ? a.$2.index.compareTo(b.$2.index)
                     : b.$1.fecha.compareTo(a.$1.fecha));
+              final terminados = cuenta(EtapaTrabajo.terminado);
               return Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: EncabezadoHero(
+                    icono: Icons.local_shipping_rounded,
+                    titulo: 'Trabajos',
+                    subtitulo: 'Del corte a la instalación, con aviso al cliente',
+                    datos: [
+                      DatoHero('$enProceso', 'En proceso', icono: Icons.autorenew_rounded),
+                      DatoHero('$terminados', 'Terminados', icono: Icons.task_alt_rounded),
+                      DatoHero('${aprobados.length}', 'Aprobados', icono: Icons.thumb_up_alt_rounded),
+                    ],
+                  ),
+                ),
                 SizedBox(
                   height: 52,
                   child: ListView(
