@@ -1,5 +1,8 @@
 # Prompt · Rediseño total «Fachadas» de Vidrín Cotiza
 
+> **Reemplazado.** El diseño actual es
+> [«Showroom»](PROMPT_REDISENO_SHOWROOM.md). Esto queda solo como historia.
+
 Este es el prompt con el que se rediseñó toda la app. Copia el bloque completo
 para pedir una pantalla nueva o rehacer una existente; al final hay una versión
 corta. Sustituye a `PROMPT_DISENO_PRISMA.md` y `PROMPT_DISENADOR_APP.md`.

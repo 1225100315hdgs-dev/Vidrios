@@ -1,7 +1,7 @@
 # Prompt · Director de diseño de Vidrín Cotiza
 
 > **Ya no se usa.** Se guarda como historia del proyecto. El diseño vigente es
-> [«Fachadas»](PROMPT_REDISENO_FACHADAS.md).
+> [«Showroom»](PROMPT_REDISENO_SHOWROOM.md).
 
 Copia este prompt completo cada vez que pidas una pantalla nueva o el rediseño
 de una existente. Está pensado para que el resultado se vea **de app premium**,

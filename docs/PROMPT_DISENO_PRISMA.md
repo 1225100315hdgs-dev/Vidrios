@@ -1,7 +1,7 @@
 # Prompt de diseño · Identidad «Prisma» de Vidrín Cotiza
 
 > **Ya no se usa.** Se guarda como historia del proyecto. El diseño vigente es
-> [«Fachadas»](PROMPT_REDISENO_FACHADAS.md).
+> [«Showroom»](PROMPT_REDISENO_SHOWROOM.md).
 
 Usa este prompt cada vez que se cree o se cambie una pantalla.
 

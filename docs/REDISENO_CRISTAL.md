@@ -1,7 +1,7 @@
 # Rediseño "Cristal" (Vidrio Presupuestos 2.1)
 
 > **Ya no se usa.** Se guarda como historia del proyecto. El diseño vigente es
-> [«Fachadas»](PROMPT_REDISENO_FACHADAS.md).
+> [«Showroom»](PROMPT_REDISENO_SHOWROOM.md).
 
 Concepto: tarjetas de vidrio translúcido (glassmorphism) sobre un fondo con
 degradado y manchas de color difuminadas. Material 3, azul cristal `#0EA5E9`
