@@ -13,6 +13,7 @@ import 'package:vidrio_presupuestos/core/sesion/sesion.dart';
 import 'package:vidrio_presupuestos/core/theme/theme_mode_provider.dart';
 import 'package:vidrio_presupuestos/core/utilidades/dinero.dart';
 import 'package:vidrio_presupuestos/core/calculos/calculadora_presupuesto.dart';
+import 'package:vidrio_presupuestos/features/cobros/presentation/cobros_pantalla.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dart';
 
 /// Pruebas de navegación sin Firebase real: se reemplazan el arranque, la
@@ -348,6 +349,47 @@ void main() {
     expect(pago.data()!['entrega'], 'recoger');
     expect(pago.data()!['clienteId'], 'c1');
     expect(find.textContaining('La vidriería lo está revisando'), findsOneWidget);
+  });
+
+  testWidgets('Cobros muestra lo cobrado del mes y guarda el anticipo', (tester) async {
+    final db = FakeFirebaseFirestore();
+    Map<String, Object> pago(int monto, String estado, String metodo) => {
+      'clienteId': 'c1',
+      'folio': 'VP-7',
+      'montoCentavos': monto,
+      'totalCentavos': 300000,
+      'metodo': metodo,
+      'entrega': 'recoger',
+      'estado': estado,
+      'referencia': '',
+      'nota': '',
+      'avisadoEn': DateTime.now(),
+      'revisadoEn': DateTime.now(),
+    };
+    await db.doc('negocios/n1/pagos/7').set(pago(150000, 'confirmado', 'transferencia'));
+    await db.doc('negocios/n1/pagos/8').set(pago(50000, 'avisado', 'liga'));
+    await tester.pumpWidget(app(sesion: ana, db: db));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(BarraInferior))).push(Rutas.cobros);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cobros_resumen')), findsOneWidget);
+    // Cobrado del mes y lo que falta del mismo pago (1,500 de 3,000).
+    expect(find.text(Dinero.formatear(150000)), findsNWidgets(2));
+    expect(find.text('1 pago por revisar'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('anticipo_30')));
+    await tester.pump();
+    expect(find.text('30'), findsOneWidget);
+    final lista = find.descendant(of: find.byType(CobrosPantalla), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('cobro_clabe')), 300, scrollable: lista);
+    await tester.enterText(find.byKey(const Key('cobro_clabe')), '012180001234567891');
+    await tester.pump();
+    expect(find.text('012 180 00123456789 1'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('cobro_guardar')), 300, scrollable: lista);
+    await tester.tap(find.byKey(const Key('cobro_guardar')));
+    await tester.pumpAndSettle();
+    final d = await db.doc('negocios/n1/configuracion/cobro').get();
+    expect(d.data()!['porcentajeAnticipo'], 30);
+    expect(d.data()!['clabe'], '012180001234567891');
   });
 
   testWidgets('el cliente rechaza con motivo', (tester) async {

@@ -1,0 +1,470 @@
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/cristal_theme.dart';
+import '../../../core/utilidades/dinero.dart';
+import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/glass_card.dart';
+import '../../metas/domain/metas.dart';
+import '../data/pagos_repositorio.dart';
+import '../domain/pago.dart';
+
+/// Piezas visuales compartidas de Cobros y de las tarjetas de pago: tablero
+/// de lo cobrado, etiquetas de estado, opciones grandes para tocar, tarjeta
+/// de transferencia, barra de lo pagado y la burbuja de WhatsApp.
+
+/// Texto e íconos que se leen bien sobre el degradado del encabezado.
+Color sobreEncabezado(BuildContext context) {
+  final c = Theme.of(context).colorScheme;
+  return c.brightness == Brightness.dark ? c.onSurface : c.onPrimary;
+}
+
+/// Tablero de arriba en Cobros: cobrado en el mes, por revisar y por cobrar.
+class TarjetaResumenCobros extends ConsumerWidget {
+  const TarjetaResumenCobros({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final k = CristalTheme.of(context);
+    final t = Theme.of(context).textTheme;
+    final sobre = sobreEncabezado(context);
+    final ahora = DateTime.now();
+    final pagos = ref.watch(pagosTodosProvider).value ?? const <AvisoPago>[];
+    final r = ResumenCobros.calcular(pagos, ahora);
+    return GlassCard(
+      key: const Key('cobros_resumen'),
+      degradado: k.encabezado,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.account_balance_wallet_rounded, color: sobre, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Cobrado en ${Metas.nombreMes(ahora)}',
+                  style: t.labelLarge?.copyWith(color: sobre.withValues(alpha: 0.85)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: r.cobradoMesCentavos.toDouble()),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => Text(
+              Dinero.formatear(v.round()),
+              style: t.displaySmall?.copyWith(color: sobre, fontWeight: FontWeight.w800),
+            ),
+          ),
+          Text(
+            r.pagosMes == 1 ? '1 pago confirmado este mes' : '${r.pagosMes} pagos confirmados este mes',
+            style: t.bodySmall?.copyWith(color: sobre.withValues(alpha: 0.85)),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _Dato(
+                  icono: Icons.hourglass_top_rounded,
+                  titulo: 'Por revisar',
+                  valor: Dinero.formatear(r.porRevisarCentavos),
+                  detalle: r.porRevisar == 1 ? '1 aviso' : '${r.porRevisar} avisos',
+                  sobre: sobre,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _Dato(
+                  icono: Icons.schedule_send_rounded,
+                  titulo: 'Por cobrar',
+                  valor: Dinero.formatear(r.porCobrarCentavos),
+                  detalle: 'Resto de anticipos',
+                  sobre: sobre,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Dato extends StatelessWidget {
+  const _Dato({
+    required this.icono,
+    required this.titulo,
+    required this.valor,
+    required this.detalle,
+    required this.sobre,
+  });
+  final IconData icono;
+  final String titulo;
+  final String valor;
+  final String detalle;
+  final Color sobre;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: sobre.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: sobre.withValues(alpha: 0.18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icono, size: 16, color: sobre),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  titulo,
+                  style: t.labelMedium?.copyWith(color: sobre),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              valor,
+              style: t.titleMedium?.copyWith(color: sobre, fontWeight: FontWeight.w800),
+            ),
+          ),
+          Text(
+            detalle,
+            style: t.labelSmall?.copyWith(color: sobre.withValues(alpha: 0.8)),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pastilla de estado con ícono: "Por revisar", "Confirmado", "Activa"...
+class EtiquetaEstado extends StatelessWidget {
+  const EtiquetaEstado({super.key, required this.texto, required this.icono, required this.tono});
+  final String texto;
+  final IconData icono;
+  final Tono tono;
+
+  static Tono tonoDe(BuildContext context, EstadoPago e) {
+    final k = CristalTheme.of(context);
+    return switch (e) {
+      EstadoPago.avisado => k.advertencia,
+      EstadoPago.confirmado => k.exito,
+      EstadoPago.rechazado => k.peligro,
+    };
+  }
+
+  static IconData iconoDe(EstadoPago e) => switch (e) {
+    EstadoPago.avisado => Icons.hourglass_top_rounded,
+    EstadoPago.confirmado => Icons.verified_rounded,
+    EstadoPago.rechazado => Icons.error_outline_rounded,
+  };
+
+  factory EtiquetaEstado.pago(BuildContext context, EstadoPago e) =>
+      EtiquetaEstado(texto: e.etiqueta, icono: iconoDe(e), tono: tonoDe(context, e));
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: tono.fondo, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icono, size: 14, color: tono.contenido),
+          const SizedBox(width: 4),
+          Text(
+            texto,
+            style: t.labelMedium?.copyWith(color: tono.contenido, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Opción grande para tocar (recoger/instalación, anticipo/total, tarjeta/
+/// transferencia). Se marca con borde de color y palomita.
+class OpcionTarjeta extends StatelessWidget {
+  const OpcionTarjeta({
+    super.key,
+    required this.icono,
+    required this.titulo,
+    required this.seleccionada,
+    required this.onTap,
+    this.subtitulo,
+  });
+  final IconData icono;
+  final String titulo;
+  final String? subtitulo;
+  final bool seleccionada;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      selected: seleccionada,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: seleccionada ? c.primary.withValues(alpha: 0.12) : c.surfaceContainerHighest.withValues(alpha: 0.4),
+            border: Border.all(color: seleccionada ? c.primary : c.outlineVariant, width: seleccionada ? 2 : 1),
+          ),
+          child: Row(
+            children: [
+              Icon(icono, color: seleccionada ? c.primary : c.onSurfaceVariant),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titulo, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    if (subtitulo != null) Text(subtitulo!, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: seleccionada ? 1 : 0,
+                child: Icon(Icons.check_circle_rounded, color: c.primary, size: 20),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// CLABE en grupos de 3-3-11-1 para leerla fácil.
+String clabeAgrupada(String clabe) {
+  final d = clabe.replaceAll(RegExp(r'\D'), '');
+  if (d.length != 18) return d;
+  return '${d.substring(0, 3)} ${d.substring(3, 6)} ${d.substring(6, 17)} ${d.substring(17)}';
+}
+
+/// Datos de transferencia con aspecto de tarjeta bancaria y botón de copiar.
+class TarjetaClabe extends StatelessWidget {
+  const TarjetaClabe({super.key, required this.clabe, this.banco = '', this.titular = '', this.concepto = ''});
+  final String clabe;
+  final String banco;
+  final String titular;
+  final String concepto;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    const tinta = Colors.white;
+    return Container(
+      key: const Key('tarjeta_clabe'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0F2A44), Color(0xFF155E75)],
+        ),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 16, offset: const Offset(0, 8))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.account_balance_rounded, color: tinta, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  banco.isEmpty ? 'Transferencia' : banco,
+                  style: t.titleSmall?.copyWith(color: tinta, fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Copiar CLABE',
+                onPressed: clabe.isEmpty
+                    ? null
+                    : () {
+                        Clipboard.setData(ClipboardData(text: clabe));
+                        Avisos.snack(context, 'CLABE copiada');
+                      },
+                icon: const Icon(Icons.copy_rounded, color: tinta),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('CLABE', style: t.labelSmall?.copyWith(color: tinta.withValues(alpha: 0.7), letterSpacing: 1.2)),
+          SelectableText(
+            clabe.isEmpty ? '— — —' : clabeAgrupada(clabe),
+            style: t.titleLarge?.copyWith(
+              color: tinta,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.5,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          // El texto completo, para buscar o copiar sin espacios.
+          if (clabe.isNotEmpty)
+            Text('CLABE: $clabe', style: t.labelSmall?.copyWith(color: tinta.withValues(alpha: 0.6))),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              if (titular.isNotEmpty) _Campo('A nombre de', titular),
+              if (concepto.isNotEmpty) _Campo('Concepto', concepto),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Campo extends StatelessWidget {
+  const _Campo(this.etiqueta, this.valor);
+  final String etiqueta;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(etiqueta, style: t.labelSmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
+        Text(
+          valor,
+          style: t.bodyMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+}
+
+/// Barra de lo pagado contra el total, con el monto que falta.
+class BarraPagado extends StatelessWidget {
+  const BarraPagado({super.key, required this.pagadoCentavos, required this.totalCentavos, this.etiqueta = 'Pagado'});
+  final int pagadoCentavos;
+  final int totalCentavos;
+  final String etiqueta;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final k = CristalTheme.of(context);
+    final fraccion = totalCentavos <= 0 ? 0.0 : (pagadoCentavos / totalCentavos).clamp(0.0, 1.0);
+    final resta = (totalCentavos - pagadoCentavos).clamp(0, totalCentavos);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '$etiqueta ${Dinero.formatear(pagadoCentavos)}',
+                style: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            Text('de ${Dinero.formatear(totalCentavos)}', style: t.labelMedium?.copyWith(color: c.onSurfaceVariant)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: fraccion),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => LinearProgressIndicator(
+              value: v,
+              minHeight: 10,
+              color: resta == 0 ? k.exito.contenido : c.primary,
+              backgroundColor: c.surfaceContainerHighest,
+            ),
+          ),
+        ),
+        if (resta > 0) ...[
+          const SizedBox(height: 4),
+          Text('Resta ${Dinero.formatear(resta)}', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+        ],
+      ],
+    );
+  }
+}
+
+/// Vista previa del mensaje como burbuja de WhatsApp.
+class BurbujaWhatsApp extends StatelessWidget {
+  const BurbujaWhatsApp(this.texto, {super.key});
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final t = Theme.of(context).textTheme;
+    final fondo = oscuro ? const Color(0xFF005C4B) : const Color(0xFFD9FDD3);
+    final tinta = oscuro ? const Color(0xFFE9EDEF) : const Color(0xFF111B21);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 460),
+        padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
+        decoration: BoxDecoration(
+          color: fondo,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(14),
+            topRight: Radius.circular(4),
+            bottomLeft: Radius.circular(14),
+            bottomRight: Radius.circular(14),
+          ),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 4, offset: const Offset(0, 1)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(texto, style: t.bodyMedium?.copyWith(color: tinta)),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('12:00', style: t.labelSmall?.copyWith(color: tinta.withValues(alpha: 0.6))),
+                const SizedBox(width: 4),
+                const Icon(Icons.done_all_rounded, size: 16, color: Color(0xFF53BDEB)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vidrio_presupuestos/core/calculos/calculadora_presupuesto.dart';
 import 'package:vidrio_presupuestos/features/cobros/domain/cobro.dart';
 import 'package:vidrio_presupuestos/features/inventario/domain/inventario.dart';
+import 'package:vidrio_presupuestos/features/pagos/domain/pago.dart';
+import 'package:vidrio_presupuestos/features/pagos/presentation/cobro_widgets.dart';
 import 'package:vidrio_presupuestos/features/portal/domain/portal.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dart';
 import 'package:vidrio_presupuestos/features/reportes/domain/reportes.dart';
@@ -219,6 +221,43 @@ void main() {
       expect(m, contains('Concepto: VP-9'));
       expect(m, endsWith('— Vidriería Cristal'));
       expect(DatosCobro.desdeMapa(datos.aMapa()).clabe, datos.clabe);
+    });
+  });
+
+  group('Resumen de cobros', () {
+    final ahora = DateTime(2026, 12, 17);
+    AvisoPago pago(String id, int monto, EstadoPago estado, DateTime fecha, {int total = 300000}) => AvisoPago(
+          presupuestoId: id,
+          clienteId: 'c1',
+          folio: 'VP-$id',
+          montoCentavos: monto,
+          totalCentavos: total,
+          metodo: MetodoPago.transferencia,
+          entrega: Entrega.recoger,
+          estado: estado,
+          avisadoEn: fecha,
+          revisadoEn: fecha,
+        );
+
+    test('suma lo cobrado del mes, lo que falta revisar y lo que se debe', () {
+      final r = ResumenCobros.calcular([
+        pago('1', 150000, EstadoPago.confirmado, ahora),
+        pago('2', 300000, EstadoPago.confirmado, ahora),
+        pago('3', 100000, EstadoPago.confirmado, DateTime(2026, 11, 3)),
+        pago('4', 50000, EstadoPago.avisado, ahora),
+        pago('5', 80000, EstadoPago.rechazado, ahora),
+      ], ahora);
+      expect(r.cobradoMesCentavos, 450000);
+      expect(r.pagosMes, 2);
+      expect(r.porRevisar, 1);
+      expect(r.porRevisarCentavos, 50000);
+      // Restan 1,500 del pago 1 y 2,000 del pago 3 (del mes pasado).
+      expect(r.porCobrarCentavos, 350000);
+    });
+
+    test('CLABE en grupos para leerla', () {
+      expect(clabeAgrupada('012180001234567891'), '012 180 00123456789 1');
+      expect(clabeAgrupada('123'), '123');
     });
   });
 

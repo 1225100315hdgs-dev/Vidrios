@@ -104,3 +104,48 @@ class AvisoPago {
         totalCentavos,
       ];
 }
+
+/// Números del tablero de Cobros: lo cobrado en el mes, lo que falta revisar
+/// y lo que los clientes todavía deben (el resto del anticipo).
+class ResumenCobros {
+  const ResumenCobros({
+    required this.cobradoMesCentavos,
+    required this.pagosMes,
+    required this.porRevisar,
+    required this.porRevisarCentavos,
+    required this.porCobrarCentavos,
+  });
+
+  final int cobradoMesCentavos;
+  final int pagosMes;
+  final int porRevisar;
+  final int porRevisarCentavos;
+  final int porCobrarCentavos;
+
+  static ResumenCobros calcular(Iterable<AvisoPago> pagos, DateTime ahora) {
+    var cobrado = 0, n = 0, revisar = 0, revisarMonto = 0, porCobrar = 0;
+    for (final a in pagos) {
+      switch (a.estado) {
+        case EstadoPago.confirmado:
+          final f = a.revisadoEn ?? a.avisadoEn;
+          if (f != null && f.year == ahora.year && f.month == ahora.month) {
+            cobrado += a.montoCentavos;
+            n++;
+          }
+          porCobrar += a.restaCentavos;
+        case EstadoPago.avisado:
+          revisar++;
+          revisarMonto += a.montoCentavos;
+        case EstadoPago.rechazado:
+          break;
+      }
+    }
+    return ResumenCobros(
+      cobradoMesCentavos: cobrado,
+      pagosMes: n,
+      porRevisar: revisar,
+      porRevisarCentavos: revisarMonto,
+      porCobrarCentavos: porCobrar,
+    );
+  }
+}

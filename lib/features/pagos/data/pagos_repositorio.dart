@@ -42,6 +42,15 @@ class PagosRepositorio {
           ..sort((a, b) => (b.avisadoEn ?? DateTime(2000)).compareTo(a.avisadoEn ?? DateTime(2000))));
   }
 
+  /// Solo administrador: todos los pagos del negocio (para el resumen).
+  Stream<List<AvisoPago>> todos() {
+    if (!_sesion.esAdmin || _sesion.negocioId == null) return Stream.value(const []);
+    return _rutas
+        .pagos(_n)
+        .snapshots()
+        .map((s) => [for (final d in s.docs) AvisoPago.desdeMapa(d.id, d.data())]);
+  }
+
   static String? validar(Presupuesto p, int montoCentavos) {
     if (p.estado != EstadoPresupuesto.aceptado) {
       return 'Primero acepta la cotización.';
@@ -138,3 +147,6 @@ final pagoProvider = StreamProvider.autoDispose.family<AvisoPago?, String>(
 
 final pagosPorRevisarProvider = StreamProvider<List<AvisoPago>>(
     (ref) => ref.watch(pagosRepositorioProvider).porRevisar());
+
+final pagosTodosProvider = StreamProvider<List<AvisoPago>>(
+    (ref) => ref.watch(pagosRepositorioProvider).todos());
