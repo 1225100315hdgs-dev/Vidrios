@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../puntos/presentation/puntos_cliente_pantalla.dart';
@@ -303,7 +304,7 @@ class _Encabezado extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: sobre.withValues(alpha: 0.5), width: 2),
           ),
-          child: AvatarIniciales(c.nombre, tamano: 72),
+          child: HeroSuave(etiqueta: 'cliente_${c.id}', child: AvatarIniciales(c.nombre, tamano: 72)),
         ),
         const SizedBox(height: 10),
         Text(

@@ -30,6 +30,18 @@ Usa este prompt cada vez que se cree o se cambie una pantalla.
 >
 > No quites funciones ni cambies llaves (`Key`) que usan las pruebas.
 
+## Prisma 2 · Fluidez (agregar a cualquier pantalla nueva)
+
+> 11. **Transiciones compartidas:** cuando una lista abre un detalle, el avatar
+>     vuela de la tarjeta al encabezado con `HeroSuave(etiqueta: 'tipo_<id>')`
+>     (misma etiqueta en los dos lados, única por pantalla).
+> 12. **Recorrido visible:** todo lo que avanza por estados muestra sus pasos
+>     (`RecorridoCotizacion`): pasos hechos con el degradado prisma, el actual
+>     con brillo, y el final en rojo si se rechazó, canceló o venció.
+> 13. **Números con decimales fijos:** medidas `Numero.medida` (1 decimal),
+>     áreas `Numero.area` (2 decimales), dinero `Dinero.formatear` (centavos).
+> 14. **«Atrás» predecible:** en una pestaña regresa a Inicio sin preguntar.
+
 ## Dónde vive cada pieza
 
 | Pieza | Archivo |
@@ -39,4 +51,6 @@ Usa este prompt cada vez que se cree o se cambie una pantalla.
 | `EncabezadoHero`, `colorVivo`, `BarraBusqueda` | `lib/core/widgets/moderno.dart` |
 | `Seccion` | `lib/core/widgets/comunes.dart` |
 | Barra inferior | `lib/core/widgets/barra_inferior.dart` |
+| `HeroSuave` | `lib/core/widgets/moderno.dart` |
+| `RecorridoCotizacion` | `lib/features/presupuestos/presentation/recorrido_cotizacion.dart` |
 | Atrás a Inicio y transición de pestañas | `lib/features/inicio/presentation/shell_principal.dart` |

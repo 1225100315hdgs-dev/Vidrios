@@ -123,7 +123,10 @@ class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
                             child: Padding(
                               padding: const EdgeInsets.all(8),
                               child: Row(children: [
-                                AvatarIniciales(c.nombre, tamano: 46),
+                                HeroSuave(
+                                  etiqueta: 'cliente_${c.id}',
+                                  child: AvatarIniciales(c.nombre, tamano: 46),
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(

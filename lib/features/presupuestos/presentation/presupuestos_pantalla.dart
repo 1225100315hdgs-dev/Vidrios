@@ -390,7 +390,10 @@ class _TarjetaCotizacion extends ConsumerWidget {
         children: [
           Row(
             children: [
-              AvatarIniciales(p.clienteNombre, tamano: 44, colores: colores),
+              HeroSuave(
+                etiqueta: 'cotizacion_${p.id}',
+                child: AvatarIniciales(p.clienteNombre, tamano: 44, colores: colores),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

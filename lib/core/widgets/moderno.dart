@@ -327,3 +327,28 @@ class BarraBusqueda extends StatelessWidget {
     );
   }
 }
+
+
+/// Transición compartida entre una lista y su detalle: el avatar «vuela» de
+/// la tarjeta al encabezado de la siguiente pantalla. Usa la misma [etiqueta]
+/// en los dos lados (por ejemplo `'cliente_<id>'`).
+class HeroSuave extends StatelessWidget {
+  const HeroSuave({super.key, required this.etiqueta, required this.child});
+
+  final String etiqueta;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Hero(
+      tag: etiqueta,
+      // Durante el vuelo el avatar se escala dentro de su caja y conserva el
+      // estilo de texto (sin el subrayado amarillo de Flutter).
+      flightShuttleBuilder: (context, animacion, direccion, desde, hacia) {
+        final destino = (direccion == HeroFlightDirection.push ? hacia : desde).widget as Hero;
+        return Material(type: MaterialType.transparency, child: FittedBox(child: destino.child));
+      },
+      child: child,
+    );
+  }
+}

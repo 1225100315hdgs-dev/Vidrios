@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/moderno.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
@@ -21,6 +22,7 @@ import '../domain/presupuesto.dart';
 import '../domain/venta.dart';
 import 'estado_chip.dart';
 import 'fotos_medida.dart';
+import 'recorrido_cotizacion.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/theme/cristal_theme.dart';
 
@@ -304,7 +306,10 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                           ),
                           child: Row(children: [
-                            AvatarIniciales(p.clienteNombre, tamano: 44),
+                            HeroSuave(
+                              etiqueta: 'cotizacion_${p.id}',
+                              child: AvatarIniciales(p.clienteNombre, tamano: 44),
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -363,6 +368,12 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                         ]),
                       ),
                     ]),
+                  ),
+                  const SizedBox(height: 12),
+                  GlassCard(
+                    key: const Key('recorrido_cotizacion'),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                    child: RecorridoCotizacion(estado: efectivo),
                   ),
                   const SizedBox(height: 12),
                   SeguimientoTrabajo(presupuesto: p),
