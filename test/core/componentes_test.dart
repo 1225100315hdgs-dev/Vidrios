@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vidrio_presupuestos/core/theme/app_theme.dart';
+import 'package:vidrio_presupuestos/core/theme/iconos.dart';
 import 'package:vidrio_presupuestos/core/widgets/botones.dart';
 import 'package:vidrio_presupuestos/core/widgets/comunes.dart';
-import 'package:vidrio_presupuestos/core/widgets/bloque.dart';
+import 'package:vidrio_presupuestos/core/widgets/hoja.dart';
 import 'package:vidrio_presupuestos/core/widgets/primary_button.dart';
 import 'package:vidrio_presupuestos/core/widgets/selector.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dart';
@@ -22,23 +23,23 @@ void main() {
             body: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Bloque(onTap: () => toques++, child: const Text('Vidrio')),
+                Hoja(onTap: () => toques++, child: const Text('Vidrio')),
                 const SizedBox(height: 8),
                 Selector<int>(opciones: const {0: 'Vidrios', 1: 'Accesorios'}, valor: 0, alCambiar: (v) => toques += v),
                 Wrap(children: [for (final e in EstadoPresupuesto.values) EstadoChip(e)]),
-                PrimaryButton(texto: 'Guardar', icono: Icons.save, onPressed: () => toques++),
-                SecondaryButton(texto: 'Pieza a mano', icono: Icons.add, onPressed: () => toques++),
+                PrimaryButton(texto: 'Guardar', icono: Iconos.guardar, onPressed: () => toques++),
+                SecondaryButton(texto: 'Pieza a mano', icono: Iconos.mas, onPressed: () => toques++),
                 Row(
                   children: [
-                    BotonIcono(icono: Icons.arrow_back, tooltip: 'Atrás', onPressed: () => toques++),
-                    BotonFlotante(icono: Icons.add, texto: 'Nueva', onPressed: () => toques++),
+                    BotonIcono(icono: Iconos.atras, tooltip: 'Atrás', onPressed: () => toques++),
+                    BotonFlotante(icono: Iconos.mas, texto: 'Nueva', onPressed: () => toques++),
                   ],
                 ),
                 const PrimaryButton(texto: 'Deshabilitado', onPressed: null),
                 const MedidaVisual(anchoCm: 120, altoCm: 100, cantidad: 2),
                 const SizedBox(
                   height: 300,
-                  child: EstadoVacio(icono: Icons.inbox, titulo: 'Vacío'),
+                  child: EstadoVacio(icono: Iconos.archivo, titulo: 'Vacío'),
                 ),
               ],
             ),

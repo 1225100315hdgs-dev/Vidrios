@@ -5,32 +5,44 @@ Cada entrega sube el número de `version:` en `pubspec.yaml`
 
 ## Próxima versión (se numera 1.0.3 cuando las tiendas aprueben la 1.0.2)
 
-**Diseño nuevo en toda la app: «Fachadas»**
-- Cada cotización es una casa: la pared es del color del cliente, las ventanas
-  son sus piezas a escala y la luz dice en qué va (se enciende al aprobarse).
-- Inicio con el cerro que se ilumina conforme se cumple la meta del mes. El sol
-  es el botón para cambiar entre claro y oscuro.
-- Navegación nueva: barra de tinta con una ventana encendida en medio para
-  cotizar.
-- Letras nuevas (Big Shoulders y Onest) incluidas en la app: se ven igual sin
-  internet.
-- Catálogo con el vidrio visto a través de una ventana, agenda como fachada,
-  reportes con edificios, metas y premios con ventanas que se llenan de luz.
-- 13 pinturas para la fachada en Ajustes › Apariencia (varias son premios).
-- El PDF abre con la pared del cliente y sus piezas a escala; el total sale
-  grande y alineado con la tabla.
-- La página web del cliente, el aviso de privacidad, los términos, el ícono y
-  la pantalla de arranque llevan el mismo diseño.
+**Diseño nuevo en toda la app: «Showroom»**
+- La app es la sala de exhibición de la vidriería: fondo claro, hojas blancas y
+  lo que se cotiza en 3D (ventanas, canceles, puertas, espejos, barandales,
+  domos y vitrinas), a escala y con sus medidas.
+- El color ya no llena la pantalla: va en la orilla de abajo de cada hoja y dice
+  en qué va (el color) y cuánto lleva (qué tan largo está pintado).
+- De noche se apaga la sala y se enciende la orilla del vidrio.
+- Letra nueva (Host Grotesk) en tamaños moderados e íconos de línea, incluidos
+  en la app: se ven igual sin internet.
+- Acomodo nuevo: Inicio con lo vendido, la sala, los accesos y luego lo que
+  espera respuesta; Herramientas en tres grupos; Inventario por categoría;
+  Clientes por letra.
+- Navegación flotante con «+» en medio para cotizar.
+- Catálogo con la muestra real de cada vidrio (claro, templado, bronce, humo,
+  esmerilado, laminado, espejo).
+- Logros, puntos y trofeos son medallas de vidrio; su color dice qué tan
+  difíciles son.
+- 13 colores de vidrio en Ajustes › Apariencia (varios son premios): tiñen las
+  piezas, el fondo y los botones a la vez.
+- El PDF abre con las piezas del cliente a escala y gasta menos tinta.
+- La página web del cliente, el aviso de privacidad, los términos, el ícono (una
+  V de dos hojas de vidrio) y la pantalla de arranque llevan el mismo diseño.
 - Se adapta a letra grande, teléfonos angostos y tabletas.
 
 **Cambios que se notan**
-- La app abre en modo claro la primera vez; se cambia tocando el sol.
-- En Catálogo y Clientes el botón para agregar está junto al buscador.
-- En la revisión de la cotización, «Solo guardar» está arriba a la derecha.
+- La app abre en modo claro la primera vez; se cambia con el botón de sol y luna.
+- En Cotizaciones, el buscador y los filtros se abren con su botón.
+- Vidrín se asoma en la orilla para no tapar los botones; sigue moviéndose a
+  donde lo arrastres.
+- En la página del cliente ya no se pide anticipo de una cotización vencida o
+  rechazada.
+- El aviso de privacidad dice que los datos de cobro se guardan en la nube, como
+  funciona la app desde que el cliente puede pagar.
 
 **Por dentro**
 - Se quitó el paquete de gráficas (`fl_chart`): se dibujan con código propio.
-- El prompt con el que se hizo está en `docs/PROMPT_REDISENO_FACHADAS.md`.
+- El prompt con el que se hizo está en `docs/PROMPT_REDISENO_SHOWROOM.md` y los
+  programas de las piezas en 3D, en `tool/piezas3d/`.
 
 ## v1.0.0 (1.0.0+1) — diciembre 2026
 Primera versión, enviada a Huawei AppGallery.

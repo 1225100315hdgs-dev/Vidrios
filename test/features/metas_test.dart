@@ -210,7 +210,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('cofre_abrir')));
     await tester.pumpAndSettle();
-    expect(find.text('Pintura Nopal'), findsOneWidget);
+    expect(find.text('Vidrio esmeralda'), findsOneWidget);
     expect(prefs.getStringList('premios_abiertos_n1'), contains('color_esmeralda'));
     await tester.tap(find.byKey(const Key('premio_usar')));
     await tester.pumpAndSettle();

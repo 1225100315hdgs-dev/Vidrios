@@ -133,8 +133,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Aún no tienes presupuestos. ¡Crea el primero!'), findsOneWidget);
 
-    // Clientes vive en la pestaña superior de Cotizaciones.
-    await tester.tap(find.widgetWithText(Tab, 'Clientes'));
+    // Clientes vive arriba, junto a Cotizaciones.
+    await tester.tap(find.text('Clientes'));
     await tester.pumpAndSettle();
     expect(find.text('Aún no tienes clientes'), findsOneWidget);
   });
@@ -165,7 +165,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ana@vidrio.mx'), findsOneWidget);
 
-    // De fábrica abre en claro: de día las casas se ven con todo su color.
+    // De fábrica abre en claro, como la sala de una vidriería.
     Brightness brillo() => Theme.of(tester.element(find.byKey(const Key('selector_tema')))).brightness;
     expect(brillo(), Brightness.light);
 
@@ -279,9 +279,9 @@ void main() {
     expect(find.text('Hola, Rosa'), findsOneWidget);
     expect(find.text('Tienes 1 cotización esperando tu respuesta.'), findsOneWidget);
     // El borrador no se le muestra; la enviada va primero.
-    expect(find.text('VP-1'), findsOneWidget);
-    expect(find.text('VP-3'), findsOneWidget);
-    expect(find.text('VP-2'), findsNothing);
+    expect(find.textContaining('VP-1'), findsOneWidget);
+    expect(find.textContaining('VP-3'), findsOneWidget);
+    expect(find.textContaining('VP-2'), findsNothing);
     expect(find.byKey(const Key('nav_Ajustes')), findsNothing);
     expect(find.byKey(const Key('nav_Mis trabajos')), findsOneWidget);
 
@@ -339,7 +339,7 @@ void main() {
     expect(find.byKey(const Key('cliente_catalogo')), findsOneWidget);
     expect(find.text('Claro 6 mm'), findsOneWidget);
     // 600 + IVA 16 % = 696 (configuración por omisión).
-    expect(find.text(Dinero.formatear(69600)), findsOneWidget);
+    expect(find.textContaining(Dinero.formatear(69600), findRichText: true), findsOneWidget);
   });
 
   testWidgets('el cliente avisa su pago y elige pasar a recoger', (tester) async {
@@ -361,7 +361,8 @@ void main() {
     // El folio va en el título y también como concepto de la transferencia.
     expect(find.text('VP-3'), findsWidgets);
     expect(find.textContaining('012345678901234567'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('pago_ya_pague')));
+    // A media pantalla: arriba queda debajo de la barra del folio.
+    Scrollable.ensureVisible(tester.element(find.byKey(const Key('pago_ya_pague'))), alignment: 0.5);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pago_ya_pague')));
     await tester.pumpAndSettle();

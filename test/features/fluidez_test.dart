@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vidrio_presupuestos/core/theme/app_theme.dart';
-import 'package:vidrio_presupuestos/core/widgets/portada.dart';
+import 'package:vidrio_presupuestos/core/widgets/encabezado.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/presentation/recorrido_cotizacion.dart';
 

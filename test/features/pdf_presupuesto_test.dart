@@ -45,7 +45,7 @@ void main() {
   bool esPdf(Uint8List b) => latin1.decode(b.sublist(0, 5)) == '%PDF-';
   int hojas(Uint8List b) => RegExp(r'/Type\s*/Page[^s]').allMatches(latin1.decode(b)).length;
 
-  test('genera la hoja con la pared del cliente, sus piezas y los totales', () async {
+  test('genera la hoja con las piezas del cliente y los totales', () async {
     for (final e in EstadoPresupuesto.values) {
       final b = await PdfPresupuesto.generar(cotizacion(estado: e));
       expect(esPdf(b), isTrue, reason: e.name);
