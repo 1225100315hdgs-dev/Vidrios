@@ -43,8 +43,16 @@ class _ClienteCatalogoState extends ConsumerState<ClienteCatalogo> {
     final materiales = ref.watch(materialesActivosProvider);
     final accesorios = ref.watch(accesoriosActivosProvider).value ?? const <Accesorio>[];
 
-    void pedir(String producto) =>
-        Contacto.whatsApp(config.telefono, mensaje: 'Hola, me interesa $producto. Mis medidas son: ');
+    void pedir(String producto) {
+      if (config.telefono.isEmpty) {
+        Avisos.snack(context, 'La vidriería todavía no pone su WhatsApp. Pregúntale en persona.', error: true);
+        return;
+      }
+      Avisos.abrir(
+        context,
+        Contacto.whatsApp(config.telefono, mensaje: 'Hola, me interesa $producto. Mis medidas son: '),
+      );
+    }
 
     String publico(int precio) => Dinero.formatear(ClienteAppRepositorio.precioPublico(precio, config));
 

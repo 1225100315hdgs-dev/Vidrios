@@ -24,6 +24,7 @@ import '../../metas/presentation/metas_widgets.dart';
 import '../../pagos/data/pagos_repositorio.dart';
 import '../../pagos/domain/pago.dart';
 import '../../pagos/presentation/cobro_widgets.dart';
+import '../../pagos/presentation/escucha_pagos.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../../presupuestos/presentation/tarjeta_cotizacion.dart';
 import '../../puntos/domain/puntos.dart';
@@ -48,6 +49,17 @@ class _ClienteInicioState extends ConsumerState<ClienteInicioPantalla> {
     final nombre = ref.watch(sesionActualProvider).nombre ?? '';
     final cotizaciones = ref.watch(misCotizacionesProvider);
 
+    return PopScope(
+      // «Atrás» en otra pestaña regresa a Cotizaciones; ahí, sale de la app.
+      canPop: _pestana == 0,
+      onPopInvokedWithResult: (salio, _) {
+        if (!salio) setState(() => _pestana = 0);
+      },
+      child: EscuchaPagos(child: _contenido(negocio, nombre, cotizaciones)),
+    );
+  }
+
+  Widget _contenido(String negocio, String nombre, AsyncValue<List<Presupuesto>> cotizaciones) {
     return Scaffold(
       key: const Key('cliente_inicio'),
       // En Cotizaciones la sala llega hasta arriba; en las demás pestañas va el

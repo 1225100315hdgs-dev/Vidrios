@@ -12,6 +12,8 @@ import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/encabezado.dart';
 import '../../../core/widgets/importe.dart';
 import '../../metas/domain/metas.dart';
+import '../../presupuestos/data/presupuestos_repositorio.dart';
+import '../../presupuestos/domain/presupuesto.dart';
 import '../data/pagos_repositorio.dart';
 import '../domain/pago.dart';
 
@@ -30,7 +32,14 @@ class TarjetaResumenCobros extends ConsumerWidget {
     final k = Showroom.of(context);
     final ahora = DateTime.now();
     final pagos = ref.watch(pagosTodosProvider).value ?? const <AvisoPago>[];
-    final r = ResumenCobros.calcular(pagos, ahora);
+    final r = ResumenCobros.calcular(
+      pagos,
+      ahora,
+      canceladas: {
+        for (final p in ref.watch(presupuestosProvider).value ?? const <Presupuesto>[])
+          if (p.estado == EstadoPresupuesto.cancelado) p.id,
+      },
+    );
     return Column(
       key: const Key('cobros_resumen'),
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/rutas_firestore.dart';
+import '../../../core/firebase/sin_conexion.dart';
 import '../../../core/preferencias/preferencias.dart';
 import '../../../core/sesion/sesion.dart';
 import '../domain/cobro.dart';
@@ -44,7 +45,7 @@ class DatosCobroNotifier extends Notifier<DatosCobro> {
     await ref.read(preferenciasProvider)?.setString(_clave, jsonEncode(d.aMapa()));
     final s = ref.read(sesionActualProvider);
     if (s.esAdmin && s.negocioId != null) {
-      await ref.read(rutasFsProvider).datosCobro(s.negocioId!).set(d.aMapa());
+      await ref.read(rutasFsProvider).datosCobro(s.negocioId!).set(d.aMapa()).sinEsperarServidor();
     }
   }
 }

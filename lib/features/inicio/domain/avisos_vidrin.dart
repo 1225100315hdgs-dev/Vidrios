@@ -43,6 +43,9 @@ class AvisosVidrin {
 
     /// null si el usuario no es administrador (no puede ver reportes).
     String? rutaReportes,
+
+    /// Pagos que los clientes avisaron y falta confirmar.
+    int pagosPorRevisar = 0,
   }) {
     final avisos = <AvisoVidrin>[];
     final hoy = DateTime(ahora.year, ahora.month, ahora.day);
@@ -192,6 +195,19 @@ class AvisosVidrin {
           detalle:
               'Este mes se aprobaron $aceptadas de ${llegaron.length}. Prueba ofrecer '
               'dos opciones (vidrio normal y templado): al cliente le es más fácil elegir.',
+        ),
+      );
+    }
+
+    // Con un pago esperando no está «todo en orden».
+    if (avisos.isEmpty && pagosPorRevisar > 0) {
+      avisos.add(
+        AvisoVidrin(
+          tipo: TipoAviso.consejo,
+          titulo: pagosPorRevisar == 1
+              ? 'Te falta confirmar un pago'
+              : 'Te faltan $pagosPorRevisar pagos por confirmar',
+          detalle: 'Mira en tu banco que haya llegado y confírmalo; tu cliente lo verá en su app.',
         ),
       );
     }

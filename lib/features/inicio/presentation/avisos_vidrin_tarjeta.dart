@@ -17,6 +17,7 @@ import '../../ia/presentation/vidrin_avatar.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../../presupuestos/domain/venta.dart';
+import '../../pagos/data/pagos_repositorio.dart';
 import '../domain/avisos_vidrin.dart';
 
 /// "Vidrín te avisa": tarjeta de Inicio con los avisos del día en un
@@ -83,6 +84,7 @@ class _AvisosState extends ConsumerState<AvisosVidrinTarjeta> {
       rutaAgenda: Rutas.agenda,
       rutaPresupuestos: Rutas.presupuestos,
       rutaReportes: admin ? Rutas.reportes : null,
+      pagosPorRevisar: (ref.watch(pagosPorRevisarProvider).value ?? const []).length,
     );
     _total = avisos.length;
     if (_actual >= avisos.length) _actual = 0;

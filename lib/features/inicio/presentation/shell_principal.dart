@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,11 +18,10 @@ import '../../../core/widgets/fondo_app.dart';
 import '../../agenda/data/visitas_repositorio.dart';
 import '../../ia/presentation/burbuja_vidrin.dart';
 import '../../agenda/domain/visita.dart';
+import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
-import '../../../core/utilidades/dinero.dart';
-import '../../pagos/data/pagos_repositorio.dart';
-import '../../pagos/domain/pago.dart';
+import '../../pagos/presentation/escucha_pagos.dart';
 
 /// Contenedor de las 4 secciones: Inicio, Catálogo, Cotizaciones y Ajustes.
 /// Cada sección conserva su propia pila (StatefulShellRoute). En teléfono usa
@@ -62,8 +60,9 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
       if (prefs != null && !(prefs.getBool(_clavePermisoPedido) ?? false)) {
         await prefs.setBool(_clavePermisoPedido, true);
         await n.pedirPermiso();
+        if (!mounted) return;
       }
-      await n.suscribirNegocio(ref.read(sesionActualProvider).negocioId);
+      unawaited(n.suscribirNegocio(ref.read(sesionActualProvider).negocioId));
       final pendiente = n.tomarToquePendiente();
       if (pendiente != null) _abrir(pendiente);
       _sincronizar();
@@ -85,63 +84,6 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
       context.push(Rutas.agendaVisita(destino.substring(7)));
     } else {
       context.push(Rutas.presupuesto(destino));
-    }
-  }
-
-  /// Pagos: avisa al momento cuando algo cambia. Al administrador, cuando un
-  /// cliente avisa que pagó; al cliente, cuando la vidriería confirma (o no
-  /// encuentra) su pago. Lo ya visto se guarda en el teléfono, así que también
-  /// avisa de lo que cambió mientras la app estaba cerrada.
-  void _revisarPagos(List<AvisoPago> pagos) {
-    final sesion = ref.read(sesionActualProvider);
-    final prefs = ref.read(preferenciasProvider);
-    if (prefs == null || sesion.negocioId == null) return;
-    final clave = 'pagos_vistos_${sesion.negocioId}_${sesion.uid}';
-    final guardado = prefs.getString(clave);
-    Map<String, String> vistos = {};
-    if (guardado != null) {
-      try {
-        vistos = Map<String, String>.from(jsonDecode(guardado) as Map);
-      } catch (_) {}
-    }
-    final (cambios, nuevo) = CambiosPago.detectar(vistos, pagos);
-    if (cambios.isEmpty && guardado != null) return;
-    prefs.setString(clave, jsonEncode(nuevo));
-    // La primera vez solo se toma nota: no se avisa de pagos viejos.
-    if (guardado == null) return;
-    final cotizaciones = ref.read(presupuestosProvider).value ?? const <Presupuesto>[];
-    for (final c in cambios) {
-      final a = c.aviso;
-      final nombre = cotizaciones.where((p) => p.id == a.presupuestoId).firstOrNull?.clienteNombre ?? 'Un cliente';
-      String? titulo;
-      String? cuerpo;
-      if (sesion.esAdmin && a.estado == EstadoPago.avisado) {
-        titulo = 'Pago por revisar';
-        cuerpo = '$nombre avisó que pagó ${Dinero.formatear(a.montoCentavos)} de ${a.folio}';
-      } else if (!sesion.esAdmin && a.estado == EstadoPago.confirmado) {
-        titulo = 'Pago confirmado';
-        cuerpo = a.restaCentavos == 0
-            ? 'Recibimos ${Dinero.formatear(a.montoCentavos)} de ${a.folio}. Tu trabajo está pagado.'
-            : 'Recibimos ${Dinero.formatear(a.montoCentavos)} de ${a.folio}. Resta ${Dinero.formatear(a.restaCentavos)}.';
-      } else if (!sesion.esAdmin && a.estado == EstadoPago.rechazado) {
-        titulo = 'Revisa tu pago';
-        cuerpo = 'La vidriería no encontró tu pago de ${a.folio}: ${a.nota}';
-      }
-      if (titulo == null || cuerpo == null) continue;
-      Notificaciones.instancia
-          .avisoPago(titulo: titulo, cuerpo: cuerpo, presupuestoId: a.presupuestoId)
-          .catchError((Object _) {});
-      if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(
-            content: Text('$titulo: $cuerpo'),
-            duration: const Duration(seconds: 6),
-            // Con botón, Flutter deja el aviso fijo; aquí se quita solo.
-            persist: false,
-            action: SnackBarAction(label: 'Ver', onPressed: () => _abrir(a.presupuestoId)),
-          ),
-        );
-      }
     }
   }
 
@@ -192,7 +134,7 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
       // pestañas regresa a Inicio.
       canPop: navigationShell.currentIndex == 0,
       onPopInvokedWithResult: _alRegresar,
-      child: _contenido(context),
+      child: EscuchaPagos(child: _contenido(context)),
     );
   }
 
@@ -206,11 +148,16 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
       final lista = s.value;
       if (lista != null) _sincronizarVisitas(lista);
     });
-    // Pagos en vivo: el administrador ve todos; el cliente, los suyos.
-    final esAdmin = ref.watch(sesionActualProvider).esAdmin;
-    ref.listen(esAdmin ? pagosTodosProvider : misPagosProvider, (_, s) {
-      final lista = s.value;
-      if (lista != null) _revisarPagos(lista);
+    // Volvió el internet y ya subió lo pendiente: lo guardado sin conexión
+    // recibe su folio definitivo.
+    ref.listen(estadoSincronizacionProvider, (antes, ahora) {
+      final v = ahora.value, a = antes?.value;
+      if (v == null || v.sinConexion || v.pendientes > 0) return;
+      if (a != null && !a.sinConexion && a.pendientes == 0) return;
+      ref
+          .read(presupuestosRepositorioProvider)
+          .asignarFoliosPendientes(ref.read(configuracionActualProvider))
+          .catchError((Object _) => 0);
     });
     ref.listen(recordatoriosActivosProvider, (_, _) {
       _sincronizar();
@@ -228,6 +175,8 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
                 child: SafeArea(
                   right: false,
                   child: NavigationRail(
+                    // Teléfono acostado: si no cabe a lo alto, se desliza.
+                    scrollable: true,
                     leading: Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: FloatingActionButton(

@@ -317,6 +317,9 @@ class _Aviso extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 Future<void> _revisar(BuildContext context, WidgetRef ref, AvisoPago a, bool llego) async {
+  // La tarjeta de Inicio desaparece al confirmar: se toma antes lo necesario.
+  final repo = ref.read(pagosRepositorioProvider);
+  final avisos = ScaffoldMessenger.of(context);
   var nota = '';
   if (llego) {
     final ok = await Avisos.confirmar(
@@ -334,8 +337,10 @@ Future<void> _revisar(BuildContext context, WidgetRef ref, AvisoPago a, bool lle
     nota = r;
   }
   try {
-    await ref.read(pagosRepositorioProvider).revisar(a, llego: llego, nota: nota);
-    if (context.mounted) Avisos.snack(context, llego ? 'Pago confirmado' : 'Le avisamos al cliente');
+    await repo.revisar(a, llego: llego, nota: nota);
+    avisos
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(llego ? 'Pago confirmado' : 'Le avisamos al cliente')));
   } catch (e) {
     if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
   }
@@ -347,35 +352,45 @@ class PagoAdminCard extends ConsumerWidget {
   const PagoAdminCard({super.key, required this.presupuesto});
   final Presupuesto presupuesto;
 
-  Future<void> _registrar(BuildContext context, WidgetRef ref) async {
+  /// Registra un pago recibido en la vidriería. Con un anticipo ya confirmado
+  /// ([anterior]) registra el resto; si el pago anterior no llegó, uno nuevo.
+  Future<void> _registrar(BuildContext context, WidgetRef ref, {AvisoPago? anterior}) async {
     final datos = ref.read(datosCobroProvider);
-    final opciones = AvisoPago.opcionesMonto(
-      presupuesto.totalCentavos,
-      datos.anticipoCentavos(presupuesto.totalCentavos),
-    );
+    final repo = ref.read(pagosRepositorioProvider);
+    final resto = anterior != null && anterior.estado == EstadoPago.confirmado;
+    final opciones = resto
+        ? [presupuesto.totalCentavos]
+        : AvisoPago.opcionesMonto(presupuesto.totalCentavos, datos.anticipoCentavos(presupuesto.totalCentavos));
     var monto = opciones.last;
     var metodo = MetodoPago.efectivo;
-    var entrega = Entrega.recoger;
+    var entrega = anterior?.entrega ?? Entrega.recoger;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: const Text('Registrar pago'),
+          scrollable: true,
+          title: Text(resto ? 'Registrar el resto' : 'Registrar pago'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final o in opciones)
-                    ChoiceChip(
-                      label: Text(_montoTexto(o, presupuesto.totalCentavos)),
-                      selected: o == monto,
-                      onSelected: (_) => set(() => monto = o),
-                    ),
-                ],
-              ),
+              if (resto)
+                Text(
+                  'Faltaban ${Dinero.formatear(anterior.restaCentavos)} de ${presupuesto.folio}. '
+                  'Al registrarlo queda pagado y tu cliente lo ve en su app.',
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final o in opciones)
+                      ChoiceChip(
+                        label: Text(_montoTexto(o, presupuesto.totalCentavos)),
+                        selected: o == monto,
+                        onSelected: (_) => set(() => monto = o),
+                      ),
+                  ],
+                ),
               const SizedBox(height: 8),
               DropdownButton<MetodoPago>(
                 value: metodo,
@@ -383,12 +398,13 @@ class PagoAdminCard extends ConsumerWidget {
                 items: [for (final m in MetodoPago.values) DropdownMenuItem(value: m, child: Text(m.etiqueta))],
                 onChanged: (v) => set(() => metodo = v ?? metodo),
               ),
-              DropdownButton<Entrega>(
-                value: entrega,
-                isExpanded: true,
-                items: [for (final e in Entrega.values) DropdownMenuItem(value: e, child: Text(e.etiqueta))],
-                onChanged: (v) => set(() => entrega = v ?? entrega),
-              ),
+              if (!resto)
+                DropdownButton<Entrega>(
+                  value: entrega,
+                  isExpanded: true,
+                  items: [for (final e in Entrega.values) DropdownMenuItem(value: e, child: Text(e.etiqueta))],
+                  onChanged: (v) => set(() => entrega = v ?? entrega),
+                ),
             ],
           ),
           actions: [
@@ -398,12 +414,16 @@ class PagoAdminCard extends ConsumerWidget {
         ),
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !context.mounted) return;
     try {
-      await ref
-          .read(pagosRepositorioProvider)
-          .registrar(presupuesto, montoCentavos: monto, metodo: metodo, entrega: entrega);
-      if (context.mounted) Avisos.snack(context, 'Pago registrado');
+      await repo.registrar(
+        presupuesto,
+        montoCentavos: monto,
+        metodo: metodo,
+        entrega: entrega,
+        anterior: resto ? anterior : null,
+      );
+      if (context.mounted) Avisos.snack(context, resto ? 'Listo, ya está pagado' : 'Pago registrado');
     } catch (e) {
       if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
     }
@@ -457,6 +477,12 @@ class PagoAdminCard extends ConsumerWidget {
                 _Pastilla(pago.entrega == Entrega.recoger ? Iconos.negocio : Iconos.taller, pago.entrega.etiqueta),
                 if (pago.referencia.isNotEmpty) _Pastilla(Iconos.recibo, 'Ref. ${pago.referencia}'),
                 if (pago.avisadoEn != null) _Pastilla(Iconos.hora, Fechas.conHora(pago.avisadoEn!)),
+                if (pago.anteriorCentavos > 0)
+                  _Pastilla(
+                    Iconos.pastel,
+                    'Anticipo ${Dinero.formatear(pago.anteriorCentavos)}'
+                    '${pago.anteriorEn == null ? '' : ', ${Fechas.corta(pago.anteriorEn!)}'}',
+                  ),
               ],
             ),
             if (pago.estado == EstadoPago.avisado) ...[
@@ -485,6 +511,21 @@ class PagoAdminCard extends ConsumerWidget {
             ] else if (pago.estado == EstadoPago.rechazado) ...[
               const SizedBox(height: 8),
               Text('Le dijiste: ${pago.nota}', style: t.bodySmall?.copyWith(color: k.tenue)),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('pago_registrar'),
+                onPressed: () => _registrar(context, ref, anterior: pago),
+                icon: const Icon(Iconos.tarjeta),
+                label: const Text('Registrar pago recibido'),
+              ),
+            ] else if (pago.restaCentavos > 0) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('pago_registrar_resto'),
+                onPressed: () => _registrar(context, ref, anterior: pago),
+                icon: const Icon(Iconos.pagos),
+                label: Text('Registrar el resto, ${Dinero.formatear(pago.restaCentavos)}'),
+              ),
             ],
           ],
         ],
@@ -553,6 +594,48 @@ class PagosPorRevisar extends ConsumerWidget {
   }
 }
 
+/// Quién dio anticipo y le falta pagar el resto (Cobros).
+class PagosPorCobrar extends ConsumerWidget {
+  const PagosPorCobrar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cotizaciones = {for (final p in ref.watch(presupuestosProvider).value ?? const <Presupuesto>[]) p.id: p};
+    final lista = [
+      for (final a in ref.watch(pagosTodosProvider).value ?? const <AvisoPago>[])
+        if (a.estado == EstadoPago.confirmado &&
+            a.restaCentavos > 0 &&
+            cotizaciones[a.presupuestoId]?.estado == EstadoPresupuesto.aceptado)
+          a,
+    ];
+    if (lista.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('pagos_por_cobrar'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const TituloSeccion('Te falta cobrar'),
+        const SizedBox(height: 10),
+        for (final a in lista)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppTheme.hueco),
+            child: TarjetaPendiente(
+              titulo: switch (cotizaciones[a.presupuestoId]!.clienteNombre.trim()) {
+                '' => a.folio,
+                final nombre => nombre,
+              },
+              detalle:
+                  'Resta ${Dinero.formatear(a.restaCentavos)} de ${a.folio}, '
+                  '${a.entrega == Entrega.recoger ? 'al recoger' : 'al instalar'}',
+              avance: a.totalCentavos <= 0 ? 1 : a.montoCentavos / a.totalCentavos,
+              onTap: () => context.push(Rutas.presupuesto(a.presupuestoId)),
+            ),
+          ),
+        const SizedBox(height: 14),
+      ],
+    );
+  }
+}
+
 /// Cuadro para escribir por qué no llegó el pago (dueño de su controlador).
 class _DialogoNota extends StatefulWidget {
   const _DialogoNota();
@@ -572,6 +655,7 @@ class _DialogoNotaState extends State<_DialogoNota> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('No llegó el pago'),
     content: TextField(
       controller: _control,

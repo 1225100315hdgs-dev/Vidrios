@@ -241,38 +241,41 @@ class _InicioState extends ConsumerState<InicioPantalla> {
   }
 
   /// Lo demás de la app, en una hoja que sube desde abajo.
-  Future<void> _masAccesos(BuildContext context, {required bool admin}) => showModalBottomSheet<void>(
-    useRootNavigator: true,
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (ctx) {
-      void ir(String ruta, {bool pestana = false}) {
-        Navigator.pop(ctx);
-        pestana ? context.go(ruta) : context.push(ruta);
-      }
+  Future<void> _masAccesos(BuildContext context, {required bool admin}) {
+    final router = GoRouter.of(context);
+    return showModalBottomSheet<void>(
+      useRootNavigator: true,
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) {
+        void ir(String ruta, {bool pestana = false}) {
+          Navigator.pop(ctx);
+          pestana ? router.go(ruta) : router.push(ruta);
+        }
 
-      return SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppTheme.margen, 0, AppTheme.margen, 20),
-          child: PanelAcciones(
-            columnas: MediaQuery.sizeOf(ctx).width > 600 ? 5 : 3,
-            hijos: [
-              Accion(icono: Iconos.clientes, texto: 'Clientes', onTap: () => ir(Rutas.clientes, pestana: true)),
-              Accion(icono: Iconos.camion, texto: 'Trabajos', onTap: () => ir(Rutas.trabajos)),
-              Accion(icono: Iconos.cartera, texto: 'Cobros', onTap: () => ir(Rutas.cobros)),
-              Accion(icono: Iconos.ver, texto: 'Simulador', onTap: () => ir(Rutas.simulador)),
-              Accion(icono: Iconos.paquete, texto: 'Inventario', onTap: () => ir(Rutas.inventario)),
-              Accion(icono: Iconos.galeria, texto: 'Galería', onTap: () => ir(Rutas.galeria)),
-              Accion(icono: Iconos.mensajesRapidos, texto: 'Mensajes', onTap: () => ir(Rutas.mensajes)),
-              Accion(icono: Iconos.herramienta, texto: 'Herramientas', onTap: () => ir(Rutas.herramientas)),
-              if (admin) Accion(icono: Iconos.reportes, texto: 'Reportes', onTap: () => ir(Rutas.reportes)),
-            ],
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(AppTheme.margen, 0, AppTheme.margen, 20),
+            child: PanelAcciones(
+              columnas: MediaQuery.sizeOf(ctx).width > 600 ? 5 : 3,
+              hijos: [
+                Accion(icono: Iconos.clientes, texto: 'Clientes', onTap: () => ir(Rutas.clientes, pestana: true)),
+                Accion(icono: Iconos.camion, texto: 'Trabajos', onTap: () => ir(Rutas.trabajos)),
+                Accion(icono: Iconos.cartera, texto: 'Cobros', onTap: () => ir(Rutas.cobros)),
+                Accion(icono: Iconos.ver, texto: 'Simulador', onTap: () => ir(Rutas.simulador)),
+                Accion(icono: Iconos.paquete, texto: 'Inventario', onTap: () => ir(Rutas.inventario)),
+                Accion(icono: Iconos.galeria, texto: 'Galería', onTap: () => ir(Rutas.galeria)),
+                Accion(icono: Iconos.mensajesRapidos, texto: 'Mensajes', onTap: () => ir(Rutas.mensajes)),
+                Accion(icono: Iconos.herramienta, texto: 'Herramientas', onTap: () => ir(Rutas.herramientas)),
+                if (admin) Accion(icono: Iconos.reportes, texto: 'Reportes', onTap: () => ir(Rutas.reportes)),
+              ],
+            ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 }
 
 class _AvisoDemo extends StatelessWidget {
@@ -302,13 +305,16 @@ class _PorVencer extends StatelessWidget {
     boton: BotonIcono(
       tooltip: 'Recordar por WhatsApp',
       icono: Iconos.mensaje,
-      onPressed: () => Contacto.whatsApp(
-        p.clienteTelefono,
-        mensaje:
-            'Hola ${p.clienteNombre}, le recordamos '
-            'que la cotización ${p.folio} por '
-            '${Dinero.formatear(p.totalCentavos)} vence el '
-            '${Fechas.corta(p.vigenteHasta)}.',
+      onPressed: () => Avisos.abrir(
+        context,
+        Contacto.whatsApp(
+          p.clienteTelefono,
+          mensaje:
+              'Hola ${p.clienteNombre}, le recordamos '
+              'que la cotización ${p.folio} por '
+              '${Dinero.formatear(p.totalCentavos)} vence el '
+              '${Fechas.corta(p.vigenteHasta)}.',
+        ),
       ),
     ),
   );

@@ -1,3 +1,4 @@
+import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
 
 /// Cómo pagó el cliente (no hay pasarela: la liga y la transferencia las
@@ -57,6 +58,8 @@ class AvisoPago {
     this.nota = '',
     this.avisadoEn,
     this.revisadoEn,
+    this.anteriorCentavos = 0,
+    this.anteriorEn,
   });
 
   final String presupuestoId;
@@ -73,6 +76,11 @@ class AvisoPago {
   final String nota;
   final DateTime? avisadoEn;
   final DateTime? revisadoEn;
+
+  /// El anticipo que ya estaba pagado cuando se registró el resto, y cuándo
+  /// ([montoCentavos] es siempre todo lo pagado hasta hoy).
+  final int anteriorCentavos;
+  final DateTime? anteriorEn;
 
   /// Lo que falta pagar (al recoger o al instalar).
   int get restaCentavos => (totalCentavos - montoCentavos).clamp(0, totalCentavos);
@@ -92,6 +100,8 @@ class AvisoPago {
     nota: Leer.texto(m['nota']),
     avisadoEn: Fechas.leer(m['avisadoEn']),
     revisadoEn: Fechas.leer(m['revisadoEn']),
+    anteriorCentavos: Leer.entero(m['anteriorCentavos']),
+    anteriorEn: Fechas.leer(m['anteriorEn']),
   );
 
   /// Opciones de monto: el anticipo (si es menor que el total) y el total.
@@ -118,17 +128,22 @@ class ResumenCobros {
   final int porRevisarCentavos;
   final int porCobrarCentavos;
 
-  static ResumenCobros calcular(Iterable<AvisoPago> pagos, DateTime ahora) {
+  /// [canceladas]: cotizaciones que ya no se van a cobrar.
+  static ResumenCobros calcular(Iterable<AvisoPago> pagos, DateTime ahora, {Set<String> canceladas = const {}}) {
     var cobrado = 0, n = 0, revisar = 0, revisarMonto = 0, porCobrar = 0;
+    void suma(int centavos, DateTime? f) {
+      if (centavos <= 0 || f == null || f.year != ahora.year || f.month != ahora.month) return;
+      cobrado += centavos;
+      n++;
+    }
+
     for (final a in pagos) {
       switch (a.estado) {
         case EstadoPago.confirmado:
-          final f = a.revisadoEn ?? a.avisadoEn;
-          if (f != null && f.year == ahora.year && f.month == ahora.month) {
-            cobrado += a.montoCentavos;
-            n++;
-          }
-          porCobrar += a.restaCentavos;
+          // El anticipo y el resto cuentan cada uno en su mes.
+          suma(a.montoCentavos - a.anteriorCentavos, a.revisadoEn ?? a.avisadoEn);
+          suma(a.anteriorCentavos, a.anteriorEn);
+          if (!canceladas.contains(a.presupuestoId)) porCobrar += a.restaCentavos;
         case EstadoPago.avisado:
           revisar++;
           revisarMonto += a.montoCentavos;
@@ -195,5 +210,26 @@ class CambiosPago {
       cambios.add(CambioPago(a, antes));
     }
     return (cambios, nuevo);
+  }
+
+  /// Título y texto del aviso para quien tiene la sesión, o null si ese cambio
+  /// no le interesa (p. ej. el cliente no se avisa a sí mismo).
+  static (String, String)? mensaje(AvisoPago a, {required bool esAdmin, String clienteNombre = 'Un cliente'}) {
+    final monto = Dinero.formatear(a.montoCentavos);
+    if (esAdmin) {
+      return a.estado == EstadoPago.avisado
+          ? ('Pago por revisar', '$clienteNombre avisó que pagó $monto de ${a.folio}')
+          : null;
+    }
+    return switch (a.estado) {
+      EstadoPago.avisado => null,
+      EstadoPago.confirmado => (
+        'Pago confirmado',
+        a.restaCentavos == 0
+            ? 'Recibimos $monto de ${a.folio}. Tu trabajo está pagado.'
+            : 'Recibimos $monto de ${a.folio}. Resta ${Dinero.formatear(a.restaCentavos)}.',
+      ),
+      EstadoPago.rechazado => ('Revisa tu pago', 'La vidriería no encontró tu pago de ${a.folio}: ${a.nota}'),
+    };
   }
 }

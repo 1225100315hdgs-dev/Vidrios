@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/limites.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/showroom.dart';
@@ -107,6 +108,7 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
                     const SizedBox(height: 26),
                     const PagosPorRevisar(),
                     const SizedBox(height: 6),
+                    const PagosPorCobrar(),
 
                     // ---------------------------- Anticipo ----------------------------
                     Seccion(
@@ -199,6 +201,7 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
                           TextFormField(
                             key: const Key('cobro_liga'),
                             controller: _liga,
+                            inputFormatters: hasta(500),
                             keyboardType: TextInputType.url,
                             decoration: const InputDecoration(
                               labelText: 'Liga de pago (opcional)',
@@ -237,6 +240,7 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _banco,
+                            inputFormatters: hasta(80),
                             decoration: const InputDecoration(
                               labelText: 'Banco (opcional)',
                               prefixIcon: Icon(Iconos.banco),
@@ -245,6 +249,7 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
                           const SizedBox(height: 8),
                           TextFormField(
                             controller: _titular,
+                            inputFormatters: hasta(120),
                             textCapitalization: TextCapitalization.words,
                             decoration: const InputDecoration(
                               labelText: 'A nombre de (opcional)',
@@ -300,12 +305,17 @@ class _BarraDividida extends StatelessWidget {
     final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
     final resto = (totalCentavos - anticipoCentavos).clamp(0, totalCentavos);
-    Widget dato(String titulo, int monto, CrossAxisAlignment lado) => Column(
-      crossAxisAlignment: lado,
-      children: [
-        Text(titulo, style: t.bodySmall?.copyWith(color: k.tenue)),
-        Text(Dinero.formatear(monto), style: t.titleMedium),
-      ],
+    Widget dato(String titulo, int monto, CrossAxisAlignment lado) => Flexible(
+      child: Column(
+        crossAxisAlignment: lado,
+        children: [
+          Text(titulo, style: t.bodySmall?.copyWith(color: k.tenue)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(Dinero.formatear(monto), style: t.titleMedium),
+          ),
+        ],
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

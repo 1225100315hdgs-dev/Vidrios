@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -129,8 +130,11 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
         appBar: AppBar(title: const Text('Cotización')),
         body: asincrono.when(
           loading: () => const ListaEsqueleto(),
-          error: (e, _) => EstadoVacio(icono: Iconos.sinNube, titulo: Fallo.mensajeDe(e)),
-          data: (_) => const EstadoVacio(icono: Iconos.sinResultados, titulo: 'Esta cotización ya no existe.'),
+          // Sin permiso: la borraron o es de otra persona.
+          error: (e, _) => e is FirebaseException && e.code == 'permission-denied'
+              ? const EstadoVacio(icono: Iconos.sinResultados, titulo: 'Esta cotización ya no está disponible')
+              : EstadoVacio(icono: Iconos.sinNube, titulo: Fallo.mensajeDe(e)),
+          data: (_) => const EstadoVacio(icono: Iconos.sinResultados, titulo: 'Esta cotización ya no existe'),
         ),
       );
     }
@@ -300,9 +304,12 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: SecondaryButton(
-                              onPressed: () => Contacto.whatsApp(
-                                config.telefono,
-                                mensaje: 'Hola, tengo una duda sobre la cotización ${p.folio}.',
+                              onPressed: () => Avisos.abrir(
+                                context,
+                                Contacto.whatsApp(
+                                  config.telefono,
+                                  mensaje: 'Hola, tengo una duda sobre la cotización ${p.folio}.',
+                                ),
                               ),
                               icono: Iconos.mensaje,
                               texto: 'Preguntar',

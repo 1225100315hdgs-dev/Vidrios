@@ -8,7 +8,7 @@ import '../../../core/firebase/bitacora.dart';
 import '../../../core/firebase/rutas_firestore.dart';
 import '../../../core/firebase/sin_conexion.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../presupuestos/data/presupuestos_repositorio.dart';
+import '../../cliente_app/data/cliente_app_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../domain/pago.dart';
 
@@ -61,6 +61,10 @@ class PagosRepositorio {
     late final StreamController<List<AvisoPago>> control;
     final ultimos = <String, AvisoPago?>{};
     final subs = <StreamSubscription<AvisoPago?>>[];
+    void emitir() {
+      if (ultimos.length == ids.length) control.add([for (final v in ultimos.values) ?v]);
+    }
+
     control = StreamController<List<AvisoPago>>(
       onListen: () {
         for (final id in ids) {
@@ -68,13 +72,12 @@ class PagosRepositorio {
             observar(id).listen(
               (a) {
                 ultimos[id] = a;
-                if (ultimos.length == ids.length) {
-                  control.add([for (final v in ultimos.values) ?v]);
-                }
+                emitir();
               },
               onError: (Object _) {
                 // Sin permiso o sin red para uno: se cuenta como sin pago.
                 ultimos[id] = null;
+                emitir();
               },
             ),
           );
@@ -141,19 +144,26 @@ class PagosRepositorio {
   }
 
   /// El administrador registra un pago que recibió en la vidriería.
+  /// [montoCentavos] es todo lo pagado hasta hoy; si ya había un anticipo
+  /// confirmado, va en [anterior] para no perder cuánto fue ni cuándo.
   Future<void> registrar(
     Presupuesto p, {
     required int montoCentavos,
     required MetodoPago metodo,
     required Entrega entrega,
+    AvisoPago? anterior,
   }) async {
     final error = validar(p, montoCentavos);
     if (error != null) throw Fallo(error);
     final lote = _rutas.db.batch()
       ..set(_rutas.pagos(_n).doc(p.id), {
-        ..._datos(p, montoCentavos, metodo, entrega, '', EstadoPago.confirmado),
+        ..._datos(p, montoCentavos, metodo, entrega, anterior?.referencia ?? '', EstadoPago.confirmado),
         'revisadoEn': FieldValue.serverTimestamp(),
         'revisadoPor': _sesion.uid,
+        if (anterior != null && anterior.estado == EstadoPago.confirmado) ...{
+          'anteriorCentavos': anterior.montoCentavos,
+          'anteriorEn': Timestamp.fromDate(anterior.revisadoEn ?? anterior.avisadoEn ?? DateTime.now()),
+        },
       });
     Bitacora.enLote(
       lote,
@@ -213,9 +223,12 @@ final pagosPorRevisarProvider = StreamProvider<List<AvisoPago>>(
 
 final pagosTodosProvider = StreamProvider<List<AvisoPago>>((ref) => ref.watch(pagosRepositorioProvider).todos());
 
-/// Pagos de las cotizaciones aceptadas del cliente que tiene la sesión.
+/// Pagos de las cotizaciones aceptadas del cliente que tiene la sesión. Parte
+/// de SUS cotizaciones: la lista completa del negocio no la puede leer.
 final misPagosProvider = StreamProvider<List<AvisoPago>>((ref) {
-  final lista = ref.watch(presupuestosProvider).value ?? const <Presupuesto>[];
+  final lista = ref.watch(misCotizacionesProvider).value;
+  // Todavía cargan: no se dice que "no hay pagos" antes de saberlo.
+  if (lista == null) return const Stream.empty();
   final ids = [
     for (final p in lista)
       if (p.estado == EstadoPresupuesto.aceptado) p.id,
