@@ -139,26 +139,22 @@ void main() {
     expect(find.text('Aún no tienes clientes'), findsOneWidget);
   });
 
-  testWidgets('atrás desde otra pestaña regresa a Inicio y en Inicio pide confirmar para salir', (tester) async {
+  testWidgets('atrás desde otra pestaña regresa directo a Inicio, sin preguntar', (tester) async {
     await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('nav_Cotizaciones')));
-    await tester.pumpAndSettle();
-    expect(find.text('Hola, Ana'), findsNothing);
+    for (final s in ['Cotizaciones', 'Catálogo', 'Ajustes']) {
+      await tester.tap(find.byKey(Key('nav_$s')));
+      await tester.pumpAndSettle();
+      expect(find.text('Hola, Ana'), findsNothing);
 
-    // Botón «atrás» del teléfono.
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('Hola, Ana'), findsOneWidget);
-
-    // En Inicio no se cierra de golpe: avisa primero.
-    await tester.binding.handlePopRoute();
-    await tester.pump();
-    expect(find.byKey(const Key('aviso_salir')), findsOneWidget);
-    expect(find.text('Hola, Ana'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+      // Botón «atrás» del teléfono.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Hola, Ana'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+    }
   });
 
   testWidgets('el modo oscuro se aplica y se guarda en el teléfono', (tester) async {

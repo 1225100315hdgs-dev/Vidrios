@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,8 +28,7 @@ import '../../pagos/domain/pago.dart';
 /// NavigationBar inferior de vidrio; en tableta (≥ 840 px), NavigationRail.
 ///
 /// El botón «atrás» del teléfono: en Catálogo, Cotizaciones o Ajustes regresa
-/// a Inicio; en Inicio pide tocar otra vez para salir, así la app no se cierra
-/// por accidente.
+/// directo a Inicio, sin preguntar; en Inicio sale de la app.
 ///
 /// También conecta las notificaciones: pide permiso la primera vez, suscribe
 /// al push del negocio, mantiene programados los recordatorios de las
@@ -176,36 +174,19 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
     initialLocation: indice == navigationShell.currentIndex,
   );
 
-  DateTime? _ultimoAtras;
-
-  /// Atrás en la raíz de una pestaña: si no es Inicio, va a Inicio; en Inicio,
-  /// un segundo toque en menos de 2 segundos cierra la app.
+  /// Atrás en la raíz de Catálogo, Cotizaciones o Ajustes: va directo a
+  /// Inicio, sin preguntar nada.
   void _alRegresar(bool didPop, Object? _) {
     if (didPop || !mounted) return;
-    if (navigationShell.currentIndex != 0) {
-      navigationShell.goBranch(0);
-      return;
-    }
-    final ahora = DateTime.now();
-    final previo = _ultimoAtras;
-    if (previo != null && ahora.difference(previo) < const Duration(seconds: 2)) {
-      SystemNavigator.pop();
-      return;
-    }
-    _ultimoAtras = ahora;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        key: Key('aviso_salir'),
-        content: Text('Toca «atrás» otra vez para salir'),
-        duration: Duration(seconds: 2),
-      ));
+    if (navigationShell.currentIndex != 0) navigationShell.goBranch(0);
   }
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      // En Inicio, «atrás» sale de la app como siempre; en las demás
+      // pestañas regresa a Inicio.
+      canPop: navigationShell.currentIndex == 0,
       onPopInvokedWithResult: _alRegresar,
       child: _contenido(context),
     );
