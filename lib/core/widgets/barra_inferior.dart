@@ -121,28 +121,40 @@ class BarraInferior extends StatelessWidget {
               excludeSemantics: true,
               child: Tooltip(
                 message: etiquetaAccion,
-                child: PressableScale(
+                child: GestureDetector(
+                  // PressableScale solo anima; el toque lo recibe el GestureDetector.
+                  behavior: HitTestBehavior.opaque,
                   onTap: () {
                     HapticFeedback.lightImpact();
                     accion();
                   },
-                  child: Container(
-                    key: const Key('barra_accion_central'),
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: k.accion),
-                      border: Border.all(color: Theme.of(context).colorScheme.surface, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: k.accion.last.withValues(alpha: 0.45),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
+                  child: PressableScale(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      accion();
+                    },
+                    child: Container(
+                      key: const Key('barra_accion_central'),
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: k.accion,
                         ),
-                      ],
+                        border: Border.all(color: Theme.of(context).colorScheme.surface, width: 4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: k.accion.last.withValues(alpha: 0.45),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Icon(Icons.add_rounded, size: 30, color: k.sobreAccion),
                     ),
-                    child: Icon(Icons.add_rounded, size: 30, color: k.sobreAccion),
                   ),
                 ),
               ),

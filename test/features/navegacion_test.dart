@@ -146,11 +146,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ana@vidrio.mx'), findsOneWidget);
 
+    // De fábrica abre en oscuro ("Cristal nocturno").
+    Brightness brillo() => Theme.of(tester.element(find.byKey(const Key('selector_tema')))).brightness;
+    expect(brillo(), Brightness.dark);
+
+    await tester.tap(find.text('Claro'));
+    await tester.pumpAndSettle();
+    expect(brillo(), Brightness.light);
+    expect(prefs.getString(ThemeModeNotifier.clave), 'light');
+
     await tester.tap(find.text('Oscuro'));
     await tester.pumpAndSettle();
-
-    final contexto = tester.element(find.byKey(const Key('selector_tema')));
-    expect(Theme.of(contexto).brightness, Brightness.dark);
+    expect(brillo(), Brightness.dark);
     expect(prefs.getString(ThemeModeNotifier.clave), 'dark');
   });
 

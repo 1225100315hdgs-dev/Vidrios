@@ -496,29 +496,34 @@ class _Acceso extends StatelessWidget {
       button: true,
       label: texto,
       excludeSemantics: true,
-      child: PressableScale(
+      child: GestureDetector(
+        // PressableScale solo anima; el toque lo recibe el GestureDetector.
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Column(
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: color.withValues(alpha: 0.35)),
+        child: PressableScale(
+          onTap: onTap,
+          child: Column(
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: color.withValues(alpha: 0.35)),
+                ),
+                child: Icon(icono, color: color, size: 24),
               ),
-              child: Icon(icono, color: color, size: 24),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              texto,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                texto,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ],
+          ),
         ),
       ),
     );
