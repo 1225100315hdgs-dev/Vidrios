@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vidrio_presupuestos/features/herramientas/domain/medicion_foto.dart';
 import 'package:vidrio_presupuestos/features/ia/domain/ia.dart';
@@ -88,6 +90,15 @@ void main() {
       expect(ErroresIA.mensaje(Exception('Firebase App Check token is invalid')),
           contains('verificar este teléfono'));
       expect(ErroresIA.mensaje(Exception('algo raro')), 'La IA no respondió. Intenta de nuevo.');
+      // Un 503 de Google (saturado) ya no se confunde con «IA no activada»,
+      // aunque el error traiga la dirección del servicio.
+      expect(
+          ErroresIA.mensaje(Exception(
+              'ServerException: 503 The model is overloaded https://firebasevertexai.googleapis.com/v1beta/x')),
+          contains('muy ocupada'));
+      expect(ErroresIA.mensaje(Exception('Error en https://firebasevertexai.googleapis.com')),
+          isNot(contains('activada')));
+      expect(ErroresIA.mensaje(TimeoutException('lento')), contains('tardó demasiado'));
     });
   });
 }

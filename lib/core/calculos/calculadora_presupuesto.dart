@@ -418,12 +418,28 @@ class CalculadoraPresupuesto {
     final areaCobrable =
         areaRedondeada < p.areaMinimaM2 ? p.areaMinimaM2 : areaRedondeada; // 2
     final areaDesp = areaCobrable * (1 + p.desperdicioPct / 100); // 3
-    final vidrio =
-        Dinero.redondear(areaDesp * e.cantidad * e.precioM2Centavos); // 4
+
+    // El dinero se calcula con enteros (milímetros, mm² y centésimas de
+    // porcentaje) para que sea EXACTO: sin errores de punto flotante como
+    // 0.1 + 0.2 = 0.30000000000000004. Las áreas en double son solo para
+    // mostrar.
+    final cobMm2 = _Exacto.mm(altoCob) * _Exacto.mm(anchoCob);
+    final minMm2 = (p.areaMinimaM2 * 1e6).round();
+    final areaCobMm2 = cobMm2 < minMm2 ? minMm2 : cobMm2;
+    final vidrio = _Exacto.dividir(
+      BigInt.from(areaCobMm2) *
+          BigInt.from(e.cantidad) *
+          BigInt.from(e.precioM2Centavos) *
+          BigInt.from(10000 + _Exacto.bp(p.desperdicioPct)),
+      BigInt.from(10000000000), // mm² → m² (10⁶) × centésimas de % (10⁴)
+    ); // 4
 
     final perimetro = 2 * (e.altoCm + e.anchoCm) / 100;
+    final perimetroMm = 2 * (_Exacto.mm(e.altoCm) + _Exacto.mm(e.anchoCm));
     final pulido = e.pulirCantos
-        ? Dinero.redondear(perimetro * e.cantidad * e.precioPulidoMlCentavos)
+        ? _Exacto.dividir(
+            BigInt.from(perimetroMm) * BigInt.from(e.cantidad) * BigInt.from(e.precioPulidoMlCentavos),
+            BigInt.from(1000))
         : 0;
     final procesados =
         pulido + e.perforaciones * e.precioPerforacionCentavos; // 5
@@ -432,8 +448,11 @@ class CalculadoraPresupuesto {
 
     final manoObra = switch (e.modoManoObra) {
       ModoManoObra.porPieza => e.tarifaManoObraCentavos * e.cantidad,
-      ModoManoObra.porM2 =>
-        Dinero.redondear(e.tarifaManoObraCentavos * areaPieza * e.cantidad),
+      ModoManoObra.porM2 => _Exacto.dividir(
+          BigInt.from(e.tarifaManoObraCentavos) *
+              BigInt.from(_Exacto.mm(e.altoCm) * _Exacto.mm(e.anchoCm)) *
+              BigInt.from(e.cantidad),
+          BigInt.from(1000000)),
       ModoManoObra.fijo => e.tarifaManoObraCentavos,
     }; // 6
 
@@ -473,18 +492,17 @@ class CalculadoraPresupuesto {
     final res = [for (final e in elementos) calcularElemento(e, parametros)];
     final suma = res.fold<int>(0, (s, r) => s + r.subtotal); // 8
     final adicionales = adicionalesCentavos.fold<int>(0, (s, a) => s + a); // 9
-    final margen = Dinero.redondear(
-        (suma + adicionales) * parametros.margenPct / 100); // 10
+    final margen = _Exacto.porcentaje(suma + adicionales, parametros.margenPct); // 10
     final antes = suma + adicionales + margen;
 
     var descuento = tipoDescuento == TipoDescuento.porcentaje
-        ? Dinero.redondear(antes * descuentoPct / 100)
+        ? _Exacto.porcentaje(antes, descuentoPct)
         : descuentoMontoCentavos; // 11
     if (descuento > antes) descuento = antes;
 
     final base = antes - descuento; // 12
     final iva = parametros.aplicaIva
-        ? Dinero.redondear(base * parametros.ivaPct / 100)
+        ? _Exacto.porcentaje(base, parametros.ivaPct)
         : 0; // 13
 
     return ResultadoPresupuesto(
@@ -499,4 +517,31 @@ class CalculadoraPresupuesto {
       total: base + iva, // 14
     );
   }
+}
+
+/// Aritmética exacta para el dinero: medidas en milímetros enteros,
+/// porcentajes en centésimas enteras y divisiones redondeadas al centavo
+/// (las mitades hacia arriba, como se cobra en mostrador).
+class _Exacto {
+  _Exacto._();
+
+  /// Centímetros a milímetros enteros (el vidrio se corta al milímetro).
+  static int mm(double cm) => (cm * 10).round();
+
+  /// Porcentaje a centésimas enteras: 16 % → 1600; 7.5 % → 750.
+  static int bp(double pct) => (pct * 100).round();
+
+  /// num / den redondeado al entero más cercano; las mitades se alejan de 0.
+  static int dividir(BigInt numerador, BigInt denominador) {
+    if (denominador == BigInt.zero) return 0;
+    final negativo = numerador.isNegative != denominador.isNegative;
+    final n = numerador.abs();
+    final d = denominador.abs();
+    final r = (n * BigInt.two + d) ~/ (d * BigInt.two);
+    return (negativo ? -r : r).toInt();
+  }
+
+  /// [pct] por ciento de [base] centavos, redondeado al centavo.
+  static int porcentaje(int base, double pct) =>
+      dividir(BigInt.from(base) * BigInt.from(bp(pct)), BigInt.from(10000));
 }

@@ -240,6 +240,9 @@ class ErroresIA {
   static String mensaje(Object e) {
     final t = e.toString().toLowerCase();
     if (t.contains('límite diario')) return e.toString();
+    if (t.contains('timeoutexception')) {
+      return 'La IA tardó demasiado en responder. Intenta de nuevo en un momento.';
+    }
     if (t.contains('socket') || t.contains('network') || t.contains('failed host lookup') ||
         t.contains('timeout') || t.contains('timed out')) {
       return 'La IA necesita internet. Revisa tu conexión.';
@@ -248,14 +251,23 @@ class ErroresIA {
         t.contains('rate limit')) {
       return 'Se alcanzó el límite gratuito de la IA por ahora. Intenta en unos minutos.';
     }
+    // Saturación del servidor de Google (503): no es un problema de la app ni
+    // de Firebase; se arregla solo en unos minutos.
+    if (t.contains('503') || t.contains('overloaded') || t.contains('unavailable') ||
+        t.contains('try again later')) {
+      return 'La IA de Google está muy ocupada en este momento. Intenta de nuevo en un minuto.';
+    }
     if (t.contains('app check') || t.contains('appcheck') || t.contains('app-check') ||
         t.contains('attestation') || t.contains('integrity')) {
       return 'Vidrín no pudo verificar este teléfono. Necesita los servicios de '
           'Google actualizados (algunos teléfonos Huawei no los tienen).';
     }
-    if (t.contains('not been used') || t.contains('disabled') || t.contains('permission') ||
-        t.contains('api key') || t.contains('firebasevertexai') || t.contains('firebaseml') ||
-        t.contains('403')) {
+    // Solo cuando Google dice claramente que la API está apagada o la clave no
+    // sirve. Antes bastaba con que el error mencionara la dirección del servicio
+    // y salía este aviso aunque la IA sí estuviera activada.
+    if (t.contains('has not been used') || t.contains('service_disabled') ||
+        t.contains('api_key_service_blocked') || t.contains('api key not valid') ||
+        t.contains('api_key_invalid') || (t.contains('403') && t.contains('disabled'))) {
       return 'La IA no está activada en Firebase. En la consola abre AI Logic y elige '
           '"Gemini Developer API".';
     }

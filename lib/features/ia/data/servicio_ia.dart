@@ -48,6 +48,18 @@ class ServicioIA {
     _prefs?.setString(_claveUso, LimiteIA.registrar(guardado, ahora));
   }
 
+  /// El modelo está saturado o tardó demasiado (503, «overloaded», tiempo
+  /// agotado): conviene probar con el siguiente modelo en vez de fallar.
+  static bool _modeloOcupado(Object e) {
+    if (e is TimeoutException) return true;
+    final t = e.toString().toLowerCase();
+    return t.contains('503') ||
+        t.contains('overloaded') ||
+        t.contains('unavailable') ||
+        t.contains('try again later') ||
+        t.contains('500') && t.contains('internal');
+  }
+
   static bool _modeloNoExiste(Object e) {
     final t = e.toString().toLowerCase();
     // También si el modelo no acepta la configuración de razonamiento: se
@@ -75,7 +87,7 @@ class ServicioIA {
         return r;
       } catch (e) {
         ultimo = e;
-        if (!_modeloNoExiste(e)) rethrow;
+        if (!_modeloNoExiste(e) && !_modeloOcupado(e)) rethrow;
       }
     }
     throw ultimo ?? Exception('Sin modelo disponible');
@@ -242,7 +254,7 @@ class ChatIA {
         return;
       } catch (e) {
         if (buffer.isEmpty &&
-            ServicioIA._modeloNoExiste(e) &&
+            (ServicioIA._modeloNoExiste(e) || ServicioIA._modeloOcupado(e)) &&
             _indiceModelo + 1 < ServicioIA.modelos.length) {
           _indiceModelo++;
           _sesion = null;

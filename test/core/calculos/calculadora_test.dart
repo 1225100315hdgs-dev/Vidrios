@@ -231,4 +231,41 @@ void main() {
       expect(av(100, 100, precio: 0).single, contains(r'$0'));
     });
   });
+
+  group('Cálculo exacto (enteros, sin punto flotante)', () {
+    test('desperdicio decimal y medidas con milímetros dan el centavo exacto', () {
+      // 92.5 × 116 cm = 10,730 cm² = 1.073 m²; +7.5 % = 1.153475 m²;
+      // × 3 piezas × $523.17 = $1,810.39
+      final r = calc.calcularElemento(
+          const ElementoCalculo(altoCm: 116, anchoCm: 92.5, cantidad: 3, precioM2Centavos: 52317),
+          const ParametrosCalculo(desperdicioPct: 7.5));
+      // 1,073,000 mm² × 3 × 52,317 × 10,750 / 10¹⁰ = 181,039.05… → 181,039
+      expect(r.vidrio, 181039);
+    });
+
+    test('cantidades grandes no se desbordan ni pierden centavos', () {
+      final r = calc.calcularElemento(
+          const ElementoCalculo(altoCm: 400, anchoCm: 400, cantidad: 999, precioM2Centavos: 9999999),
+          const ParametrosCalculo(desperdicioPct: 50));
+      // 16 m² × 999 × 9,999,999 × 1.5
+      expect(r.vidrio, 239759976024);
+    });
+
+    test('IVA, cargo y descuento con decimales redondean la mitad hacia arriba', () {
+      final r = calc.calcular(
+        elementos: const [
+          ElementoCalculo(altoCm: 100, anchoCm: 100, cantidad: 1, precioM2Centavos: 10005),
+        ],
+        parametros: const ParametrosCalculo(margenPct: 12.5, aplicaIva: true),
+        descuentoPct: 2.5,
+      );
+      // 10,005 + 12.5 % (1,250.625 → 1,251) = 11,256; −2.5 % (281.4 → 281)
+      // = 10,975; IVA 16 % = 1,756 → total 12,731
+      expect(r.margen, 1251);
+      expect(r.subtotalAntesDescuento, 11256);
+      expect(r.descuento, 281);
+      expect(r.iva, 1756);
+      expect(r.total, 12731);
+    });
+  });
 }

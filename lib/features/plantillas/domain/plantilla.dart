@@ -130,7 +130,9 @@ class PlantillaTrabajo {
       x == x.roundToDouble() ? x.toInt().toString() : x.toString();
 }
 
-double _r1(double x) => (x * 10).roundToDouble() / 10; // a milímetros
+/// Redondea al milímetro. La pequeña tolerancia evita que 73.45 (que en la
+/// computadora vale 73.4499999…) baje a 73.4 en lugar de subir a 73.5.
+double _r1(double x) => ((x * 10) + (x >= 0 ? 1e-9 : -1e-9)).roundToDouble() / 10;
 int _i(Map<String, double> v, String k) => (v[k] ?? 0).round();
 
 /// Plantillas incluidas. Las holguras son valores comunes del oficio y se
