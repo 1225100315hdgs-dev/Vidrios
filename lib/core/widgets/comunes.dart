@@ -263,6 +263,32 @@ class FilaImporte extends StatelessWidget {
   }
 }
 
+/// Guarda los controladores de una hoja o un diálogo y los libera cuando de
+/// verdad desaparece. Liberarlos justo después de `await showDialog` falla:
+/// mientras se anima la salida, el campo de texto todavía los usa.
+class ConCampos extends StatefulWidget {
+  const ConCampos({super.key, required this.campos, required this.child});
+
+  final List<ChangeNotifier> campos;
+  final Widget child;
+
+  @override
+  State<ConCampos> createState() => _ConCamposState();
+}
+
+class _ConCamposState extends State<ConCampos> {
+  @override
+  void dispose() {
+    for (final c in widget.campos) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// Diálogos y avisos.
 class Avisos {
   Avisos._();
@@ -277,6 +303,13 @@ class Avisos {
           backgroundColor: error ? c.error : null,
         ),
       );
+  }
+
+  /// Abre otra app (WhatsApp, teléfono, mapas) y avisa si no se pudo: un
+  /// botón que no hace nada parece descompuesto.
+  static Future<void> abrir(BuildContext context, Future<bool> accion) async {
+    if (await accion || !context.mounted) return;
+    snack(context, 'Este teléfono no tiene una app para abrirlo.', error: true);
   }
 
   static Future<bool> confirmar(

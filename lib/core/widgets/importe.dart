@@ -54,3 +54,22 @@ class Importe extends StatelessWidget {
     );
   }
 }
+
+/// Un importe al final de un renglón. Si no cabe (letra grande o un total muy
+/// largo) se encoge en lugar de salirse.
+class ImporteFila extends StatelessWidget {
+  const ImporteFila(this.texto, {super.key, this.estilo});
+
+  final String texto;
+  final TextStyle? estilo;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.36),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text(texto, maxLines: 1, style: estilo),
+    ),
+  );
+}

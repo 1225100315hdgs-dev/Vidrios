@@ -26,14 +26,25 @@ class Validadores {
     return null;
   }
 
-  /// Teléfono mexicano: exactamente 10 dígitos (se ignoran espacios y guiones).
+  /// Teléfono mexicano: 10 dígitos (se ignoran espacios, guiones y la lada de
+  /// país si se pegó de WhatsApp o de los contactos).
   static String? telefono(String? v) {
     if (v == null || v.trim().isEmpty) return 'El teléfono es obligatorio';
-    final d = soloDigitos(v);
+    final d = telefono10(v);
     return d.length == 10 ? null : 'El teléfono debe tener 10 dígitos';
   }
 
   static String soloDigitos(String v) => v.replaceAll(RegExp(r'\D'), '');
+
+  /// Los 10 dígitos de un teléfono mexicano, aunque venga como «+52 418 123
+  /// 4567», «+52 1 418…» o con el 044, 045 o 01 de antes.
+  static String telefono10(String v) {
+    final d = soloDigitos(v);
+    for (final prefijo in const ['521', '044', '045', '52', '01']) {
+      if (d.length == 10 + prefijo.length && d.startsWith(prefijo)) return d.substring(prefijo.length);
+    }
+    return d;
+  }
 
   /// RFC opcional (persona física 13 o moral 12 caracteres).
   static String? rfcOpcional(String? v) {
@@ -87,6 +98,16 @@ class Validadores {
     if (n == null) return 'Debe ser un número';
     if (n < 0) return 'No puede ser negativo';
     if (n > maximo) return 'Máximo ${Numero.corto(maximo)}%';
+    return null;
+  }
+
+  /// Un número entre [minimo] y [maximo], con su unidad en el mensaje.
+  static String? numeroEntre(String? v, double minimo, double maximo, {String unidad = ''}) {
+    final n = Numero.desdeTexto(v ?? '');
+    final u = unidad.isEmpty ? '' : ' $unidad';
+    if (n == null) return 'Escribe un número';
+    if (n < minimo) return minimo == 0 ? 'No puede ser negativo' : 'Mínimo ${Numero.corto(minimo)}$u';
+    if (n > maximo) return 'Máximo ${Numero.corto(maximo)}$u';
     return null;
   }
 

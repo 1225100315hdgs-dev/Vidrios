@@ -8,6 +8,7 @@ import '../sesion/sesion.dart';
 import '../theme/showroom.dart';
 import '../theme/iconos.dart';
 import 'rutas_firestore.dart';
+import 'sin_conexion.dart';
 
 /// ¿Hay internet y cuántos cambios faltan por subir?
 class EstadoSincronizacion {
@@ -77,17 +78,20 @@ class _AvisoState extends ConsumerState<AvisoSincronizacion> {
   @override
   void dispose() {
     _espera?.cancel();
+    ConexionConocida.sinInternet = false;
     super.dispose();
   }
 
   void _actualizar(bool sinConexion) {
     if (!sinConexion) {
       _espera?.cancel();
+      ConexionConocida.sinInternet = false;
       if (_mostrarSinConexion) setState(() => _mostrarSinConexion = false);
       return;
     }
     if (_mostrarSinConexion || (_espera?.isActive ?? false)) return;
     _espera = Timer(const Duration(seconds: 3), () {
+      ConexionConocida.sinInternet = true;
       if (mounted) setState(() => _mostrarSinConexion = true);
     });
   }

@@ -13,9 +13,17 @@ import 'dart:async';
 extension EscrituraSinConexion on Future<void> {
   Future<void> sinEsperarServidor([Duration espera = const Duration(seconds: 4)]) async {
     try {
-      await timeout(espera);
+      await timeout(ConexionConocida.sinInternet ? const Duration(milliseconds: 900) : espera);
     } on TimeoutException {
       // Pendiente de subir: Firestore lo sincroniza solo al reconectar.
     }
   }
+}
+
+/// Lo último que se supo de la conexión (lo actualiza la franja «Sin
+/// internet»). Si ya se sabe que no hay, guardar es inmediato: esperar al
+/// servidor cuatro segundos en cada toque no sirve de nada.
+class ConexionConocida {
+  ConexionConocida._();
+  static bool sinInternet = false;
 }

@@ -54,18 +54,13 @@ class Dinero {
     return -((-centavos) + 1e-7).round();
   }
 
-  /// Convierte lo que el usuario escribe ("1,250.50", "1250,5", "$300") a
-  /// centavos. Devuelve null si no es un número válido o tiene más de dos
-  /// decimales.
+  /// Convierte lo que el usuario escribe ("1,250", "1,250.50", "1250,5",
+  /// "$300") a centavos. Devuelve null si no es un número válido o tiene más
+  /// de dos decimales.
   static int? desdeTexto(String? texto) {
     if (texto == null) return null;
-    var t = texto.trim().replaceAll(' ', '').replaceAll(r'$', '');
+    final t = Numero.sinComas(texto.replaceAll(' ', '').replaceAll(r'$', ''));
     if (t.isEmpty) return null;
-    if (t.contains(',') && t.contains('.')) {
-      t = t.replaceAll(',', '');
-    } else if (t.contains(',')) {
-      t = t.replaceAll(',', '.');
-    }
     final m = RegExp(r'^(-?)(\d+)(?:\.(\d{1,2}))?$').firstMatch(t);
     if (m == null) return null;
     final enteros = int.parse(m.group(2)!);
@@ -79,16 +74,27 @@ class Dinero {
 class Numero {
   Numero._();
 
+  static final RegExp _miles = RegExp(r'^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$');
+
+  /// ¿Las comas separan miles, como se escribe en México? "1,250" y
+  /// "12,500.50" sí; "1,5", "92,5" y "0,500" no (ahí la coma es el punto
+  /// decimal).
+  static bool conMiles(String t) => _miles.hasMatch(t);
+
+  /// Deja el número con punto decimal y sin separador de miles:
+  /// "1,250" -> "1250", "1,250.5" -> "1250.5", "1,5" -> "1.5".
+  static String sinComas(String texto) {
+    final t = texto.trim();
+    final quitar = conMiles(t) || (t.contains(',') && t.contains('.'));
+    return t.replaceAll(',', quitar ? '' : '.');
+  }
+
   static double? desdeTexto(String? texto) {
     if (texto == null) return null;
-    var t = texto.trim().replaceAll(' ', '').replaceAll('%', '');
-    if (t.isEmpty) return null;
-    if (t.contains(',') && t.contains('.')) {
-      t = t.replaceAll(',', '');
-    } else if (t.contains(',')) {
-      t = t.replaceAll(',', '.');
-    }
-    return double.tryParse(t);
+    final t = sinComas(texto.replaceAll(' ', '').replaceAll('%', ''));
+    final n = t.isEmpty ? null : double.tryParse(t);
+    // "Infinity" y "NaN" también los lee Dart, pero no son un número escrito.
+    return n != null && n.isFinite ? n : null;
   }
 
   static final NumberFormat _corto = NumberFormat('#,##0.##', 'es_MX');

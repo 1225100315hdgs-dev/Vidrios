@@ -400,6 +400,7 @@ class CalculadoraPresupuesto {
       }
     }
     if (e.precioM2Centavos == 0) av.add('El precio del vidrio está en \$0');
+    if (e.cantidad >= 500) av.add('Son ${Numero.corto(e.cantidad)} piezas. ¿Es la cantidad correcta?');
     return av;
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async' show TimeoutException;
+
 import 'package:firebase_auth/firebase_auth.dart';
 
 /// Error con un mensaje listo para mostrar al usuario.
@@ -25,6 +27,7 @@ class Fallo implements Exception {
       return mensajeAuth(error.code);
     }
     if (error is FirebaseException) return mensajeFirestore(error.code);
+    if (error is TimeoutException) return mensajeFirestore('deadline-exceeded');
     return 'Ocurrió un error inesperado. Inténtalo de nuevo.';
   }
 
@@ -45,10 +48,14 @@ class Fallo implements Exception {
 
   static String mensajeFirestore(String codigo) => switch (codigo) {
     'permission-denied' => 'No tienes permiso para hacer esto.',
-    'unavailable' => 'Sin conexión con el servidor. Los cambios se guardarán al reconectar.',
+    // Lo que sí queda en espera sin internet no llega aquí (ver
+    // `sinEsperarServidor`): esto no se guardó.
+    'unavailable' => 'Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.',
+    'resource-exhausted' => 'Se llegó al límite gratis de hoy en Firebase. Mañana vuelve a funcionar.',
+    'unauthenticated' => 'Tu sesión terminó. Vuelve a entrar.',
     'not-found' => 'El registro ya no existe.',
     'already-exists' => 'El registro ya existe.',
-    'deadline-exceeded' => 'El servidor tardó demasiado. Inténtalo de nuevo.',
+    'deadline-exceeded' => 'El servidor tardó demasiado. Revisa tu internet e inténtalo de nuevo.',
     'aborted' => 'Otra persona modificó el registro. Inténtalo de nuevo.',
     _ => 'No se pudo completar la operación ($codigo).',
   };
