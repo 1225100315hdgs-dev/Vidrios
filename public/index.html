@@ -3,23 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vidrín Cotiza</title>
-<style>
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;color:#1a1c20;background:#f4f6f9;line-height:1.6}
-header{background:#19376D;color:#fff;padding:20px}
-header h1{margin:0;font-size:22px}
-main{max-width:760px;margin:0 auto;padding:20px}
-section{background:#fff;border:1px solid #d9dee6;border-radius:14px;padding:16px 20px;margin-bottom:14px}
-h2{font-size:17px;margin:0 0 6px;color:#19376D}
-footer{text-align:center;font-size:13px;color:#5b6472;padding:20px}
-a{color:#19376D}
-</style>
+<title>Vidrín Cotiza: presupuestos de vidrio y aluminio</title>
+<meta name="description" content="Vidrín Cotiza es la app para vidrierías: cotiza vidrio y aluminio en minutos, manda el PDF por WhatsApp y da seguimiento hasta la venta.">
+<meta name="theme-color" content="#F5D2E0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#330D38" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
 </head>
-<body>
-<header><h1>Vidrín Cotiza</h1><div>Vidrín Cotiza · versión 2026-12</div></header>
-<main>
-<section><h2>Presupuestos de vidrio en minutos</h2><p>App para vidrierías: plantillas de trabajos, cálculo exacto, PDF por WhatsApp y seguimiento hasta la venta.</p></section>
+<body class="portada">
+<style>
+.portada .cielo { background: var(--cielo); position: relative; overflow: hidden; }
+.portada .cielo .ancho { max-width: 68rem; padding-top: 1.6rem; position: relative; z-index: 1; }
+.portada .marca { margin-bottom: clamp(2.2rem, 8vw, 5rem); }
+.portada h1 { font-size: clamp(4.2rem, 19vw, 10.5rem); line-height: .84; }
+.portada .lema { margin: 1.1rem 0 0; font-size: clamp(1.05rem, 2.6vw, 1.35rem); font-weight: 600; line-height: 1.4; max-width: 30ch; }
+.portada .astro { position: absolute; right: 7%; top: 1.6rem; width: clamp(66px, 13vw, 150px); aspect-ratio: 1; border-radius: 50%; background: var(--astro); }
+.portada .cerro { display: block; width: 100%; height: clamp(210px, 30vw, 380px); object-fit: cover; object-position: 60% 100%; margin-top: 1.2rem; }
+.casas { display: grid; }
+.casas section { background: var(--m); color: var(--t); }
+.casas section > div { padding: 2.2rem 1.25rem 2rem; max-width: 34rem; margin: 0 auto; }
+.casas section::after { content: ""; display: block; height: 14px; background: var(--z); }
+.casas h2 { font-size: clamp(2.2rem, 8vw, 2.9rem); line-height: .96; margin-bottom: .6rem; }
+.casas p { margin: 0; font-size: 1.05rem; }
+.c1 { --m: #2A45C8; --t: #fff; --z: #16246F; } .c2 { --m: #FFB21A; --t: #1C1024; --z: #B93A1E; } .c3 { --m: #1F7A4D; --t: #fff; --z: #0C4229; }
+@media (min-width: 860px) { .casas { grid-template-columns: repeat(3, 1fr); } .casas section { display: flex; flex-direction: column; } .casas section > div { padding: 2.6rem 2rem 3rem; margin: 0; flex: 1; } }
+@media (prefers-color-scheme: dark) { .c1 { --m: #2338AE; --z: #121C59; } .c2 { --m: #E8980C; --z: #9C2D15; } .c3 { --m: #17653E; --z: #083420; } }
+.portada footer { margin-top: 0; border: 0; } .portada footer .ancho { max-width: 68rem; }
+</style>
+<header class="cielo">
+<div class="astro" aria-hidden="true"></div>
+<div class="ancho">
+<img src="icono.svg" alt="" width="64" height="64" class="marca">
+<h1>Vidrín<br>Cotiza</h1>
+<p class="lema">La app para vidrierías: presupuestos de vidrio y aluminio en minutos.</p>
+</div>
+<img class="cerro" src="cerro.svg" alt="">
+</header>
+<main class="casas">
+<section class="c1"><div><h2>Cotiza por medida</h2><p>Plantillas de trabajos y cálculo exacto de cada pieza, con los precios de tu negocio.</p></div></section>
+<section class="c2"><div><h2>Mándala por WhatsApp</h2><p>El presupuesto sale en PDF, con tu nombre y tu logotipo, listo para enviar.</p></div></section>
+<section class="c3"><div><h2>Síguela hasta la venta</h2><p>Sabes qué falta por contestar, qué se está cortando y qué ya quedó pagado.</p></div></section>
 </main>
-<footer><a href="privacidad.html">Aviso de privacidad</a> · <a href="terminos.html">Términos y condiciones</a> · <a href="eliminar-cuenta.html">Eliminar cuenta</a></footer>
+<footer><div class="ancho"><a href="privacidad.html">Aviso de privacidad</a><a href="terminos.html">Términos y condiciones</a><a href="eliminar-cuenta.html">Eliminar cuenta</a></div></footer>
 </body>
 </html>
