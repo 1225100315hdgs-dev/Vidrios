@@ -21,6 +21,8 @@ import '../domain/presupuesto.dart';
 import '../domain/venta.dart';
 import 'estado_chip.dart';
 import 'fotos_medida.dart';
+import '../../../core/widgets/glass_card.dart';
+import '../../../core/theme/cristal_theme.dart';
 
 final _presupuestoProvider = StreamProvider.autoDispose.family<Presupuesto?, String>(
     (ref, id) => ref.watch(presupuestosRepositorioProvider).observar(id));
@@ -287,21 +289,44 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                             'definitivo se asigna al reconectar.'),
                       ),
                     ),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Expanded(
-                            child: Text(Dinero.formatear(p.totalCentavos),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineMedium
-                                    ?.copyWith(fontWeight: FontWeight.bold)),
+                  GlassCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      // Encabezado con degradado: total grande, estado y cliente.
+                      Builder(builder: (context) {
+                        final cs = Theme.of(context).colorScheme;
+                        final sobre = cs.brightness == Brightness.dark ? cs.onSurface : cs.onPrimary;
+                        final tt = Theme.of(context).textTheme;
+                        return Container(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: CristalTheme.of(context).encabezado),
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                           ),
-                          EstadoChip(efectivo),
-                        ]),
-                        const SizedBox(height: 8),
+                          child: Row(children: [
+                            AvatarIniciales(p.clienteNombre, tamano: 44),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(
+                                  p.clienteNombre,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: tt.labelLarge?.copyWith(color: sobre.withValues(alpha: 0.9)),
+                                ),
+                                Text(
+                                  Dinero.formatear(p.totalCentavos),
+                                  style: tt.headlineMedium?.copyWith(color: sobre, fontWeight: FontWeight.w800),
+                                ),
+                              ]),
+                            ),
+                            EstadoChip(efectivo),
+                          ]),
+                        );
+                      }),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         FilaImporte('Fecha', Fechas.corta(p.fecha)),
                         FilaImporte('Vigente hasta', Fechas.corta(p.vigenteHasta),
                             color: efectivo == EstadoPresupuesto.vencido
@@ -335,8 +360,9 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                             FilaImporte('Venta',
                                 '${venta.estado.etiqueta} · ${Dinero.formatear(venta.totalCentavos)}'),
                         ],
-                      ]),
-                    ),
+                        ]),
+                      ),
+                    ]),
                   ),
                   const SizedBox(height: 12),
                   SeguimientoTrabajo(presupuesto: p),

@@ -22,6 +22,7 @@ import '../../presupuestos/domain/presupuesto.dart';
 import '../../presupuestos/presentation/estado_chip.dart';
 import '../../trabajo/presentation/linea_trabajo.dart';
 import '../data/cliente_app_repositorio.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Cotización vista por el cliente: la revisa, la acepta o rechaza, la firma,
 /// descarga el PDF y sigue el avance del trabajo.
@@ -140,6 +141,12 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                     child: ListView(
                     padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
                     children: [
+                      EncabezadoHero(
+                        icono: Icons.request_quote_rounded,
+                        titulo: Dinero.formatear(p.totalCentavos),
+                        subtitulo: 'Total de tu cotización · vigente hasta el ${Fechas.corta(p.vigenteHasta)}',
+                      ),
+                      const SizedBox(height: 12),
                       GlassCard(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
