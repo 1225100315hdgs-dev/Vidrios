@@ -1,7 +1,8 @@
-Íconos generados (ventana de dos hojas con sello ámbar):
+Íconos de la app: una pared bugambilia (#CF1F63) con su guardapolvo (#7A0F3A)
+y la ventana encendida (#FFD95C) con marco de tinta (#1C1024).
   icon.png             1024x1024, ícono completo
-  icon_background.png  capa de fondo (Android 8+)
-  icon_foreground.png  capa del dibujo, dentro de la zona segura
+  icon_background.png  capa de fondo: la pared (Android 8+)
+  icon_foreground.png  capa del dibujo: la ventana, dentro de la zona segura
   icon_monochrome.png  ícono temático (Android 13+)
 Para aplicarlos:  dart run flutter_launcher_icons
 El ícono de 216x216 para AppGallery está en docs/appgallery/.
