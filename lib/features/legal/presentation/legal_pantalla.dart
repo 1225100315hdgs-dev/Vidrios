@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/comunes.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/espacios.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/config/datos_legales.dart';
 import '../../auth/data/auth_repositorio.dart';
 
@@ -51,7 +52,7 @@ class LegalPantalla extends StatelessWidget {
     ),
     (
       'Eliminación de la cuenta',
-      'Desde la app: Más > Mi cuenta > Eliminar mi cuenta. Si eres el '
+      'Desde la app: Ajustes > Mi cuenta > Eliminar mi cuenta. Si eres el '
           'administrador, se borran todos los datos de tu negocio.',
     ),
     (
@@ -102,27 +103,44 @@ class LegalPantalla extends StatelessWidget {
     final esPrivacidad = documento == DocumentoLegal.privacidad;
     final secciones = esPrivacidad ? _privacidad : _terminos;
     final t = Theme.of(context).textTheme;
+    final k = Showroom.of(context);
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: Text(esPrivacidad ? 'Aviso de privacidad' : 'Términos y condiciones')),
       body: ListView(
-        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 28)),
+        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 4, 16, 28)),
         children: [
-          Text(esPrivacidad ? 'Aviso de privacidad' : 'Términos y condiciones', style: t.displaySmall),
-          const SizedBox(height: 6),
-          const Text('Versión $versionDocumentosLegales'),
-          if (!DatosLegales.completos)
-            Nota(
-              'Plantilla: llena los datos marcados con [COMPLETAR] en '
-              'lib/core/config/datos_legales.dart.',
-              tono: FachadaTheme.of(context).advertencia,
-              margen: const EdgeInsets.only(top: 18),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!DatosLegales.completos)
+                    Nota(
+                      'Plantilla: llena los datos marcados con [COMPLETAR] en '
+                      'lib/core/config/datos_legales.dart.',
+                      tono: k.advertencia,
+                      margen: const EdgeInsets.only(bottom: 14),
+                    ),
+                  Hoja(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Versión $versionDocumentosLegales', style: t.bodySmall?.copyWith(color: k.tenue)),
+                        for (final (titulo, texto) in secciones) ...[
+                          const SizedBox(height: 18),
+                          Text(titulo, style: t.titleMedium),
+                          const SizedBox(height: 3),
+                          Text(texto, style: t.bodyMedium),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          for (final (titulo, texto) in secciones) ...[
-            const SizedBox(height: 26),
-            Text(titulo, style: t.headlineSmall),
-            const SizedBox(height: 6),
-            Text(texto, style: t.bodyLarge),
-          ],
+          ),
         ],
       ),
     );

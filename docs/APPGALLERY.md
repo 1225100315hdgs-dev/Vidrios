@@ -110,7 +110,7 @@ Crea una vidriería de prueba con catálogo de ejemplo y escribe:
 Cuenta de prueba (administrador): correo ___ / contraseña ___
 La cuenta ya tiene el correo verificado y un catálogo de ejemplo.
 Para probar: Presupuestos > Nuevo > elegir cliente > Usar plantilla > Ventana corrediza > Agregar > Siguiente hasta Revisar > Guardar y ver PDF.
-Eliminar cuenta: Más > Mi cuenta > Eliminar mi cuenta.
+Eliminar cuenta: Ajustes > Mi cuenta > Eliminar mi cuenta.
 ```
 
 ## 9. Enviar a revisión

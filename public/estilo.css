@@ -1,29 +1,29 @@
-/* Identidad «Fachadas» para las páginas web: paredes planas de color, tinta,
-   cal y una sola luz amarilla. Las letras van incluidas (sin Google Fonts). */
-@font-face { font-family: "Big Shoulders"; font-weight: 800; font-display: swap; src: url(fuentes/BigShoulders-800.woff2) format("woff2"); }
-@font-face { font-family: "Onest"; font-weight: 400; font-display: swap; src: url(fuentes/Onest-400.woff2) format("woff2"); }
-@font-face { font-family: "Onest"; font-weight: 600; font-display: swap; src: url(fuentes/Onest-600.woff2) format("woff2"); }
-@font-face { font-family: "Onest"; font-weight: 700; font-display: swap; src: url(fuentes/Onest-700.woff2) format("woff2"); }
+/* Identidad «Showroom» para las páginas web: la sala clara de una vidriería,
+   hojas de vidrio y el color solo en sus cantos. La letra va incluida (sin
+   Google Fonts). */
+@font-face { font-family: "Host Grotesk"; font-weight: 400; font-display: swap; src: url(fuentes/HostGrotesk-400.woff2) format("woff2"); }
+@font-face { font-family: "Host Grotesk"; font-weight: 500; font-display: swap; src: url(fuentes/HostGrotesk-500.woff2) format("woff2"); }
+@font-face { font-family: "Host Grotesk"; font-weight: 600; font-display: swap; src: url(fuentes/HostGrotesk-600.woff2) format("woff2"); }
 
 :root {
   color-scheme: light dark;
-  --pagina: #fff; --bloque: #F2EEF4; --bloque-fuerte: #E9E3ED; --linea: #E3DBE8;
-  --tinta: #1C1024; --sobre-tinta: #fff; --suave: #62566C;
-  --muro: #CF1F63; --sobre-muro: #fff; --zoclo: #7A0F3A; --sobre-zoclo: #fff;
-  --cielo: #F5D2E0; --astro: #FF7A3D; --luz: #FFD95C; --sobre-luz: #1C1024; --apagado: #22324F;
-  --enlace: #B01454;
-  --exito-fondo: #D5F0E1; --exito: #0F5A35; --alerta-fondo: #FFE7B0; --alerta: #6B3E00;
-  --peligro-fondo: #FFD9D3; --peligro: #9B1B12;
+  --pagina: #EEF3F1; --alto: #DCE6E2; --hoja: #FDFEFE; --suave: #E6EDEA; --marcado: #D6E0DC; --linea: #DFE7E4;
+  --tinta: #0C211B; --tenue: #566A64; --accion: #0C2A22; --sobre-accion: #fff; --vidrio: #168A63;
+  --sombra: 0 16px 30px -16px rgba(12, 50, 40, .16);
+  --exito: #19A873; --exito-fondo: #DFF3EA; --exito-texto: #0B6B47;
+  --alerta: #E09A1E; --alerta-fondo: #FBEFD6; --alerta-texto: #7D4F00;
+  --peligro: #D8503F; --peligro-fondo: #FBE4E0; --peligro-texto: #A02D20;
+  --info: #3B7DE0;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --pagina: #17091F; --bloque: #2A1536; --bloque-fuerte: #361D45; --linea: #3D264B;
-    --tinta: #fff; --sobre-tinta: #1C1024; --suave: #C9B7D4;
-    --muro: #B01454; --zoclo: #5E0A2C;
-    --cielo: #330D38; --astro: #FFF4D6; --apagado: #1B0B26;
-    --enlace: #FF9CC4;
-    --exito-fondo: #123D2A; --exito: #8FE3B8; --alerta-fondo: #4A3205; --alerta: #FFD98A;
-    --peligro-fondo: #551712; --peligro: #FFB4A8;
+    --pagina: #07090D; --alto: #0D131B; --hoja: #10151C; --suave: #1B232D; --marcado: #2A3541; --linea: #212A35;
+    --tinta: #F2F6FA; --tenue: #99A6B4; --accion: #F2F6FA; --sobre-accion: #07090D; --vidrio: #3DF0AA;
+    --sombra: none;
+    --exito: #3DF0AA; --exito-fondo: #0E2B21; --exito-texto: #7DF2C4;
+    --alerta: #FFAE4A; --alerta-fondo: #2E2211; --alerta-texto: #FFC987;
+    --peligro: #FF7364; --peligro-fondo: #35191A; --peligro-texto: #FFA79C;
+    --info: #5AA9FF;
   }
 }
 
@@ -31,31 +31,38 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--pagina); color: var(--tinta);
-  font: 400 1rem/1.6 "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-variant-numeric: tabular-nums;
+  font: 400 1rem/1.55 "Host Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-h1, h2, .rotulo { font-family: "Big Shoulders", "Arial Narrow", "Onest", sans-serif; font-weight: 800; letter-spacing: -.006em; text-wrap: balance; }
-h1 { margin: 0; line-height: .94; }
-h2 { margin: 0 0 .35rem; font-size: 1.7rem; line-height: 1.06; }
+h1, h2 { margin: 0; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 7vw, 2.6rem); line-height: 1.12; }
+h2 { font-size: 1.2rem; line-height: 1.3; }
 p { margin: 0 0 .8rem; }
-a { color: var(--enlace); text-underline-offset: .18em; }
-:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; border-radius: 6px; }
-.ventana { display: block; }
+a { color: inherit; text-decoration-color: var(--vidrio); text-underline-offset: .2em; }
+:focus-visible { outline: 2.5px solid var(--vidrio); outline-offset: 3px; border-radius: 8px; }
 .ancho { width: 100%; max-width: 44rem; margin: 0 auto; padding: 0 1.25rem; }
+.tenue { color: var(--tenue); }
 
-/* Encabezado de las páginas de texto: una pared con su guardapolvo. */
-.pared { background: var(--muro); color: var(--sobre-muro); }
-.pared .ancho { padding-top: 1.4rem; padding-bottom: 2.4rem; }
-.pared h1 { font-size: clamp(2.7rem, 11vw, 4.4rem); }
-.marca { display: inline-flex; align-items: center; gap: .6rem; margin-bottom: 2.6rem; color: inherit; font-weight: 700; text-decoration: none; }
-.marca img { width: 38px; height: 38px; }
-.guardapolvo { background: var(--zoclo); color: var(--sobre-zoclo); font-size: .92rem; }
-.guardapolvo .ancho { padding-top: .65rem; padding-bottom: .65rem; }
+/* Una hoja de vidrio. Con --a (0 % a 100 %) y --c, su canto muestra el avance. */
+.hoja { position: relative; overflow: hidden; background: var(--hoja); border-radius: 24px; box-shadow: var(--sombra); padding: 1.2rem 1.25rem 1.3rem; }
+@media (prefers-color-scheme: dark) { .hoja { box-shadow: inset 0 0 0 1px var(--linea); } }
+.canto { padding-bottom: 1.55rem; }
+.canto::before, .canto::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--c, var(--vidrio)); opacity: .22; }
+.canto::after { width: var(--a, 100%); opacity: 1; transition: width .9s cubic-bezier(.2, .7, .2, 1); }
+@media (prefers-color-scheme: dark) { .canto::after { box-shadow: 0 0 16px 1px var(--c, var(--vidrio)); } }
+@media (prefers-reduced-motion: reduce) { .canto::after { transition: none; } }
 
-.texto { padding-top: 2.4rem; padding-bottom: 1rem; }
-.texto section { margin-bottom: 2.2rem; }
-.texto p { max-width: 65ch; }
+.marca { display: inline-flex; align-items: center; gap: .6rem; color: inherit; font-weight: 600; text-decoration: none; }
+.marca img { width: 36px; height: 36px; }
 
-footer { border-top: 1px solid var(--linea); margin-top: 1rem; color: var(--suave); font-size: .92rem; }
-footer .ancho { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; padding-top: 1.1rem; padding-bottom: 2.4rem; }
-footer a { color: inherit; padding: .45rem 0; }
+/* Páginas de texto. */
+.arriba { padding-top: 1.25rem; padding-bottom: 1.4rem; }
+.arriba h1 { margin-top: 1.7rem; }
+.arriba .tenue { margin: .25rem 0 0; font-size: .94rem; }
+.texto section + section { margin-top: 1.5rem; }
+.texto h2 { font-size: 1.08rem; margin-bottom: .25rem; }
+.texto p { margin: 0; max-width: 65ch; }
+
+footer { margin-top: 1.6rem; color: var(--tenue); font-size: .92rem; }
+footer .ancho { display: flex; flex-wrap: wrap; gap: .1rem 1.3rem; padding-top: .6rem; padding-bottom: 2.4rem; }
+footer a { padding: .45rem 0; text-decoration: none; }
+footer a:hover { text-decoration: underline; }

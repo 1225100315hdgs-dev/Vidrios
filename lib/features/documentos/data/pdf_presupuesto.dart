@@ -1,39 +1,40 @@
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' show Brightness, Color, Size;
+import 'dart:ui' show Rect, Size;
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/calculos/calculadora_presupuesto.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/utilidades/importe_letra.dart';
-import '../../../core/widgets/fachada.dart';
+import '../../../core/widgets/pieza.dart';
+import '../../../core/widgets/piezas_tabla.dart';
 import '../../presupuestos/domain/presupuesto.dart';
-import '../../presupuestos/presentation/casa_cotizacion.dart';
+import '../../presupuestos/presentation/tarjeta_cotizacion.dart';
 
 /// PDF del presupuesto. Usa la copia de datos del negocio y del cliente
 /// guardada en el presupuesto, así que se genera igual sin conexión.
 ///
-/// Lleva la misma idea que la app: arriba, la pared del cliente con sus piezas
-/// a escala; en el guardapolvo, el folio y las fechas.
+/// Se ve como la app: arriba, la sala con las piezas del cliente a escala y el
+/// canto del vidrio como línea; lo demás, tinta sobre blanco para que se
+/// imprima bien y gaste poca tinta.
 class PdfPresupuesto {
   PdfPresupuesto._();
 
-  static const _tinta = PdfColor.fromInt(0xFF1C1024);
-  static const _suave = PdfColor.fromInt(0xFF62566C);
-  static const _linea = PdfColor.fromInt(0xFFE3DBE8);
-  static const _luz = PdfColor.fromInt(0xFFFFD95C);
-  static const _apagado = PdfColor.fromInt(0xFF22324F);
+  static final _tinta = PdfColor.fromInt(AppPalette.tintaDia.toARGB32());
+  static final _suave = PdfColor.fromInt(AppPalette.tenueDia.toARGB32());
+  static final _linea = PdfColor.fromInt(AppPalette.lineaDia.toARGB32());
+  static final _sala = PdfColor.fromInt(AppPalette.paginaDia.toARGB32());
+  static final _vidrio = PdfColor.fromInt(AppPalette.vidrioDia.toARGB32());
 
   static const _margen = 36.0;
-  static const _altoPared = 138.0;
-  static const _altoGuardapolvo = 32.0;
-
-  static PdfColor _color(Color c) => PdfColor(c.r, c.g, c.b);
+  static const _altoSala = 164.0;
+  static const _canto = 3.0;
 
   static String nombreArchivo(Presupuesto p) => 'Presupuesto_${p.folio.replaceAll(RegExp(r'[^A-Za-z0-9-]'), '_')}.pdf';
 
@@ -45,9 +46,8 @@ class PdfPresupuesto {
     DateTime? fechaFirma,
   }) async {
     Future<pw.Font> letra(String archivo) async => pw.Font.ttf(await rootBundle.load(archivo));
-    final regular = await letra('assets/fuentes/Onest-400.ttf');
-    final negrita = await letra('assets/fuentes/Onest-700.ttf');
-    final rotulo = await letra('assets/fuentes/BigShoulders-800.ttf');
+    final regular = await letra('assets/fuentes/HostGrotesk-400.ttf');
+    final negrita = await letra('assets/fuentes/HostGrotesk-600.ttf');
     // Para los signos poco comunes que no traen las letras de la app.
     final respaldo = await letra('assets/fonts/DejaVuSans.ttf');
     pw.MemoryImage? logo;
@@ -58,6 +58,11 @@ class PdfPresupuesto {
     }
     final r = p.resultado;
     final n = p.negocio;
+    final vanos = PiezasCotizacion.vanos(p.elementos, p.tipoTrabajo);
+    final imagenes = await _imagenes([
+      ...vanos,
+      for (final e in p.elementos) ...PiezasCotizacion.vanos([e], p.tipoTrabajo, maximo: 1),
+    ]);
     final tema = pw.ThemeData.withFont(base: regular, bold: negrita, fontFallback: [respaldo]);
     final doc = pw.Document(title: 'Presupuesto ${p.folio}', author: '${n['nombre'] ?? ''}');
 
@@ -69,24 +74,27 @@ class PdfPresupuesto {
           theme: tema.copyWith(
             defaultTextStyle: tema.defaultTextStyle.copyWith(fontSize: 9, color: _tinta, lineSpacing: 1.5),
           ),
-          // La pared va de orilla a orilla, solo en la primera hoja.
-          buildBackground: (ctx) =>
-              ctx.pageNumber > 1 ? pw.SizedBox() : pw.FullPage(ignoreMargins: true, child: _pared(p, logo, rotulo)),
+          // La sala va de orilla a orilla, solo en la primera hoja.
+          buildBackground: (ctx) => ctx.pageNumber > 1
+              ? pw.SizedBox()
+              : pw.FullPage(ignoreMargins: true, child: _escena(p, logo, vanos, imagenes)),
         ),
         footer: (ctx) => pw.Align(
           alignment: pw.Alignment.centerLeft,
           child: pw.Text(
             '${n['nombre'] ?? ''}, ${p.folio}, página ${ctx.pageNumber} de ${ctx.pagesCount}',
-            style: const pw.TextStyle(fontSize: 8, color: _suave),
+            style: pw.TextStyle(fontSize: 8, color: _suave),
           ),
         ),
         build: (ctx) => [
-          pw.SizedBox(height: _altoPared + _altoGuardapolvo - _margen + 24),
-          _cliente(p, rotulo),
+          pw.SizedBox(height: _altoSala + _canto - _margen + 20),
+          _folio(p),
+          pw.SizedBox(height: 16),
+          _cliente(p),
           pw.SizedBox(height: 20),
-          _tabla(p, r.elementos),
+          _tabla(p, r.elementos, imagenes),
           pw.SizedBox(height: 14),
-          _totales(p, rotulo),
+          _totales(p),
           pw.SizedBox(height: 18),
           _condiciones(p, firmaPng: firmaPng, firmante: firmante, fechaFirma: fechaFirma),
         ],
@@ -95,13 +103,15 @@ class PdfPresupuesto {
     return doc.save();
   }
 
-  /// El encabezado: la pared del color del cliente, con el negocio, las piezas
-  /// a escala y el guardapolvo con el folio.
-  static pw.Widget _pared(Presupuesto p, pw.MemoryImage? logo, pw.Font rotulo) {
+  /// El encabezado: el negocio y, a la derecha, las piezas a escala paradas en
+  /// la sala. Abajo, el canto del vidrio.
+  static pw.Widget _escena(
+    Presupuesto p,
+    pw.MemoryImage? logo,
+    List<Vano> vanos,
+    Map<String, pw.ImageProvider> imagenes,
+  ) {
     final n = p.negocio;
-    final pintura = CasaCotizacion.pintura(p);
-    final tinta = _color(pintura.tinta(Brightness.light));
-    final tintaZoclo = _color(pintura.tintaZoclo(Brightness.light));
     final contacto = [
       '${n['direccion'] ?? ''}',
       if ('${n['telefono'] ?? ''}'.isNotEmpty) 'Tel. ${n['telefono']}',
@@ -112,76 +122,63 @@ class PdfPresupuesto {
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [
         pw.Container(
-          height: _altoPared,
-          color: _color(pintura.muro(Brightness.light)),
-          padding: const pw.EdgeInsets.fromLTRB(_margen, 26, _margen, 0),
-          child: pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+          height: _altoSala,
+          color: _sala,
+          child: pw.Stack(
             children: [
-              if (logo != null)
-                pw.Container(
-                  width: 62,
-                  height: 62,
-                  margin: const pw.EdgeInsets.only(right: 14),
-                  padding: const pw.EdgeInsets.all(5),
-                  decoration: pw.BoxDecoration(color: PdfColors.white, borderRadius: pw.BorderRadius.circular(12)),
-                  child: pw.Image(logo, fit: pw.BoxFit.contain),
-                ),
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      '${n['nombre'] ?? ''}',
-                      maxLines: 2,
-                      style: pw.TextStyle(
-                        font: rotulo,
-                        fontNormal: rotulo,
-                        fontSize: 29,
-                        color: tinta,
-                        lineSpacing: -3,
+              pw.Positioned(
+                left: PdfPageFormat.letter.width - _margen - 270,
+                top: 0,
+                child: _piezas(vanos, imagenes, ancho: 270, alto: _altoSala, arriba: 24, abajo: 26),
+              ),
+              pw.Positioned(
+                left: _margen,
+                top: 30,
+                child: pw.SizedBox(
+                  width: PdfPageFormat.letter.width - _margen * 2 - 280,
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      if (logo != null)
+                        pw.Container(
+                          height: 44,
+                          margin: const pw.EdgeInsets.only(bottom: 9),
+                          child: pw.Image(logo, fit: pw.BoxFit.contain, alignment: pw.Alignment.centerLeft),
+                        ),
+                      pw.Text(
+                        '${n['nombre'] ?? ''}',
+                        maxLines: 2,
+                        style: const pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, letterSpacing: -0.4),
                       ),
-                    ),
-                    pw.SizedBox(height: 5),
-                    for (final c in contacto) pw.Text(c, maxLines: 1, style: pw.TextStyle(fontSize: 9, color: tinta)),
-                  ],
+                      pw.SizedBox(height: 4),
+                      for (final c in contacto)
+                        pw.Text(c, maxLines: 1, style: pw.TextStyle(fontSize: 9, color: _suave)),
+                    ],
+                  ),
                 ),
-              ),
-              pw.SizedBox(width: 18),
-              _ventanas(
-                CasaCotizacion.vanos(p.elementos, p.tipoTrabajo),
-                luz: p.estado == EstadoPresupuesto.aceptado ? LuzVentana.encendida : LuzVentana.media,
-                marco: tinta,
-                ancho: 230,
-                alto: _altoPared - 26,
               ),
             ],
           ),
         ),
-        pw.Container(
-          height: _altoGuardapolvo,
-          color: _color(pintura.zoclo(Brightness.light)),
-          padding: const pw.EdgeInsets.symmetric(horizontal: _margen),
-          child: pw.Row(
-            children: [
-              pw.Expanded(
-                child: pw.Text(
-                  'Presupuesto ${p.folio}',
-                  style: pw.TextStyle(font: rotulo, fontNormal: rotulo, fontSize: 17, color: tintaZoclo),
-                ),
-              ),
-              pw.Text(
-                'Fecha: ${Fechas.corta(p.fecha)}',
-                style: pw.TextStyle(fontSize: 9.5, color: tintaZoclo, fontWeight: pw.FontWeight.bold),
-              ),
-            ],
-          ),
-        ),
+        pw.Container(height: _canto, color: _vidrio),
       ],
     );
   }
 
-  static pw.Widget _cliente(Presupuesto p, pw.Font rotulo) {
+  static pw.Widget _folio(Presupuesto p) => pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.end,
+    children: [
+      pw.Expanded(
+        child: pw.Text(
+          'Presupuesto ${p.folio}',
+          style: const pw.TextStyle(fontSize: 17, fontWeight: pw.FontWeight.bold, letterSpacing: -0.3),
+        ),
+      ),
+      pw.Text('Fecha: ${Fechas.corta(p.fecha)}', style: pw.TextStyle(fontSize: 9.5, color: _suave)),
+    ],
+  );
+
+  static pw.Widget _cliente(Presupuesto p) {
     final c = p.cliente;
     pw.Widget dato(String e, Object? v) {
       final t = '${v ?? ''}';
@@ -193,7 +190,7 @@ class PdfPresupuesto {
             children: [
               pw.TextSpan(
                 text: '$e: ',
-                style: const pw.TextStyle(fontSize: 9, color: _suave),
+                style: pw.TextStyle(fontSize: 9, color: _suave),
               ),
               pw.TextSpan(text: t, style: const pw.TextStyle(fontSize: 9)),
             ],
@@ -202,10 +199,7 @@ class PdfPresupuesto {
       );
     }
 
-    pw.Widget titulo(String t) => pw.Text(
-      t,
-      style: pw.TextStyle(font: rotulo, fontNormal: rotulo, fontSize: 21, lineSpacing: -2),
-    );
+    pw.Widget titulo(String t) => pw.Text(t, style: const pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold));
 
     final nombre = '${c['nombre'] ?? ''}'.trim();
     return pw.Row(
@@ -215,7 +209,7 @@ class PdfPresupuesto {
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text('Cliente', style: const pw.TextStyle(fontSize: 9, color: _suave)),
+              pw.Text('Cliente', style: pw.TextStyle(fontSize: 9, color: _suave)),
               titulo(nombre.isEmpty ? 'Sin nombre' : nombre),
               dato('Teléfono', c['telefono']),
               dato('Correo', c['correo']),
@@ -229,7 +223,7 @@ class PdfPresupuesto {
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text('Trabajo', style: const pw.TextStyle(fontSize: 9, color: _suave)),
+              pw.Text('Trabajo', style: pw.TextStyle(fontSize: 9, color: _suave)),
               titulo(p.tipoTrabajo.etiqueta),
               if (p.descripcion.trim().isNotEmpty)
                 pw.Padding(
@@ -243,7 +237,7 @@ class PdfPresupuesto {
     );
   }
 
-  static pw.Widget _tabla(Presupuesto p, List<ResultadoElemento> res) {
+  static pw.Widget _tabla(Presupuesto p, List<ResultadoElemento> res, Map<String, pw.ImageProvider> imagenes) {
     const relleno = pw.EdgeInsets.symmetric(horizontal: 4, vertical: 7);
     pw.Widget celda(String t, {pw.TextAlign a = pw.TextAlign.left, bool b = false}) => pw.Padding(
       padding: relleno,
@@ -258,15 +252,15 @@ class PdfPresupuesto {
       child: pw.Text(
         t,
         textAlign: a,
-        style: const pw.TextStyle(fontSize: 8.5, color: _suave),
+        style: pw.TextStyle(fontSize: 8.5, color: _suave),
       ),
     );
     final filas = <pw.TableRow>[
       pw.TableRow(
         // Si la lista sigue en otra hoja, los títulos se repiten.
         repeat: true,
-        decoration: const pw.BoxDecoration(
-          border: pw.Border(bottom: pw.BorderSide(color: _tinta, width: 1.4)),
+        decoration: pw.BoxDecoration(
+          border: pw.Border(bottom: pw.BorderSide(color: _tinta, width: 1)),
         ),
         children: [
           pw.SizedBox(),
@@ -291,21 +285,18 @@ class PdfPresupuesto {
       filas.add(
         pw.TableRow(
           verticalAlignment: pw.TableCellVerticalAlignment.middle,
-          decoration: const pw.BoxDecoration(
+          decoration: pw.BoxDecoration(
             border: pw.Border(bottom: pw.BorderSide(color: _linea, width: 0.8)),
           ),
           children: [
-            // La pieza dibujada con sus proporciones.
-            pw.Padding(
-              padding: const pw.EdgeInsets.fromLTRB(0, 7, 6, 7),
-              child: _ventanas(
-                CasaCotizacion.vanos([e], p.tipoTrabajo, maximo: 1),
-                luz: LuzVentana.apagada,
-                marco: _tinta,
-                ancho: 38,
-                alto: 32,
-                grosor: 1.6,
-              ),
+            // La pieza con sus proporciones.
+            _piezas(
+              PiezasCotizacion.vanos([e], p.tipoTrabajo, maximo: 1),
+              imagenes,
+              ancho: 46,
+              alto: 44,
+              arriba: 5,
+              abajo: 5,
             ),
             pw.Padding(
               padding: relleno,
@@ -316,7 +307,7 @@ class PdfPresupuesto {
                     '${i + 1}. ${e.nombre}',
                     style: const pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
                   ),
-                  for (final d in detalles) pw.Text(d, style: const pw.TextStyle(fontSize: 8, color: _suave)),
+                  for (final d in detalles) pw.Text(d, style: pw.TextStyle(fontSize: 8, color: _suave)),
                 ],
               ),
             ),
@@ -330,7 +321,7 @@ class PdfPresupuesto {
     }
     return pw.Table(
       columnWidths: const {
-        0: pw.FixedColumnWidth(46),
+        0: pw.FixedColumnWidth(50),
         1: pw.FlexColumnWidth(3.4),
         2: pw.FlexColumnWidth(1.5),
         3: pw.FixedColumnWidth(36),
@@ -341,14 +332,14 @@ class PdfPresupuesto {
     );
   }
 
-  static pw.Widget _totales(Presupuesto p, pw.Font rotulo) {
+  static pw.Widget _totales(Presupuesto p) {
     final r = p.resultado;
     pw.Widget fila(String e, String v) => pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 2.5, horizontal: 14),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text(e, style: const pw.TextStyle(fontSize: 9.5, color: _suave)),
+          pw.Text(e, style: pw.TextStyle(fontSize: 9.5, color: _suave)),
           pw.Text(v, style: const pw.TextStyle(fontSize: 9.5)),
         ],
       ),
@@ -371,23 +362,23 @@ class PdfPresupuesto {
                   fila('IVA ${Numero.corto(p.parametros.ivaPct)}%', Dinero.formatear(r.iva)),
                 ],
                 pw.SizedBox(height: 6),
+                // Una hoja de vidrio con el total; abajo, su canto.
                 pw.Container(
-                  decoration: pw.BoxDecoration(color: _tinta, borderRadius: pw.BorderRadius.circular(12)),
-                  padding: const pw.EdgeInsets.fromLTRB(14, 7, 14, 8),
+                  color: _sala,
+                  padding: const pw.EdgeInsets.fromLTRB(14, 8, 14, 9),
                   child: pw.Row(
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: pw.CrossAxisAlignment.center,
                     children: [
-                      pw.Text(
-                        'Total',
-                        style: const pw.TextStyle(fontSize: 11, color: PdfColors.white, fontWeight: pw.FontWeight.bold),
-                      ),
+                      pw.Text('Total', style: const pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
                       pw.Text(
                         Dinero.formatear(r.total),
-                        style: pw.TextStyle(font: rotulo, fontNormal: rotulo, fontSize: 25, color: PdfColors.white),
+                        style: const pw.TextStyle(fontSize: 21, fontWeight: pw.FontWeight.bold, letterSpacing: -0.4),
                       ),
                     ],
                   ),
                 ),
+                pw.Container(height: 2.4, color: _vidrio),
               ],
             ),
           ),
@@ -395,7 +386,7 @@ class PdfPresupuesto {
           pw.Text(
             ImporteLetra.desdeCentavos(r.total),
             textAlign: pw.TextAlign.right,
-            style: const pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
+            style: pw.TextStyle(fontSize: 8, color: _suave),
           ),
         ],
       ),
@@ -421,7 +412,7 @@ class PdfPresupuesto {
               children: [
                 pw.Text(t, style: const pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
                 pw.SizedBox(height: 1.5),
-                pw.Text(v, style: const pw.TextStyle(fontSize: 9, color: _suave)),
+                pw.Text(v, style: pw.TextStyle(fontSize: 9, color: _suave)),
               ],
             ),
           );
@@ -448,81 +439,93 @@ class PdfPresupuesto {
   static pw.Widget _firma(String t, [pw.MemoryImage? imagen]) => pw.Column(
     children: [
       if (imagen != null) pw.SizedBox(width: 170, height: 56, child: pw.Image(imagen, fit: pw.BoxFit.contain)),
-      pw.Container(width: 170, height: 1.2, color: _tinta),
+      pw.Container(width: 170, height: 0.9, color: _tinta),
       pw.SizedBox(height: 4),
-      pw.Text(t, style: const pw.TextStyle(fontSize: 8.5, color: _suave)),
+      pw.Text(t, style: pw.TextStyle(fontSize: 8.5, color: _suave)),
     ],
   );
 
-  // ------------------------------------------------------------- Ventanas
+  // --------------------------------------------------------------- Piezas
+
+  /// Las imágenes en 3D que usa la cotización, a un tamaño que se imprime
+  /// nítido sin hacer pesado el archivo.
+  static Future<Map<String, pw.ImageProvider>> _imagenes(List<Vano> vanos) async {
+    final r = <String, pw.ImageProvider>{};
+    for (final nombre in {for (final v in vanos) Piezas3D.imagen(v)}) {
+      try {
+        final datos = await rootBundle.load(Piezas3D.ruta(nombre, noche: false));
+        final completa = img.decodeWebP(datos.buffer.asUint8List(datos.offsetInBytes, datos.lengthInBytes));
+        if (completa == null) continue;
+        final chica = completa.width >= completa.height
+            ? img.copyResize(completa, width: 380, interpolation: img.Interpolation.average)
+            : img.copyResize(completa, height: 380, interpolation: img.Interpolation.average);
+        r[nombre] = pw.RawImage(
+          bytes: chica.convert(numChannels: 4).getBytes(order: img.ChannelOrder.rgba),
+          width: chica.width,
+          height: chica.height,
+        );
+      } catch (_) {
+        // Sin la imagen, la pieza se dibuja como un vidrio liso.
+      }
+    }
+    return r;
+  }
 
   /// Las piezas a escala, con el mismo acomodo que en la app.
-  static pw.Widget _ventanas(
-    List<Vano> vanos, {
-    required LuzVentana luz,
-    required PdfColor marco,
+  static pw.Widget _piezas(
+    List<Vano> vanos,
+    Map<String, pw.ImageProvider> imagenes, {
     required double ancho,
     required double alto,
-    double grosor = 2.6,
-  }) => pw.CustomPaint(
-    size: PdfPoint(ancho, alto),
-    painter: (g, s) {
-      final cajas = acomodarVanos(vanos, Size(s.x, s.y), separacion: 7);
-      for (final (i, c) in cajas.indexed) {
-        // El PDF mide de abajo hacia arriba.
-        _vano(g, c.left, s.y - c.bottom, c.width, c.height, vanos[i], luz, marco, grosor);
+    double arriba = 0,
+    double abajo = 0,
+  }) {
+    final cajas = acomodarVanos(
+      [for (final v in vanos) Piezas3D.vista(v)],
+      Size(ancho * 0.92, alto - arriba - abajo),
+      separacion: ancho * 0.05,
+      entreFilas: 14,
+      centrado: ancho < 60,
+    );
+    pw.Widget pieza(Vano v, Rect c) {
+      final nombre = Piezas3D.imagen(v);
+      final f = tablaFrente(nombre);
+      final imagen = imagenes[nombre];
+      final ficha = tablaPiezas[nombre];
+      if (imagen == null || ficha == null) {
+        return pw.Positioned(
+          left: c.left,
+          top: c.top + arriba,
+          child: pw.Container(
+            width: c.width,
+            height: c.height,
+            decoration: pw.BoxDecoration(
+              color: PdfColors.white,
+              border: pw.Border.all(color: _vidrio),
+            ),
+          ),
+        );
       }
-    },
-  );
-
-  static void _vano(
-    PdfGraphics g,
-    double x,
-    double y,
-    double w,
-    double h,
-    Vano v,
-    LuzVentana luz,
-    PdfColor marco,
-    double grosor,
-  ) {
-    void caja(double x, double y, double w, double h, PdfColor c) => g
-      ..setFillColor(c)
-      ..drawRect(x, y, w, h)
-      ..fillPath();
-
-    final m = math.max(1.0, math.min(grosor, math.min(w, h) * 0.08));
-    final hojas = math.max(v.tipo == TipoVano.barandal ? 2 : 1, v.hojas);
-    caja(x, y, w, h, marco);
-    final a = (w - m * (hojas + 1)) / hojas;
-    if (a <= 0) return;
-    for (var i = 0; i < hojas; i++) {
-      final hx = x + m + i * (a + m), hy = y + m, hh = h - m * 2;
-      caja(hx, hy, a, hh, luz == LuzVentana.encendida ? _luz : _apagado);
-      if (luz == LuzVentana.media) {
-        g
-          ..setFillColor(_luz)
-          ..moveTo(hx, hy)
-          ..lineTo(hx + a, hy + hh)
-          ..lineTo(hx + a, hy)
-          ..closePath()
-          ..fillPath();
-      }
-      if (luz == LuzVentana.apagada || v.tipo == TipoVano.espejo) {
-        // Reflejo del vidrio.
-        g
-          ..saveContext()
-          ..setGraphicState(const PdfGraphicState(opacity: 0.2))
-          ..setFillColor(PdfColors.white)
-          ..moveTo(hx + a * 0.10, hy)
-          ..lineTo(hx + a * 0.66, hy + hh)
-          ..lineTo(hx + a * 0.94, hy + hh)
-          ..lineTo(hx + a * 0.38, hy)
-          ..closePath()
-          ..fillPath()
-          ..restoreContext();
-      }
-      if (v.tipo == TipoVano.puerta) caja(hx + a - m * 2.6, hy + hh * 0.39, m * 1.1, hh * 0.22, marco);
+      // El frente de la imagen cae justo en la caja de la pieza, sin deformar.
+      final w = c.width / f.width, h = w * ficha.alto / ficha.ancho;
+      return pw.Positioned(
+        left: c.left - f.left * w,
+        top: arriba + c.bottom - f.bottom * h,
+        child: pw.SizedBox(
+          width: w,
+          height: h,
+          child: pw.Image(imagen, fit: pw.BoxFit.fill),
+        ),
+      );
     }
+
+    return pw.SizedBox(
+      width: ancho,
+      height: alto,
+      child: pw.Stack(
+        overflow: pw.Overflow.visible,
+        children: [for (final (i, c) in cajas.indexed) pieza(vanos[i], c)],
+      ),
+    );
   }
 }

@@ -8,92 +8,87 @@
 <title>Tu cotización</title>
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="stylesheet" href="estilo.css">
+<meta name="theme-color" content="#EEF3F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07090D" media="(prefers-color-scheme: dark)">
 <style>
-  /* La cotización es una casa: su pintura es la del cliente (la misma que ve
-     la vidriería en la app), sus ventanas son las piezas a escala y la luz
-     dice en qué va. */
-  body { --muro: var(--m-dia); --zoclo: var(--z-dia); --sobre-muro: var(--tm-dia); --sobre-zoclo: var(--tz-dia); }
+  .sala { background: linear-gradient(var(--pagina), var(--alto) 58%, var(--pagina)); }
+  .negocio { padding-top: 1.2rem; margin: 0; font-weight: 600; }
+
+  /* Las piezas de la cotización, a escala, paradas en la sala. */
+  .escena { position: relative; width: 100%; max-width: 40rem; margin: 0 auto; aspect-ratio: 640 / 372; }
+  .escena img, .muestra img { position: absolute; display: block; }
+  .escena span { position: absolute; font-size: clamp(.72rem, 2.9vw, .86rem); font-weight: 500; white-space: nowrap; }
+  .muestra { position: relative; width: 62px; height: 58px; }
+  .noche { display: none !important; }
   @media (prefers-color-scheme: dark) {
-    body { --muro: var(--m-noche); --zoclo: var(--z-noche); --sobre-muro: var(--tm-noche); --sobre-zoclo: var(--tz-noche); }
+    .dia { display: none !important; } .noche { display: block !important; filter: url(#encendida); }
   }
-  .casa { background: var(--muro); color: var(--sobre-muro); }
-  .casa .ancho { padding-top: 1.5rem; display: flow-root; }
-  .negocio { display: flex; align-items: center; gap: .6rem; margin: 0 0 1.6rem; font-weight: 700; }
+
+  .resumen { padding-bottom: 1.3rem; }
+  .resumen p { margin: 0; }
   /* Los importes largos se achican para caber en un renglón. */
-  .total { font-size: min(clamp(3.6rem, 17vw, 6rem), calc((100vw - 2.5rem) / var(--n) / .42)); line-height: .9; white-space: nowrap; }
-  .para { margin: .7rem 0 1.4rem; font-weight: 600; max-width: 34ch; }
-  .casa svg { display: block; width: 100%; height: auto; }
-  .franja { background: var(--zoclo); color: var(--sobre-zoclo); font-size: .95rem; }
-  .franja .ancho { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding-top: .75rem; padding-bottom: .75rem; }
-  .franja strong { margin-right: auto; }
+  .total { font-size: min(clamp(2.5rem, 12vw, 3.5rem), calc((100vw - 2.5rem) / var(--n) / .58)); line-height: 1.12; letter-spacing: -.04em; white-space: nowrap; }
+  .total small { font-size: .62em; }
+  .estado { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1rem; margin-top: .35rem !important; }
+  .estado b { display: inline-flex; align-items: center; gap: .5rem; font-weight: 500; }
+  .estado b::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  @media (prefers-color-scheme: dark) { .estado b::before { box-shadow: 0 0 9px var(--c); } }
 
-  main .bloque { padding-top: 2.1rem; }
-  h2 { font-size: 1.95rem; }
-  .suave { color: var(--suave); }
+  main { display: grid; gap: .8rem; }
+  main h2 + * { margin-top: .5rem; }
 
-  .boton { display: flex; align-items: center; justify-content: center; gap: .7rem; width: 100%; min-height: 58px;
-    border: 0; border-radius: 999px; padding: .5rem 1.4rem; font: 700 1.06rem/1.2 "Onest", system-ui, sans-serif; cursor: pointer;
-    text-align: center; text-decoration: none; margin-top: .7rem; }
-  .accion { background: var(--tinta); color: var(--sobre-tinta); }
-  .accion::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--luz); }
-  .tonal { background: var(--bloque-fuerte); color: var(--tinta); }
+  .boton { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; border: 0; border-radius: 999px;
+    padding: .5rem 1.4rem; margin-top: .6rem; font: 600 1.02rem/1.2 "Host Grotesk", system-ui, sans-serif; cursor: pointer; text-align: center; text-decoration: none; }
+  .accion { background: var(--accion); color: var(--sobre-accion); }
+  .otro { background: var(--suave); color: var(--tinta); font-weight: 500; }
   .boton:disabled { opacity: .5; cursor: default; }
-  textarea { display: block; width: 100%; min-height: 88px; border: 0; border-radius: 18px; padding: .9rem 1rem; resize: vertical;
-    font: inherit; background: var(--bloque); color: inherit; margin: .4rem 0 .3rem; }
-  textarea::placeholder { color: var(--suave); opacity: 1; }
-  label { font-weight: 600; }
+  textarea { display: block; width: 100%; min-height: 84px; border: 0; border-radius: 18px; padding: .8rem 1rem; resize: vertical;
+    font: inherit; background: var(--suave); color: inherit; margin: .35rem 0 .3rem; }
+  textarea::placeholder { color: var(--tenue); opacity: 1; }
+  label { font-size: .94rem; color: var(--tenue); }
 
-  .aviso { border-radius: 18px; padding: 1rem 1.1rem; font-weight: 600; margin: 0; }
-  .aviso.ok { background: var(--exito-fondo); color: var(--exito); }
-  .aviso.mal { background: var(--peligro-fondo); color: var(--peligro); }
-  .aviso.ojo { background: var(--alerta-fondo); color: var(--alerta); }
+  .aviso { border-radius: 18px; padding: .85rem 1rem; margin: 0; }
+  .aviso.ok { background: var(--exito-fondo); color: var(--exito-texto); }
+  .aviso.mal { background: var(--peligro-fondo); color: var(--peligro-texto); }
+  .aviso.ojo { background: var(--alerta-fondo); color: var(--alerta-texto); }
 
-  .etapas { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 1rem 0 .7rem; }
-  .etapas li { font-size: clamp(.64rem, 3.1vw, .9rem); line-height: 1.2; font-weight: 600; color: var(--suave); }
-  .etapas li svg { display: block; width: 100%; height: auto; margin-bottom: .5rem; }
+  .etapas { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 0; margin: .9rem 0 0; }
+  .etapas li { font-size: clamp(.63rem, 2.85vw, .88rem); line-height: 1.2; color: var(--tenue); }
+  .etapas li::before { content: ""; display: block; width: 8px; height: 8px; margin: 2px 0 .55rem; border-radius: 50%; background: var(--marcado); }
   .etapas .hecha { color: var(--tinta); }
+  .etapas .hecha::before { background: var(--c); }
+  .etapas [aria-current] { font-weight: 600; }
+  .etapas [aria-current]::before { width: 12px; height: 12px; margin-top: 0; margin-bottom: calc(.55rem - 2px); }
 
-  .partida { display: grid; grid-template-columns: 74px 1fr auto; gap: .2rem .95rem; align-items: center; padding: .85rem 0; border-top: 1px solid var(--linea); }
+  .partida { display: grid; grid-template-columns: 62px 1fr auto; gap: .2rem .9rem; align-items: center; padding: .75rem 0; border-top: 1px solid var(--linea); }
   .partida:first-of-type { border-top: 0; }
-  .partida svg { width: 74px; height: 62px; }
-  .partida b { font-weight: 700; } .partida small { display: block; font-size: .92rem; color: var(--suave); line-height: 1.4; }
+  .partida b { font-weight: 500; } .partida small { display: block; font-size: .9rem; color: var(--tenue); line-height: 1.4; }
   .junto { white-space: nowrap; }
-  .partida .importe { font-weight: 700; white-space: nowrap; }
-  @media (max-width: 359px) {
-    .partida { grid-template-columns: 58px minmax(0, 1fr); }
-    .partida svg { width: 58px; height: 49px; }
-    .partida .importe { grid-column: 2; }
-  }
-  .cuentas { margin-top: .4rem; border-top: 1px solid var(--linea); padding-top: .9rem; }
-  .cuentas div { display: flex; justify-content: space-between; gap: 1rem; padding: .15rem 0; }
-  .cuentas .final { align-items: baseline; padding-top: .5rem; font-weight: 700; }
-  .cuentas .final .rotulo { font-size: 2.3rem; line-height: 1; }
+  .partida .importe { font-weight: 500; white-space: nowrap; }
+  @media (max-width: 359px) { .partida .importe { grid-column: 2; } }
+  .cuentas { border-top: 1px solid var(--linea); padding-top: .8rem; }
+  .cuentas div { display: flex; justify-content: space-between; gap: 1rem; padding: .1rem 0; color: var(--tenue); }
+  .cuentas .final { align-items: baseline; padding-top: .35rem; color: var(--tinta); font-weight: 600; }
+  .cuentas .final span:last-child { font-size: 1.5rem; letter-spacing: -.02em; }
 
-  /* Las ventanas dibujadas */
-  .marco { fill: var(--trazo, var(--sobre-muro)); } .vidrio { fill: var(--apagado); }
-  .luz { fill: var(--luz); } .brillo { fill: #fff; fill-opacity: .16; }
-  .raya { stroke: var(--trazo, var(--sobre-muro)); fill: none; }
-  .suelto { --trazo: var(--tinta); }
-  .prende .luz { animation: prende .45s ease-out both; animation-delay: calc(var(--i) * 110ms + 150ms); }
-  @keyframes prende { from { opacity: 0; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .prende .luz { animation: none; } }
+  .espera { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: .9rem; text-align: center; padding: 2rem; }
+  .espera img { width: 72px; height: 72px; } .espera p { max-width: 34ch; margin: 0; }
 
-  .espera { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; padding: 2rem; }
-  .espera img { width: 76px; height: 76px; } .espera p { max-width: 34ch; margin: 0; }
-
-  dialog { border: 0; border-radius: 30px; padding: 1.6rem 1.4rem 1.4rem; max-width: 24rem; width: calc(100% - 2.5rem); background: var(--pagina); color: var(--tinta); }
-  dialog::backdrop { background: rgba(28, 16, 36, .6); }
+  dialog { border: 0; border-radius: 26px; padding: 1.4rem 1.3rem 1.3rem; max-width: 24rem; width: calc(100% - 2.5rem); background: var(--hoja); color: var(--tinta); }
+  dialog::backdrop { background: rgba(6, 18, 14, .55); }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="encendida" color-interpolation-filters="sRGB"><feColorMatrix id="luz" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></svg>
 <div id="app"><div class="espera"><img src="icono.svg" alt=""><p>Cargando tu cotización…</p></div></div>
 <dialog id="confirmar" aria-labelledby="confirmar-titulo">
   <h2 id="confirmar-titulo">¿No vas a continuar?</h2>
-  <p class="suave">Le avisamos a la vidriería que por ahora no quieres este trabajo.</p>
+  <p class="tenue">Le avisamos a la vidriería que por ahora no quieres este trabajo.</p>
   <button class="boton accion" id="confirmar-no" type="button">Regresar</button>
-  <button class="boton tonal" id="confirmar-si" type="button">Sí, no continuar</button>
+  <button class="boton otro" id="confirmar-si" type="button">Sí, no continuar</button>
 </dialog>
 <script src="portal-config.js"></script>
+<script src="piezas.js"></script>
 <script type="module">
   // Portal del cliente de Vidrín Cotiza. Lee publicos/{token} de
   // Firestore (solo lectura de ESE documento) y permite responder una vez.
@@ -106,108 +101,93 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dinero = (c) => (Number(c || 0) / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
   const fecha = (t) => t && t.toDate ? t.toDate().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const error = (m) => { app$.innerHTML = `<div class="espera"><img src="icono.svg" alt=""><h1 style="font-size:2.6rem">No se pudo abrir</h1><p class="suave">${esc(m)}</p></div>`; };
+  const error = (m) => { app$.innerHTML = `<div class="espera"><img src="icono.svg" alt=""><h1>No se pudo abrir</h1><p class="tenue">${esc(m)}</p></div>`; };
 
-  // ---------------------------------------------------------------- Pintura
-  // Muro y guardapolvo, de día y de noche. Mismo orden y mismo reparto que
-  // Pintura.para() en la app: al mismo cliente le toca la misma casa.
-  const PINTURAS = [
-    ['#CF1F63', '#7A0F3A', '#B01454', '#5E0A2C'], ['#B4D0FA', '#2A45C8', '#86AAE8', '#2338AE'],
-    ['#FFB21A', '#B93A1E', '#E8980C', '#9C2D15'], ['#2A45C8', '#16246F', '#2338AE', '#121C59'],
-    ['#A5E0C6', '#1F7A4D', '#63B595', '#17653E'], ['#C2401F', '#72200C', '#A3321A', '#591809'],
-    ['#F7B9A6', '#8E1D4C', '#E09A85', '#741640'], ['#1F7A4D', '#0C4229', '#17653E', '#083420'],
-    ['#6D4BC9', '#3A2580', '#5A3CB0', '#2D1C69'],
-  ];
-  const brillo = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
-    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-    .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
-  const contraste = (a, b) => { const [x, y] = [brillo(a), brillo(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const tinta = (f) => (contraste(f, '#1C1024') >= contraste(f, '#FFFFFF') ? '#1C1024' : '#FFFFFF');
-  const pintura = (nombre) => {
-    let n = 7;
-    for (const c of nombre.trim().toLowerCase().split('')) n = (n * 31 + c.charCodeAt(0)) & 0x7fffffff;
-    return PINTURAS[n % PINTURAS.length];
-  };
-  const pintarCasa = (nombre) => {
-    const p = pintura(nombre), e = document.body.style;
-    ['dia', 'noche'].forEach((h, i) => {
-      e.setProperty(`--m-${h}`, p[i * 2]); e.setProperty(`--z-${h}`, p[i * 2 + 1]);
-      e.setProperty(`--tm-${h}`, tinta(p[i * 2])); e.setProperty(`--tz-${h}`, tinta(p[i * 2 + 1]));
-    });
-    for (const [i, q] of [[0, 'light'], [2, 'dark']]) {
-      const m = document.createElement('meta');
-      m.name = 'theme-color'; m.media = `(prefers-color-scheme: ${q})`; m.content = p[i];
-      document.head.querySelector(`meta[name=theme-color][media*=${q}]`)?.remove();
-      document.head.append(m);
-    }
-  };
+  // Los centavos van más chicos, como en la app.
+  const grande = (c) => { const [a, b] = dinero(c).split('.'); return `${a}<small>.${b}</small>`; };
 
-  // --------------------------------------------------------------- Ventanas
-  // «120.0 × 150.0 cm» → un hueco con sus hojas y su tipo.
+  // ---------------------------------------------------------------- Piezas
+  // «150.0 × 120.0 cm» y su nombre → qué pieza es y en cuántas hojas va.
   const vano = (p) => {
     const m = String(p.medidas || '').match(/([\d.]+)\s*[×x]\s*([\d.]+)/);
     if (!m || !(+m[1] > 0) || !(+m[2] > 0)) return null;
     const w = +m[1], h = +m[2], n = String(p.descripcion || '').toLowerCase();
-    if (n.includes('espejo')) return { w, h, hojas: 1, tipo: 'espejo' };
-    if (n.includes('puerta')) return { w, h, hojas: w > 110 ? 2 : 1, tipo: 'puerta' };
-    if (n.includes('barandal')) return { w, h, hojas: Math.min(5, Math.max(2, Math.round(w / 100))), tipo: 'barandal' };
-    return { w, h, hojas: w < 75 ? 1 : w < 210 ? 2 : w < 330 ? 3 : 4, tipo: 'ventana' };
+    const es = (...x) => x.some((y) => n.includes(y));
+    if (es('espejo')) return { w, h, f: 'espejo' };
+    if (es('cancel')) return { w, h, f: w >= 75 ? 'cancel' : 'puerta1' };
+    if (es('puerta')) return { w, h, f: w > 110 ? 'puerta2' : 'puerta1' };
+    if (es('barandal')) return { w, h, f: 'barandal' };
+    if (es('domo')) return { w, h, f: 'domo' };
+    if (es('vitrina')) return { w, h, f: 'vitrina' };
+    if (es('división', 'division')) return { w, h, f: 'division' };
+    return { w, h, f: 'ventana' + (w < 75 ? 1 : w < 210 ? 2 : w < 330 ? 3 : 4) };
   };
 
-  // Las acomoda lo más grande posible, en una a tres filas, apoyadas abajo.
-  const acomodar = (vs, W, H, sep) => {
+  // De su familia, la de proporción más parecida; y cómo se ve su tamaño (está
+  // un poco girada). Igual que en la app.
+  const TABLA = window.PIEZAS || {};
+  const vestir = (v) => {
+    let nombre = '', d = Infinity;
+    for (const k in TABLA) {
+      if (!k.startsWith(v.f + '_')) continue;
+      const x = Math.abs(Math.log(v.w / v.h) - Math.log(TABLA[k][0]));
+      if (x < d) { d = x; nombre = k; }
+    }
+    if (!nombre) return null;
+    const [razon, an, al, x0, y0, x1, y1] = TABLA[nombre];
+    const pr = ((x1 - x0) * an) / ((y1 - y0) * al);
+    return { ...v, nombre, cw: v.w * 0.7, ch: v.h * 0.7 * razon / pr, x0, y0, fw: x1 - x0, fh: y1 - y0 };
+  };
+
+  // Las acomoda lo más grande posible, en una a tres filas, paradas en el piso.
+  const acomodar = (vs, W, H, sep, entre) => {
     let mejor = -1, filas = [];
     for (let f = 1; f <= Math.min(3, vs.length); f++) {
       const por = Math.ceil(vs.length / f), g = [];
       for (let i = 0; i < vs.length; i += por) g.push(vs.slice(i, i + por));
       let e = Infinity, alto = 0;
       for (const x of g) {
-        e = Math.min(e, (W - sep * (x.length - 1)) / x.reduce((s, v) => s + v.w, 0));
-        alto += Math.max(...x.map((v) => v.h));
+        e = Math.min(e, (W - sep * (x.length - 1)) / x.reduce((s, v) => s + v.cw, 0));
+        alto += Math.max(...x.map((v) => v.ch));
       }
-      e = Math.min(e, (H - sep * (g.length - 1)) / alto);
+      e = Math.min(e, (H - entre * (g.length - 1)) / alto);
       if (e > mejor) { mejor = e; filas = g; }
     }
     if (!(mejor > 0)) return [];
     const r = []; let piso = H;
     for (const g of [...filas].reverse()) {
-      let x = 0;
-      const alto = Math.max(...g.map((v) => v.h * mejor));
-      for (const v of g) { r.push({ v, x, y: piso - v.h * mejor, w: v.w * mejor, h: v.h * mejor }); x += v.w * mejor + sep; }
-      piso -= alto + sep;
+      const alto = Math.max(...g.map((v) => v.ch * mejor));
+      let x = (W - g.reduce((s, v) => s + v.cw * mejor, 0) - sep * (g.length - 1)) / 2;
+      for (const v of g) { r.unshift({ v, x, y: piso - v.ch * mejor, w: v.cw * mejor, h: v.ch * mejor }); x += v.cw * mejor + sep; }
+      piso -= alto + entre;
     }
-    return r;
+    return r.sort((a, b) => a.y + a.h - b.y - b.h);
   };
 
-  const n1 = (v) => Math.round(v * 10) / 10;
-  const rect = (c, x, y, w, h, r = 0) => `<rect class="${c}" x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}"${r ? ` rx="${n1(r)}"` : ''}/>`;
-  const dibujar = ({ v, x, y, w, h }, luz, i, grosor) => {
-    const g = Math.max(1.4, Math.min(grosor, Math.min(w, h) * 0.08));
-    let s = `<g style="--i:${i}">` + rect('marco', x, y, w, h, g * 0.7);
-    const a = (w - g * (v.hojas + 1)) / v.hojas;
-    if (a <= 0) return s + '</g>';
-    for (let k = 0; k < v.hojas; k++) {
-      const hx = x + g + k * (a + g), hy = y + g, hh = h - g * 2;
-      s += rect('vidrio', hx, hy, a, hh);
-      if (luz === 'encendida') s += rect('luz', hx, hy, a, hh);
-      if (luz === 'media') s += `<path class="luz" d="M${n1(hx)} ${n1(hy + hh)}L${n1(hx + a)} ${n1(hy)}V${n1(hy + hh)}z"/>`;
-      if (luz === 'apagada' || v.tipo === 'espejo') s += `<path class="brillo" d="M${n1(hx + a * 0.1)} ${n1(hy + hh)}L${n1(hx + a * 0.66)} ${n1(hy)}H${n1(hx + a * 0.94)}L${n1(hx + a * 0.38)} ${n1(hy + hh)}z"/>`;
-      if (v.tipo === 'puerta') s += rect('marco', hx + a - g * 2.6, hy + hh * 0.39, g * 1.1, hh * 0.22, g * 0.5);
-    }
-    if (luz === 'cerrada') s += `<path class="raya" stroke-width="${n1(g)}" d="M${n1(x)} ${n1(y)}l${n1(w)} ${n1(h)}M${n1(x + w)} ${n1(y)}l${n1(-w)} ${n1(h)}"/>`;
-    return s + '</g>';
+  const pct = (v, t) => Math.round(v / t * 1e4) / 100 + '%';
+  const imagen = ({ v, x, y, w, h }, W, H) => {
+    const iw = w / v.fw, ih = h / v.fh;
+    const e = `left:${pct(x - v.x0 * iw, W)};top:${pct(y - v.y0 * ih, H)};width:${pct(iw, W)};height:${pct(ih, H)}`;
+    return `<img class="dia" src="piezas/${v.nombre}.webp" alt="" style="${e}"><img class="noche" src="piezas/${v.nombre}_noche.webp" alt="" loading="lazy" style="${e}">`;
   };
-  const ventanas = (vs, W, H, luz, { grosor = 4, sep = 12, clase = '' } = {}) => {
-    const r = acomodar(vs, W, H, sep);
+  const escena = (vs) => {
+    const W = 640, H = 372, pocas = vs.length <= 4, r = acomodar(vs, W - 96, H - 92, 34, pocas ? 50 : 22);
     if (!r.length) return '';
-    const alto = H - Math.min(...r.map((c) => c.y));
-    return `<svg class="${clase}" viewBox="0 ${n1(H - alto)} ${W} ${n1(alto)}" aria-hidden="true">${r.map((c, i) => dibujar(c, luz, i, grosor)).join('')}</svg>`;
+    const medida = (x) => String(Math.round(x * 10) / 10);
+    return `<div class="escena" aria-hidden="true">${r.map((k) => {
+      const c = { ...k, x: k.x + 44, y: k.y + 44 };
+      return imagen(c, W, H) + (pocas ? `<span style="left:${pct(c.x, W)};top:${pct(c.y - 27, H)}">${medida(k.v.w)} × ${medida(k.v.h)}${vs.length > 2 ? '' : ' cm'}</span>` : '');
+    }).join('')}</div>`;
   };
-  // Una pieza suelta centrada en su recuadro (lista del detalle).
-  const pieza = (v) => {
+  const muestra = (v) => {
     if (!v) return '<span></span>';
-    const e = Math.min(74 / v.w, 62 / v.h), w = v.w * e, h = v.h * e;
-    return `<svg class="suelto" viewBox="0 0 74 62" aria-hidden="true">${dibujar({ v, x: (74 - w) / 2, y: 62 - h, w, h }, 'apagada', 0, 3)}</svg>`;
+    const e = Math.min(50 / v.cw, 48 / v.ch), w = v.cw * e, h = v.ch * e;
+    return `<div class="muestra" aria-hidden="true">${imagen({ v, x: (62 - w) / 2, y: 53 - h, w, h }, 62, 58)}</div>`;
+  };
+  // De noche la orilla de las piezas se enciende del color del estado.
+  const encender = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3));
+    document.getElementById('luz').setAttribute('values', `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`);
   };
 
   const ETAPAS = [
@@ -271,22 +251,22 @@
       const etapaActual = aprobado ? Math.max(1, ETAPAS.findIndex((e) => e[0] === d.etapa)) : 0;
       const tel = String(negocio.telefono || '').replace(/\D/g, '');
       const wa = tel.length === 10 ? `https://wa.me/52${tel}` : (tel ? `https://wa.me/${tel}` : '');
-      pintarCasa(String(d.clienteNombre || '').trim() || String(d.folio || ''));
 
       const piezas = d.partidas || [];
       const vanos = [];
       for (const p of piezas) {
-        const v = vano(p);
-        for (let i = 0; v && i < (Number(p.cantidad) || 1) && vanos.length < 8; i++) vanos.push(v);
+        const v = vano(p), x = v && vestir(v);
+        for (let i = 0; x && i < (Number(p.cantidad) || 1) && vanos.length < 6; i++) vanos.push(x);
       }
-      const luz = aprobado ? 'encendida' : cerrada ? 'cerrada' : 'media';
       const estado = aprobado ? (etapaActual === 3 ? 'En instalación' : ETAPAS[etapaActual][1]) : d.respuesta === 'rechazada' ? 'No continuó' : vencida ? 'Vencida' : cerrada ? 'Cancelada' : 'Por aprobar';
+      const color = aprobado ? 'var(--exito)' : cerrada ? 'var(--peligro)' : 'var(--info)';
+      encender(aprobado ? '#3DF0AA' : cerrada ? '#FF7364' : '#5AA9FF');
 
       const partidas = piezas.map((p) => {
         // La descripción llega como «Ventana · Vidrio claro 6 mm».
         const [nombre, ...resto] = String(p.descripcion || '').split(' · ');
         const n = Number(p.cantidad) || 1;
-        return `<div class="partida">${pieza(vano(p))}
+        return `<div class="partida">${muestra(vano(p) && vestir(vano(p)))}
           <div><b>${esc(nombre)}</b><small>${resto.length ? esc(resto.join(', ')) + '<br>' : ''}<span class="junto">${esc(p.medidas)},</span> <span class="junto">${n} ${n === 1 ? 'pieza' : 'piezas'}</span></small></div>
           <span class="importe">${p.importeCentavos ? dinero(p.importeCentavos) : ''}</span></div>`;
       }).join('');
@@ -305,48 +285,47 @@
           <textarea id="comentario" rows="2" maxlength="500" placeholder="Fecha preferida, dudas…"></textarea>
           <p class="aviso mal" id="falla" role="alert" hidden></p>
           <button class="boton accion" id="aprobar" type="button">Aprobar cotización</button>
-          <button class="boton tonal" id="rechazar" type="button">No por ahora</button>`;
+          <button class="boton otro" id="rechazar" type="button">No por ahora</button>`;
       }
 
-      const unaVentana = { w: 100, h: 116, hojas: 2, tipo: 'ventana' };
       const avance = aprobado ? `
-        <section class="bloque"><h2>Así va tu trabajo</h2>
+        <section class="hoja canto" style="--c:${color};--a:${(etapaActual + 1) * 20}%"><h2>Así va tu trabajo</h2>
           <ol class="etapas">${ETAPAS.map((e, i) => `
-            <li class="${i <= etapaActual ? 'hecha' : ''}"${i === etapaActual ? ' aria-current="step"' : ''}>
-              ${ventanas([unaVentana], 100, 116, i <= etapaActual ? 'encendida' : 'apagada', { grosor: 7, clase: 'suelto' })}${e[1]}</li>`).join('')}</ol>
+            <li class="${i <= etapaActual ? 'hecha' : ''}"${i === etapaActual ? ' aria-current="step"' : ''}>${e[1]}</li>`).join('')}</ol>
         </section>` : '';
 
-      const pago = d.anticipoCentavos > 0 && /^https:\/\//.test(d.ligaPago || '')
-        ? `<section class="bloque"><h2>Anticipo de ${dinero(d.anticipoCentavos)}</h2><p class="suave">Con el anticipo empezamos tu trabajo.</p>
+      // Vencida o rechazada ya no se cobra.
+      const pago = !cerrada && d.anticipoCentavos > 0 && /^https:\/\//.test(d.ligaPago || '')
+        ? `<section class="hoja"><h2>Anticipo de ${dinero(d.anticipoCentavos)}</h2><p class="tenue">Con el anticipo empezamos tu trabajo.</p>
            <a class="boton accion" href="${esc(d.ligaPago)}" target="_blank" rel="noopener">Pagar anticipo</a></section>` : '';
 
       app$.innerHTML = `
-        <header>
-          <div class="casa"><div class="ancho">
-            <p class="negocio">${esc(negocio.nombre)}</p>
-            <h1 class="total" style="--n:${dinero(d.totalCentavos).length}">${dinero(d.totalCentavos)}</h1>
-            <p class="para">Cotización ${esc(d.folio)}${d.clienteNombre ? ' para ' + esc(d.clienteNombre) : ''}${d.fecha ? ', ' + fecha(d.fecha) : ''}</p>
-            ${ventanas(vanos, 640, 250, luz, { clase: aprobado && recien ? 'prende' : '' })}
-          </div></div>
-          <div class="franja"><div class="ancho"><strong>${estado}</strong>${vence && !aprobado && !vencida ? `<span>Vigente hasta el ${fecha(d.vigenteHasta)}</span>` : ''}</div></div>
-        </header>
+        <header class="sala"><div class="ancho">
+          <p class="negocio">${esc(negocio.nombre)}</p>
+          ${escena(vanos) || '<div style="height:1.4rem"></div>'}
+          <div class="resumen">
+            <p class="tenue">Cotización ${esc(d.folio)}${d.clienteNombre ? ' para ' + esc(d.clienteNombre) : ''}</p>
+            <h1 class="total" style="--n:${dinero(d.totalCentavos).length}">${grande(d.totalCentavos)}</h1>
+            <p class="estado" style="--c:${color}"><b>${estado}</b><span class="tenue">${vence && !aprobado && !vencida ? `Vigente hasta el ${fecha(d.vigenteHasta)}` : d.fecha ? `Del ${fecha(d.fecha)}` : ''}</span></p>
+          </div>
+        </div></header>
         <main class="ancho">
-          ${respuesta ? `<section class="bloque">${respuesta}</section>` : ''}
+          ${respuesta ? `<section class="hoja${recien ? ' canto' : ''}" style="--c:${color}">${respuesta}</section>` : ''}
           ${avance}
           ${pago}
-          <section class="bloque">
-            <h2>Detalle</h2>
-            ${d.descripcion ? `<p class="suave">${esc(d.descripcion)}</p>` : ''}
+          <section class="hoja">
+            <h2>Qué incluye</h2>
+            ${d.descripcion ? `<p class="tenue">${esc(d.descripcion)}</p>` : ''}
             ${partidas}
             <div class="cuentas">
               ${d.subtotalCentavos ? `<div><span>Subtotal</span><span>${dinero(d.subtotalCentavos)}</span></div>` : ''}
               ${d.ivaCentavos ? `<div><span>IVA</span><span>${dinero(d.ivaCentavos)}</span></div>` : ''}
-              <div class="final"><span>Total</span><span class="rotulo">${dinero(d.totalCentavos)}</span></div>
+              <div class="final"><span>Total</span><span>${dinero(d.totalCentavos)}</span></div>
             </div>
-            ${wa ? `<a class="boton tonal" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a>` : ''}
+            ${wa ? `<a class="boton otro" style="margin-top:1rem" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a>` : ''}
           </section>
         </main>
-        <footer style="margin-top:2.4rem"><div class="ancho"><span style="padding:.45rem 0">Página privada: solo quien tiene el enlace puede verla.</span>
+        <footer><div class="ancho"><span style="padding:.45rem 0">Página privada: solo quien tiene el enlace puede verla.</span>
           <a href="privacidad.html">Aviso de privacidad</a></div></footer>`;
 
       document.getElementById('aprobar')?.addEventListener('click', () => responder('aceptada'));
