@@ -4,6 +4,7 @@ import '../../core/widgets/espacios.dart';
 import '../theme/cristal_theme.dart';
 import 'animaciones.dart';
 import 'glass_card.dart';
+import 'prisma.dart';
 import 'moderno.dart';
 import 'shimmer.dart';
 
@@ -171,6 +172,10 @@ class Seccion extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 0, 4, 8),
           child: Row(children: [
+            const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: LineaPrisma(key: Key('seccion_prisma'), ancho: 3, alto: 14, vertical: true),
+            ),
             if (icono != null) ...[
               Icon(icono, size: 16, color: colorVivo(context, icono!)),
               const SizedBox(width: 6),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/cristal_theme.dart';
 import 'animaciones.dart';
+import 'prisma.dart';
 
 /// Una pestaña de la barra inferior.
 class DestinoBarra {
@@ -203,7 +204,7 @@ class _Pestana extends StatelessWidget {
               height: 42,
               padding: EdgeInsets.symmetric(horizontal: activa && !compacta ? 14 : 10),
               decoration: BoxDecoration(
-                color: activa ? c.primary.withValues(alpha: 0.16) : Colors.transparent,
+                gradient: activa ? degradadoPrisma(opacidad: 0.22) : null,
                 borderRadius: BorderRadius.circular(21),
               ),
               child: Row(
@@ -233,7 +234,6 @@ class _Pestana extends StatelessWidget {
   }
 
   Widget _vertical(BuildContext context, Color color) {
-    final c = Theme.of(context).colorScheme;
     return Semantics(
       selected: activa,
       button: true,
@@ -252,8 +252,11 @@ class _Pestana extends StatelessWidget {
               width: 44,
               height: 28,
               decoration: BoxDecoration(
-                color: activa ? c.primary.withValues(alpha: 0.18) : Colors.transparent,
+                gradient: activa ? degradadoPrisma(opacidad: 0.26) : null,
                 borderRadius: BorderRadius.circular(14),
+                boxShadow: activa
+                    ? [BoxShadow(color: prismaColores.first.withValues(alpha: 0.28), blurRadius: 12)]
+                    : null,
               ),
               child: Icon(activa ? destino.iconoActivo : destino.icono, size: 21, color: color),
             ),

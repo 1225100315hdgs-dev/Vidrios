@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../theme/cristal_theme.dart';
 import 'animaciones.dart';
+import 'prisma.dart';
 
 /// Tarjeta de "vidrio": fondo translúcido con desenfoque del contenido de
 /// atrás, borde fino semitransparente y un reflejo diagonal sutil.
@@ -134,14 +135,24 @@ class _BordeVidrio extends CustomPainter {
     final rr = RRect.fromRectAndRadius(rect.deflate(0.6), Radius.circular(radio));
     final fuerte = oscuro ? luz.withValues(alpha: 0.35) : Colors.white.withValues(alpha: 0.95);
     final debil = oscuro ? luz.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.25);
+    // En oscuro el canto se abre en los colores del prisma (cielo → lavanda);
+    // en claro queda blanco, como vidrio con luz de día.
+    final colores = oscuro
+        ? [
+            prismaColores[0].withValues(alpha: 0.55),
+            prismaColores[1].withValues(alpha: 0.22),
+            debil,
+            prismaColores[2].withValues(alpha: 0.28),
+          ]
+        : [fuerte, debil, debil, fuerte.withValues(alpha: fuerte.a * 0.5)];
     final pincel = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [fuerte, debil, fuerte.withValues(alpha: fuerte.a * 0.5)],
-        stops: const [0, 0.6, 1],
+        colors: colores,
+        stops: const [0, 0.3, 0.65, 1],
       ).createShader(rect);
     canvas.drawRRect(rr, pincel);
   }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/cristal_theme.dart';
 import 'glass_card.dart';
+import 'prisma.dart';
 
 /// Piezas del estilo moderno que comparten todas las pantallas: encabezado
 /// con degradado y cifras, mosaicos de acceso y la paleta de colores vivos
@@ -73,7 +74,8 @@ class EncabezadoHero extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
-          // Círculos de luz detrás, como reflejos en el vidrio.
+          // Haces del prisma y círculos de luz detrás, como reflejos en el vidrio.
+          const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: PintorPrisma()))),
           Positioned(right: -30, top: -40, child: _Luz(tam: 140, color: sobre.withValues(alpha: 0.10))),
           Positioned(left: -20, bottom: -50, child: _Luz(tam: 110, color: sobre.withValues(alpha: 0.06))),
           Padding(
@@ -100,7 +102,15 @@ class EncabezadoHero extends StatelessWidget {
                         children: [
                           Text(
                             titulo,
-                            style: t.titleLarge?.copyWith(color: sobre, fontWeight: FontWeight.w800),
+                            style: t.titleLarge?.copyWith(
+                              color: sobre,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 3, bottom: 3),
+                            child: LineaPrisma(key: Key('hero_prisma'), ancho: 26),
                           ),
                           if (subtitulo != null && subtitulo!.isNotEmpty)
                             Text(
