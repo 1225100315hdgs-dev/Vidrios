@@ -40,6 +40,7 @@ Future<void> mostrarInvitacion(BuildContext context, Invitacion inv) {
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(esCliente ? 'Invitación para tu cliente' : 'Código de invitación'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

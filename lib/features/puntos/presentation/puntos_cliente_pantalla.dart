@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
@@ -101,9 +102,11 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
     final r = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(titulo),
         content: TextField(
           controller: ctrl,
+          inputFormatters: hasta(150),
           autofocus: true,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(labelText: etiqueta),
@@ -125,6 +128,7 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
     final r = await showDialog<(int, String)>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(titulo),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -140,6 +144,7 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
             ),
             TextField(
               controller: nota,
+              inputFormatters: hasta(200),
               decoration: const InputDecoration(labelText: 'Nota (opcional)'),
             ),
           ],
@@ -163,7 +168,8 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
 
   @override
   Widget build(BuildContext context) {
-    final clientes = ref.watch(clientesProvider).value ?? const <Cliente>[];
+    final asincrono = ref.watch(clientesProvider);
+    final clientes = asincrono.value ?? const <Cliente>[];
     final cliente = clientes.where((c) => c.id == widget.clienteId).firstOrNull;
     final todos = ref.watch(movimientosPuntosProvider).value ?? const <MovimientoPuntos>[];
     final movs = todos.where((m) => m.clienteId == widget.clienteId).toList();
@@ -183,7 +189,9 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
     if (cliente == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Puntos')),
-        body: const ListaEsqueleto(),
+        body: asincrono.isLoading
+            ? const ListaEsqueleto()
+            : const EstadoVacio(icono: Iconos.sinPersona, titulo: 'Este cliente ya no está en tu lista'),
       );
     }
 
@@ -312,14 +320,17 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
                             texto: 'Avisarle su saldo por WhatsApp',
                             detalle: cliente.telefono.length == 10 ? null : 'Falta su teléfono de 10 dígitos',
                             onTap: cliente.telefono.length == 10
-                                ? () => Contacto.whatsApp(
-                                    cliente.telefono,
-                                    mensaje:
-                                        'Hola ${cliente.nombre.split(' ').first}, tienes $saldo '
-                                        'puntos en ${negocio.isEmpty ? 'la vidriería' : negocio}: '
-                                        '${Dinero.formatear(ProgramaPuntos.valorCentavos(saldo))} de '
-                                        'descuento para tu próximo trabajo. Por cada persona que nos '
-                                        'recomiendes ganas ${ProgramaPuntos.puntosRecomendacion} puntos más.',
+                                ? () => Avisos.abrir(
+                                    context,
+                                    Contacto.whatsApp(
+                                      cliente.telefono,
+                                      mensaje:
+                                          'Hola ${cliente.nombre.split(' ').first}, tienes $saldo '
+                                          'puntos en ${negocio.isEmpty ? 'la vidriería' : negocio}: '
+                                          '${Dinero.formatear(ProgramaPuntos.valorCentavos(saldo))} de '
+                                          'descuento para tu próximo trabajo. Por cada persona que nos '
+                                          'recomiendes ganas ${ProgramaPuntos.puntosRecomendacion} puntos más.',
+                                    ),
                                   )
                                 : null,
                           ),

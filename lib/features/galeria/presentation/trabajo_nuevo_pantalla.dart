@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/imagen.dart';
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/theme/showroom.dart';
@@ -43,7 +45,7 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
   }
 
   Future<void> _elegir(String cual, ImageSource origen) async {
-    final x = await ImagePicker().pickImage(source: origen, maxWidth: 2048);
+    final x = await elegirImagen(context, origen);
     if (x == null || !mounted) return;
     setState(() => _procesando = cual);
     final bytes = await x.readAsBytes();
@@ -187,6 +189,7 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
             const SizedBox(height: 20),
             TextFormField(
               controller: _titulo,
+              inputFormatters: hasta(120),
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Título *', hintText: 'Cancel de baño templado'),
               validator: (v) => Validadores.requerido(v, 'El título'),
@@ -194,12 +197,14 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
             const SizedBox(height: 14),
             TextFormField(
               controller: _cliente,
+              inputFormatters: hasta(150),
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(labelText: 'Cliente (opcional)'),
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _descripcion,
+              inputFormatters: hasta(1000),
               maxLines: 3,
               decoration: const InputDecoration(labelText: 'Descripción (opcional)'),
             ),

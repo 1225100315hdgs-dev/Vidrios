@@ -85,7 +85,7 @@ class Cliente {
   Map<String, dynamic> aMapa() => {
     'nombre': nombre.trim(),
     'nombreBusqueda': Validadores.normalizar(nombre),
-    'telefono': Validadores.soloDigitos(telefono),
+    'telefono': Validadores.telefono10(telefono),
     'correo': correo?.trim() ?? '',
     'direccion': direccion?.trim() ?? '',
     'rfc': rfc?.trim().toUpperCase() ?? '',

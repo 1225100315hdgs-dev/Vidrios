@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/firebase/bitacora.dart';
 import '../../../core/firebase/rutas_firestore.dart';
+import '../../../core/firebase/sin_conexion.dart';
 import '../../../core/sesion/sesion.dart';
 import '../domain/usuario.dart';
 
@@ -96,7 +97,7 @@ class UsuariosRepositorio {
 
   Future<void> cancelarInvitacion(String codigo) async {
     try {
-      await _rutas.invitacion(codigo).delete();
+      await _rutas.invitacion(codigo).delete().sinEsperarServidor();
     } on FirebaseException catch (e) {
       throw Fallo(Fallo.mensajeFirestore(e.code));
     }
@@ -120,7 +121,7 @@ class UsuariosRepositorio {
         antes: 'activo=${u.activo}',
         despues: 'activo=$activo',
       );
-      await lote.commit();
+      await lote.commit().sinEsperarServidor();
     } on FirebaseException catch (e) {
       throw Fallo(Fallo.mensajeFirestore(e.code));
     }

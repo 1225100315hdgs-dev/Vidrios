@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -35,6 +36,9 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
   final _notas = TextEditingController();
   Cliente? _original;
   bool _cargado = false;
+
+  /// Por qué no se pudo abrir para editar (lo borraron, no hay internet).
+  String? _problema;
   bool _guardando = false;
 
   @override
@@ -43,19 +47,32 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
     if (widget.clienteId == null) {
       _cargado = true;
     } else {
-      ref.read(clientesRepositorioProvider).observar(widget.clienteId!).first.then((c) {
-        if (!mounted || c == null) return;
-        setState(() {
-          _original = c;
-          _nombre.text = c.nombre;
-          _telefono.text = c.telefono;
-          _correo.text = c.correo ?? '';
-          _direccion.text = c.direccion ?? '';
-          _rfc.text = c.rfc ?? '';
-          _notas.text = c.notas;
-          _cargado = true;
-        });
-      });
+      ref
+          .read(clientesRepositorioProvider)
+          .observar(widget.clienteId!)
+          .first
+          .then(
+            (c) {
+              if (!mounted) return;
+              if (c == null) {
+                setState(() => _problema = 'Este cliente ya no existe');
+                return;
+              }
+              setState(() {
+                _original = c;
+                _nombre.text = c.nombre;
+                _telefono.text = c.telefono;
+                _correo.text = c.correo ?? '';
+                _direccion.text = c.direccion ?? '';
+                _rfc.text = c.rfc ?? '';
+                _notas.text = c.notas;
+                _cargado = true;
+              });
+            },
+            onError: (Object e) {
+              if (mounted) setState(() => _problema = Fallo.mensajeDe(e));
+            },
+          );
     }
   }
 
@@ -130,7 +147,9 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
       appBar: AppBar(
         title: Text(widget.rapido ? 'Alta rápida de cliente' : (edicion ? 'Editar cliente' : 'Nuevo cliente')),
       ),
-      body: !_cargado
+      body: _problema != null
+          ? EstadoVacio(icono: Iconos.sinPersona, titulo: _problema!)
+          : !_cargado
           ? const ListaEsqueleto(filas: 4)
           : Form(
               key: _form,
@@ -148,6 +167,7 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
                   TextFormField(
                     key: const Key('cliente_nombre'),
                     controller: _nombre,
+                    inputFormatters: hasta(150),
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(labelText: 'Nombre completo *', prefixIcon: Icon(Iconos.persona)),
@@ -170,6 +190,7 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: _correo,
+                      inputFormatters: hasta(200),
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
@@ -181,6 +202,7 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: _direccion,
+                      inputFormatters: hasta(300),
                       textCapitalization: TextCapitalization.sentences,
                       maxLines: 2,
                       decoration: const InputDecoration(
@@ -201,6 +223,7 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: _notas,
+                      inputFormatters: hasta(1000),
                       maxLines: 3,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: const InputDecoration(labelText: 'Notas', prefixIcon: Icon(Iconos.notas)),

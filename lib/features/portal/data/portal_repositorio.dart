@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errores/fallo.dart';
 import '../../../core/firebase/rutas_firestore.dart';
+import '../../../core/firebase/sin_conexion.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../cobros/domain/cobro.dart';
 import '../../presupuestos/domain/presupuesto.dart';
@@ -87,7 +88,7 @@ class PortalRepositorio {
 
   Future<void> eliminar(EnlacePublico e) async {
     try {
-      await _rutas.publicos.doc(e.token).delete();
+      await _rutas.publicos.doc(e.token).delete().sinEsperarServidor();
     } on FirebaseException catch (err) {
       throw Fallo(Fallo.mensajeFirestore(err.code));
     }

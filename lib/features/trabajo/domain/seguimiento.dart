@@ -27,8 +27,17 @@ enum EtapaTrabajo {
   /// Avance de 0 a 1 para la línea de tiempo.
   double get avance => index / (EtapaTrabajo.values.length - 1);
 
+  /// Nombre de la etapa según cómo lo recibe el cliente: si pasa por él, no
+  /// hay instalación.
+  String nombre({bool recoger = false}) => recoger && this == instalacion ? 'Listo para recoger' : etiqueta;
+
+  /// Qué pasa en esta etapa, para la vidriería.
+  String explica({bool recoger = false}) =>
+      recoger && this == instalacion ? 'El cliente pasa por él a la vidriería.' : descripcion;
+
   /// Mensaje de WhatsApp para avisar al cliente que su trabajo avanzó.
-  String mensajeCliente({required String cliente, required String folio, String negocio = ''}) {
+  /// [recoger]: el cliente pasa por él en vez de que se lo instalen.
+  String mensajeCliente({required String cliente, required String folio, String negocio = '', bool recoger = false}) {
     final nombre = cliente.trim().split(RegExp(r'\s+')).first;
     final hola = nombre.isEmpty ? 'Hola' : 'Hola $nombre';
     final firma = negocio.trim().isEmpty ? '' : '\n— ${negocio.trim()}';
@@ -37,7 +46,9 @@ enum EtapaTrabajo {
       aprobado =>
         '$hola, ¡gracias por aprobar la cotización $folio! Ya la registramos y te avisamos cada avance.$firma',
       corte =>
-        '$hola, tu trabajo ($folio) ya está en corte en el taller. Te aviso cuando esté listo para instalar.$firma',
+        '$hola, tu trabajo ($folio) ya está en corte en el taller. '
+            'Te aviso cuando esté listo para ${recoger ? 'que pases por él' : 'instalar'}.$firma',
+      instalacion when recoger => '$hola, tu trabajo ($folio) ya está listo. Puedes pasar por él a la vidriería.$firma',
       instalacion => '$hola, tu trabajo ($folio) está listo para instalación. ¿Qué día y hora te quedan bien?$firma',
       terminado =>
         '$hola, tu trabajo ($folio) quedó terminado. ¡Gracias por tu confianza! Si te gustó, nos ayudas mucho recomendándonos.$firma',

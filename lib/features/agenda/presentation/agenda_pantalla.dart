@@ -502,12 +502,15 @@ class _DetalleVisita extends ConsumerWidget {
               PrimaryButton(
                 icono: Iconos.mensaje,
                 texto: 'Confirmar por WhatsApp',
-                onPressed: () => Contacto.whatsApp(
-                  v.telefono,
-                  mensaje:
-                      'Hola ${v.clienteNombre.split(' ').first}, te confirmo la visita '
-                      'de ${negocio.isEmpty ? 'la vidriería' : negocio} el $fecha a las '
-                      '${PlanVisitas.hora(v.fecha)} para tomar medidas. ¿Sigue en pie?',
+                onPressed: () => Avisos.abrir(
+                  context,
+                  Contacto.whatsApp(
+                    v.telefono,
+                    mensaje:
+                        'Hola ${v.clienteNombre.split(' ').first}, te confirmo la visita '
+                        'de ${negocio.isEmpty ? 'la vidriería' : negocio} el $fecha a las '
+                        '${PlanVisitas.hora(v.fecha)} para tomar medidas. ¿Sigue en pie?',
+                  ),
                 ),
               ),
               const SizedBox(height: AppTheme.hueco),
@@ -515,9 +518,18 @@ class _DetalleVisita extends ConsumerWidget {
             PanelAcciones(
               columnas: tieneTel && v.direccion.isNotEmpty ? 4 : 3,
               hijos: [
-                if (tieneTel) Accion(icono: Iconos.telefono, texto: 'Llamar', onTap: () => Contacto.llamar(v.telefono)),
+                if (tieneTel)
+                  Accion(
+                    icono: Iconos.telefono,
+                    texto: 'Llamar',
+                    onTap: () => Avisos.abrir(context, Contacto.llamar(v.telefono)),
+                  ),
                 if (v.direccion.isNotEmpty)
-                  Accion(icono: Iconos.mapa, texto: 'Cómo llegar', onTap: () => Contacto.mapa(v.direccion)),
+                  Accion(
+                    icono: Iconos.mapa,
+                    texto: 'Cómo llegar',
+                    onTap: () => Avisos.abrir(context, Contacto.mapa(v.direccion)),
+                  ),
                 Accion(icono: Iconos.regla, texto: 'Medir con foto', onTap: () => ir(Rutas.medirFoto)),
                 Accion(icono: Iconos.cotizacion, texto: 'Cotizar', onTap: () => ir(Rutas.presupuestoNuevo)),
               ],

@@ -11,6 +11,8 @@ import '../../../core/router/rutas.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
 import '../../../core/widgets/encabezado.dart';
+import '../../pagos/data/pagos_repositorio.dart';
+import '../../pagos/domain/pago.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../../presupuestos/presentation/tarjeta_cotizacion.dart';
@@ -33,6 +35,10 @@ class _TrabajosPantallaState extends ConsumerState<TrabajosPantalla> {
   @override
   Widget build(BuildContext context) {
     final presupuestos = ref.watch(presupuestosProvider);
+    final pasanPorEl = {
+      for (final a in ref.watch(pagosTodosProvider).value ?? const <AvisoPago>[])
+        if (a.entrega == Entrega.recoger) a.presupuestoId,
+    };
     final seguimientos = {
       for (final s in ref.watch(seguimientosProvider).value ?? const <Seguimiento>[]) s.presupuestoId: s,
     };
@@ -104,7 +110,7 @@ class _TrabajosPantallaState extends ConsumerState<TrabajosPantalla> {
                         p,
                         tono: tonoEtapa(etapa, k),
                         avance: avanceEtapa(etapa),
-                        etiqueta: etapa.etiqueta,
+                        etiqueta: etapa.nombre(recoger: pasanPorEl.contains(p.id)),
                         onTap: () => context.push(Rutas.presupuesto(p.id)),
                       ),
                     ),

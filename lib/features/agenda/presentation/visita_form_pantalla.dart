@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/validadores.dart';
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/espacios.dart';
@@ -182,6 +184,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                         TextFormField(
                           key: const Key('visita_nombre'),
                           controller: _nombre,
+                          inputFormatters: hasta(150),
                           textCapitalization: TextCapitalization.words,
                           decoration: const InputDecoration(labelText: 'Nombre *'),
                           onChanged: (_) => _clienteId = '',
@@ -193,7 +196,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                           keyboardType: TextInputType.phone,
                           decoration: const InputDecoration(labelText: 'Teléfono (10 dígitos)'),
                           validator: (v) {
-                            final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                            final d = Validadores.telefono10(v ?? '');
                             return d.isEmpty || d.length == 10 ? null : 'Deben ser 10 dígitos';
                           },
                         ),
@@ -229,7 +232,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                                     firstDate: DateTime(hoy.year - 1),
                                     lastDate: DateTime(hoy.year + 2),
                                   );
-                                  if (d != null) setState(() => _dia = d);
+                                  if (d != null && mounted) setState(() => _dia = d);
                                 },
                               ),
                             ),
@@ -242,7 +245,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
                                 valor: _hora.format(context),
                                 onTap: () async {
                                   final h = await showTimePicker(context: context, initialTime: _hora);
-                                  if (h != null) setState(() => _hora = h);
+                                  if (h != null && mounted) setState(() => _hora = h);
                                 },
                               ),
                             ),

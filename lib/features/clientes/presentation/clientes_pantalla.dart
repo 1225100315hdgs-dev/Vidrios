@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errores/fallo.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/theme/showroom.dart';
@@ -69,8 +70,11 @@ class ClientesEstado extends ConsumerState<ClientesPantalla> {
           Expanded(
             child: asincrono.when(
               loading: () => const ListaEsqueleto(),
-              error: (e, _) =>
-                  EstadoVacio(icono: Iconos.sinNube, titulo: 'No se pudieron cargar los clientes', mensaje: '$e'),
+              error: (e, _) => EstadoVacio(
+                icono: Iconos.sinNube,
+                titulo: 'No se pudieron cargar los clientes',
+                mensaje: Fallo.mensajeDe(e),
+              ),
               data: (todos) {
                 final lista = todos.where((c) => c.coincide(_consulta)).toList();
                 if (lista.isEmpty) {
@@ -186,12 +190,12 @@ class _FilaCliente extends StatelessWidget {
         if (c.telefono.isNotEmpty) ...[
           IconButton(
             tooltip: 'WhatsApp',
-            onPressed: () => Contacto.whatsApp(c.telefono),
+            onPressed: () => Avisos.abrir(context, Contacto.whatsApp(c.telefono)),
             icon: const Icon(Iconos.mensaje, size: 20),
           ),
           IconButton(
             tooltip: 'Llamar',
-            onPressed: () => Contacto.llamar(c.telefono),
+            onPressed: () => Avisos.abrir(context, Contacto.llamar(c.telefono)),
             icon: const Icon(Iconos.telefono, size: 20),
           ),
           const SizedBox(width: 6),

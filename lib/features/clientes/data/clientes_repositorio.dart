@@ -43,7 +43,7 @@ class ClientesRepositorio {
 
   /// Detección de duplicados: cliente con el mismo teléfono (o null).
   Future<Cliente?> buscarPorTelefono(String telefono, {String? excepto}) async {
-    final tel = Validadores.soloDigitos(telefono);
+    final tel = Validadores.telefono10(telefono);
     final s = await _rutas.clientes(_n).where('telefono', isEqualTo: tel).limit(2).get();
     for (final d in s.docs) {
       if (d.id != excepto) return Cliente.desdeMapa(d.id, d.data());
@@ -62,7 +62,7 @@ class ClientesRepositorio {
       final guardado = Cliente(
         id: ref.id,
         nombre: c.nombre,
-        telefono: Validadores.soloDigitos(c.telefono),
+        telefono: Validadores.telefono10(c.telefono),
         correo: c.correo,
         direccion: c.direccion,
         rfc: c.rfc,

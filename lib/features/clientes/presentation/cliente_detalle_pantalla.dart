@@ -61,12 +61,6 @@ class ClienteDetallePantalla extends ConsumerWidget {
     }
   }
 
-  Future<void> _abrir(BuildContext context, Future<bool> accion) async {
-    if (!await accion && context.mounted) {
-      Avisos.snack(context, 'No hay una app instalada para abrir esto.', error: true);
-    }
-  }
-
   /// Crea un código para que el cliente entre a la app y vea SUS cotizaciones.
   Future<void> _invitarApp(BuildContext context, WidgetRef ref, Cliente c) async {
     try {
@@ -169,12 +163,12 @@ class ClienteDetallePantalla extends ConsumerWidget {
                   Accion(
                     icono: Iconos.telefono,
                     texto: 'Llamar',
-                    onTap: () => _abrir(context, Contacto.llamar(c.telefono)),
+                    onTap: () => Avisos.abrir(context, Contacto.llamar(c.telefono)),
                   ),
                   Accion(
                     icono: Iconos.mensaje,
                     texto: 'WhatsApp',
-                    onTap: () => _abrir(context, Contacto.whatsApp(c.telefono)),
+                    onTap: () => Avisos.abrir(context, Contacto.whatsApp(c.telefono)),
                   ),
                   Accion(
                     key: const Key('cliente_mensaje_rapido'),
@@ -192,7 +186,7 @@ class ClienteDetallePantalla extends ConsumerWidget {
                     Accion(
                       icono: Iconos.mapa,
                       texto: 'Cómo llegar',
-                      onTap: () => _abrir(context, Contacto.mapa(c.direccion!)),
+                      onTap: () => Avisos.abrir(context, Contacto.mapa(c.direccion!)),
                     ),
                   if (esAdmin && !c.archivado)
                     Accion(

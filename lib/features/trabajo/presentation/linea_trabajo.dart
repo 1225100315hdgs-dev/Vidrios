@@ -51,16 +51,22 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
 
   Presupuesto get p => widget.presupuesto;
 
+  /// El cliente pasa por su trabajo: no hay instalación.
+  bool get _recoger => ref.read(pagoProvider(p.id)).value?.entrega == Entrega.recoger;
+
   Future<void> _cambiar(EtapaTrabajo etapa, Seguimiento? actual) async {
     setState(() => _guardando = true);
+    // Se toma antes: si sale de la pantalla mientras guarda, la página del
+    // cliente también debe quedar al día.
+    final portal = ref.read(portalRepositorioProvider);
     try {
       await ref.read(seguimientoRepositorioProvider).cambiarEtapa(p, etapa, actual);
       // La página del cliente (si tiene enlace) muestra la nueva etapa.
-      ref.read(portalRepositorioProvider).actualizarEtapa(p.id, etapa).ignore();
+      portal.actualizarEtapa(p.id, etapa).ignore();
       if (!mounted) return;
       final avisar = await Avisos.confirmar(
         context,
-        titulo: 'Trabajo ${etapa.etiqueta.toLowerCase()}',
+        titulo: 'Trabajo ${etapa.nombre(recoger: _recoger).toLowerCase()}',
         mensaje: '¿Le avisas a ${p.clienteNombre} por WhatsApp?',
         aceptar: 'Avisar',
       );
@@ -86,14 +92,18 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
 
   void _avisar(EtapaTrabajo etapa) {
     final negocio = ref.read(configuracionActualProvider).nombre;
-    Contacto.whatsApp(
-      p.clienteTelefono,
-      mensaje: etapa.mensajeCliente(cliente: p.clienteNombre, folio: p.folio, negocio: negocio),
+    Avisos.abrir(
+      context,
+      Contacto.whatsApp(
+        p.clienteTelefono,
+        mensaje: etapa.mensajeCliente(cliente: p.clienteNombre, folio: p.folio, negocio: negocio, recoger: _recoger),
+      ),
     );
   }
 
   /// Al terminar: guía de cuidados y puntos del cliente.
   void _alTerminar() {
+    final router = GoRouter.of(context);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -111,7 +121,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
               title: const Text('Mandar guía de cuidados'),
               onTap: () {
                 Navigator.pop(ctx);
-                context.push(Rutas.cuidados);
+                router.push(Rutas.cuidados);
               },
             ),
             if (p.clienteId.isNotEmpty)
@@ -120,7 +130,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
                 title: const Text('Acreditar puntos al cliente'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  context.push(Rutas.puntosCliente(p.clienteId));
+                  router.push(Rutas.puntosCliente(p.clienteId));
                 },
               ),
             ListTile(
@@ -128,7 +138,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
               title: const Text('Agregar a la galería (antes y después)'),
               onTap: () {
                 Navigator.pop(ctx);
-                context.push(Rutas.galeriaNuevo);
+                router.push(Rutas.galeriaNuevo);
               },
             ),
             const SizedBox(height: 8),
@@ -139,6 +149,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
   }
 
   Future<void> _elegirEtapa(Seguimiento? actual, EtapaTrabajo etapaActual) async {
+    final recoger = _recoger;
     final elegida = await showModalBottomSheet<EtapaTrabajo>(
       context: context,
       showDragHandle: true,
@@ -150,7 +161,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
             for (final e in EtapaTrabajo.guardables)
               ListTile(
                 leading: IconoSuave(_icono(e)),
-                title: Text(e.etiqueta),
+                title: Text(e.nombre(recoger: recoger)),
                 trailing: e == etapaActual ? const Icon(Iconos.listo) : null,
                 onTap: () => Navigator.pop(ctx, e),
               ),
@@ -177,7 +188,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
     final puede = !widget.soloLectura && LineaTrabajo.puedeAvanzar(p);
     // Si el cliente pasa a recoger, "En instalación" se ve como "Listo para recoger".
     final recoger = ref.watch(pagoProvider(p.id)).value?.entrega == Entrega.recoger;
-    String nombre(EtapaTrabajo e) => recoger && e == EtapaTrabajo.instalacion ? Entrega.recoger.etapaFinal : e.etiqueta;
+    String nombre(EtapaTrabajo e) => e.nombre(recoger: recoger);
     final t = Theme.of(context).textTheme;
     final k = Showroom.of(context);
     final aviso = widget.soloLectura
@@ -187,13 +198,13 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
               ? '¡Ya puedes pasar a recoger tu trabajo!'
               : etapa == EtapaTrabajo.aprobado
               ? 'Aceptaste la cotización. Sigue el corte.'
-              : 'Ahora: ${etapa.descripcion}')
+              : 'Ahora: ${etapa.explica(recoger: recoger)}')
         : !puede
         ? (p.estado == EstadoPresupuesto.rechazado || p.estado == EstadoPresupuesto.cancelado
               ? 'Esta cotización no se aprobó.'
               : 'El seguimiento empieza cuando el cliente aprueba la cotización '
                     '(Cambiar estado › Aprobada).')
-        : etapa.descripcion;
+        : etapa.explica(recoger: recoger);
 
     return Seccion(
       key: const Key('seguimiento_trabajo'),

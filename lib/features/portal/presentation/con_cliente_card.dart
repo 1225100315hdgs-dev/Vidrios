@@ -53,9 +53,12 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
           );
       if (!mounted) return;
       if (enviar && p.clienteTelefono.length >= 10) {
-        await Contacto.whatsApp(
-          p.clienteTelefono,
-          mensaje: Portal.mensaje(cliente: p.clienteNombre, folio: p.folio, url: url, negocio: config.nombre),
+        await Avisos.abrir(
+          context,
+          Contacto.whatsApp(
+            p.clienteTelefono,
+            mensaje: Portal.mensaje(cliente: p.clienteNombre, folio: p.folio, url: url, negocio: config.nombre),
+          ),
         );
       } else {
         await Clipboard.setData(ClipboardData(text: url));
@@ -84,13 +87,16 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
       context.push(Rutas.cobros);
       return;
     }
-    Contacto.whatsApp(
-      p.clienteTelefono,
-      mensaje: cobro.mensajeAnticipo(
-        cliente: p.clienteNombre,
-        folio: p.folio,
-        totalCentavos: p.totalCentavos,
-        negocio: ref.read(configuracionActualProvider).nombre,
+    Avisos.abrir(
+      context,
+      Contacto.whatsApp(
+        p.clienteTelefono,
+        mensaje: cobro.mensajeAnticipo(
+          cliente: p.clienteNombre,
+          folio: p.folio,
+          totalCentavos: p.totalCentavos,
+          negocio: ref.read(configuracionActualProvider).nombre,
+        ),
       ),
     );
   }
@@ -189,7 +195,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
                       aceptar: 'Desactivar',
                       destructivo: true,
                     );
-                    if (!ok) return;
+                    if (!ok || !context.mounted) return;
                     try {
                       await ref.read(portalRepositorioProvider).eliminar(enlace);
                     } catch (e) {
@@ -254,7 +260,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
                         aceptar: 'Borrar',
                         destructivo: true,
                       );
-                      if (!ok) return;
+                      if (!ok || !context.mounted) return;
                       try {
                         await ref.read(firmaRepositorioProvider).borrar(p.id);
                       } catch (e) {

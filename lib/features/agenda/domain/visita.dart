@@ -1,3 +1,4 @@
+import '../../../core/utilidades/validadores.dart';
 import '../../../core/notificaciones/recordatorios.dart';
 import '../../../core/utilidades/fechas.dart';
 
@@ -82,7 +83,7 @@ class Visita {
   Map<String, Object?> aMapa(Object fechaFirestore) => {
     'clienteId': clienteId,
     'clienteNombre': clienteNombre.trim(),
-    'telefono': telefono.replaceAll(RegExp(r'\D'), ''),
+    'telefono': Validadores.telefono10(telefono),
     'direccion': direccion.trim(),
     'fecha': fechaFirestore,
     'duracionMin': duracionMin,

@@ -41,7 +41,7 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
       aceptar: 'Eliminar',
       destructivo: true,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     try {
       await ref.read(galeriaRepositorioProvider).eliminar(t);
       if (mounted) context.pop();
