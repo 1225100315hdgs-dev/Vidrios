@@ -7,13 +7,13 @@ import 'app.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // Licencias de las letras incluidas (SIL Open Font License 1.1).
+  // Licencias de la letra (SIL Open Font License 1.1) y de los íconos (ISC).
   LicenseRegistry.addLicense(() async* {
-    for (final (letra, archivo) in const [
-      ('Big Shoulders', 'assets/fuentes/OFL-BigShoulders.txt'),
-      ('Onest', 'assets/fuentes/OFL-Onest.txt'),
+    for (final (nombre, archivo) in const [
+      ('Host Grotesk', 'assets/fuentes/OFL-HostGrotesk.txt'),
+      ('Lucide', 'assets/fuentes/ISC-Lucide.txt'),
     ]) {
-      yield LicenseEntryWithLineBreaks([letra], await rootBundle.loadString(archivo));
+      yield LicenseEntryWithLineBreaks([nombre], await rootBundle.loadString(archivo));
     }
   });
   // Firebase y las preferencias se inicializan en arranqueProvider mientras

@@ -2,239 +2,199 @@ import 'package:material_ui/material_ui.dart';
 
 import 'acentos.dart';
 import 'app_palette.dart';
-import 'fachada_theme.dart';
+import 'iconos.dart';
+import 'showroom.dart';
 
-/// Tema «Fachadas»: paredes planas de color, tinta obsidiana, cal y una sola
-/// luz amarilla. Sin degradados, sin desenfoques y sin bordes: lo que separa
-/// las cosas es el color y el tamaño de la letra.
+/// Tema «Showroom»: una sala clara con hojas de vidrio encima. De noche la
+/// sala se apaga y se enciende la orilla del vidrio.
 ///
-/// Letras (incluidas en la app, no se descargan):
-/// - Big Shoulders para títulos y cifras: alta y de trazos rectos, como el
-///   rótulo pintado en la barda de una vidriería.
-/// - Onest para leer: medidas, nombres y botones.
+/// Una sola letra (Host Grotesk, incluida en la app) en tamaños moderados. Lo
+/// que separa las cosas es el aire y la hoja, no el tamaño ni el color.
 class AppTheme {
   AppTheme._();
 
-  static const String letraTitulo = 'BigShoulders';
-  static const String letraTexto = 'Onest';
+  static const String letra = 'HostGrotesk';
 
   /// Altura mínima de botones y campos táctiles (accesibilidad: ≥ 48 dp).
   static const double alturaMinimaTactil = 48;
 
-  /// Radios: chico para piezas pequeñas, medio para campos y filas, grande
-  /// para paredes y hojas.
+  /// Radios: chico para piezas dentro de una hoja, medio para campos y filas,
+  /// grande para las hojas.
   static const double radioChico = 12;
   static const double radio = 18;
-  static const double radioGrande = 32;
+  static const double radioGrande = 24;
 
-  static ColorScheme esquema(Brightness brillo, [Acento acento = Acento.cristal]) {
-    final p = acento.pintura;
-    if (brillo == Brightness.dark) {
-      // De noche la pintura se aclara hasta leerse bien sobre el cielo.
-      final claro = _hasta(p.muro(brillo), AppPalette.cal, AppPalette.noche, 7);
-      final caja = Color.lerp(p.muro(brillo), AppPalette.noche, 0.35)!;
-      return ColorScheme(
-        brightness: brillo,
-        primary: claro,
-        onPrimary: AppPalette.tinta,
-        primaryContainer: caja,
-        onPrimaryContainer: _hasta(caja, AppPalette.cal, caja, 7),
-        secondary: const Color(0xFFD9C9E4),
-        onSecondary: AppPalette.tinta,
-        secondaryContainer: const Color(0xFF3B2349),
-        onSecondaryContainer: AppPalette.cal,
-        tertiary: AppPalette.luz,
-        onTertiary: AppPalette.tinta,
-        tertiaryContainer: AppPalette.luz,
-        onTertiaryContainer: AppPalette.tinta,
-        error: const Color(0xFFFF9A8B),
-        onError: AppPalette.tinta,
-        errorContainer: const Color(0xFF551712),
-        onErrorContainer: const Color(0xFFFFB4A8),
-        surface: AppPalette.noche,
-        surfaceDim: const Color(0xFF100617),
-        surfaceBright: const Color(0xFF4A2D5A),
-        surfaceContainerLowest: const Color(0xFF100617),
-        surfaceContainerLow: const Color(0xFF1F0F29),
-        surfaceContainer: const Color(0xFF2A1536),
-        surfaceContainerHigh: const Color(0xFF361D45),
-        surfaceContainerHighest: const Color(0xFF442754),
-        onSurface: AppPalette.cal,
-        onSurfaceVariant: const Color(0xFFC9B7D4),
-        outline: const Color(0xFF9A85A8),
-        outlineVariant: const Color(0xFF3D264B),
-        inverseSurface: AppPalette.cal,
-        onInverseSurface: AppPalette.tinta,
-        inversePrimary: p.zoclo(Brightness.light),
-        shadow: Colors.black,
-        scrim: Colors.black,
-        surfaceTint: AppPalette.noche,
-      );
-    }
-    // De día: el muro si se lee bien sobre la cal; si es una pintura clara
-    // (cempasúchil, agua…), se usa su guardapolvo.
-    final muro = p.muro(brillo);
-    final principal = AppPalette.contraste(muro, AppPalette.cal) >= 4.6 ? muro : p.zoclo(brillo);
-    final caja = Color.lerp(muro, AppPalette.cal, 0.80)!;
-    return ColorScheme(
-      brightness: brillo,
-      primary: principal,
-      onPrimary: AppPalette.cal,
-      primaryContainer: caja,
-      onPrimaryContainer: _hasta(p.zoclo(brillo), AppPalette.tinta, caja, 7),
-      secondary: const Color(0xFF4A3B57),
-      onSecondary: AppPalette.cal,
-      secondaryContainer: const Color(0xFFEAE4EE),
-      onSecondaryContainer: AppPalette.tinta,
-      tertiary: const Color(0xFF8A5200),
-      onTertiary: AppPalette.cal,
-      tertiaryContainer: AppPalette.luz,
-      onTertiaryContainer: AppPalette.tinta,
-      error: const Color(0xFFC21F1F),
-      onError: AppPalette.cal,
-      errorContainer: const Color(0xFFFFD9D3),
-      onErrorContainer: const Color(0xFF9B1B12),
-      surface: AppPalette.cal,
-      surfaceDim: const Color(0xFFE8E1EC),
-      surfaceBright: AppPalette.cal,
-      surfaceContainerLowest: AppPalette.cal,
-      surfaceContainerLow: const Color(0xFFF8F5FA),
-      surfaceContainer: const Color(0xFFF2EEF4),
-      surfaceContainerHigh: const Color(0xFFE9E3ED),
-      surfaceContainerHighest: const Color(0xFFDED5E3),
-      onSurface: AppPalette.tinta,
-      onSurfaceVariant: const Color(0xFF62566C),
-      outline: const Color(0xFF85768F),
-      outlineVariant: const Color(0xFFE3DBE8),
-      inverseSurface: AppPalette.tinta,
-      onInverseSurface: AppPalette.cal,
-      inversePrimary: AppPalette.luz,
-      shadow: AppPalette.tinta,
-      scrim: AppPalette.tinta,
-      surfaceTint: AppPalette.cal,
-    );
-  }
+  /// Margen de la página y espacio entre hojas.
+  static const double margen = 16;
+  static const double hueco = 12;
 
-  /// Acerca [color] a [hacia] hasta que contraste [minimo] con [fondo].
-  static Color _hasta(Color color, Color hacia, Color fondo, double minimo) {
-    var c = color;
-    for (var t = 0.0; t <= 1.0; t += 0.06) {
-      c = Color.lerp(color, hacia, t)!;
-      if (AppPalette.contraste(c, fondo) >= minimo) break;
-    }
-    return c;
-  }
+  static ColorScheme esquema(Showroom k) => ColorScheme(
+    brightness: k.noche ? Brightness.dark : Brightness.light,
+    primary: k.accion,
+    onPrimary: k.sobreAccion,
+    primaryContainer: k.suave,
+    onPrimaryContainer: k.tinta,
+    secondary: k.vidrio,
+    onSecondary: AppPalette.tintaSobre(k.vidrio),
+    secondaryContainer: k.exito.fondo,
+    onSecondaryContainer: k.exito.contenido,
+    tertiary: k.info.contenido,
+    onTertiary: AppPalette.tintaSobre(k.info.contenido),
+    tertiaryContainer: k.info.fondo,
+    onTertiaryContainer: k.info.contenido,
+    error: k.peligro.contenido,
+    onError: k.noche ? AppPalette.paginaNoche : AppPalette.blanco,
+    errorContainer: k.peligro.fondo,
+    onErrorContainer: k.peligro.contenido,
+    surface: k.pagina,
+    surfaceDim: k.fondoAlto,
+    surfaceBright: k.hoja,
+    surfaceContainerLowest: k.hoja,
+    surfaceContainerLow: k.hoja,
+    surfaceContainer: k.hoja,
+    surfaceContainerHigh: k.suave,
+    surfaceContainerHighest: k.marcado,
+    onSurface: k.tinta,
+    onSurfaceVariant: k.tenue,
+    outline: k.contexto,
+    outlineVariant: k.linea,
+    inverseSurface: k.accion,
+    onInverseSurface: k.sobreAccion,
+    inversePrimary: k.sobreAccion,
+    shadow: AppPalette.tintaDia,
+    scrim: AppPalette.paginaNoche,
+    surfaceTint: k.pagina,
+  );
 
   static ThemeData get lightTheme => tema(Brightness.light);
   static ThemeData get darkTheme => tema(Brightness.dark);
 
-  /// Tema con la pintura y el accesorio de Vidrín ganados como premio.
+  /// Tema con el color del vidrio y el accesorio de Vidrín elegidos.
   static ThemeData tema(
     Brightness brillo, {
     Acento acento = Acento.cristal,
     AccesorioVidrin accesorio = AccesorioVidrin.ninguno,
-  }) => _construir(esquema(brillo, acento), acento, accesorio);
+  }) => _construir(Showroom.desde(brillo, acento.tinte), accesorio);
 
-  /// Letra de rótulo: títulos y cifras.
-  static TextStyle rotulo(double tam, {FontWeight peso = FontWeight.w900, double alto = 0.98, double? letras}) =>
-      TextStyle(
-        fontFamily: letraTitulo,
-        fontSize: tam,
-        fontWeight: peso,
-        height: alto,
-        letterSpacing: letras ?? -tam * 0.006,
-      );
-
-  static TextStyle _texto(double tam, FontWeight peso, {double alto = 1.35, double letras = 0}) => TextStyle(
-    fontFamily: letraTexto,
+  /// Estilo de la letra. Entre más grande, más junta.
+  static TextStyle texto(double tam, FontWeight peso, {double alto = 1.35, double? letras}) => TextStyle(
+    fontFamily: letra,
     fontSize: tam,
     fontWeight: peso,
     height: alto,
-    letterSpacing: letras,
-    // Cifras del mismo ancho: los importes quedan alineados.
-    fontFeatures: const [FontFeature.tabularFigures()],
+    letterSpacing: letras ?? (tam >= 17 ? -tam * (tam >= 30 ? 0.036 : 0.020) : -tam * 0.004),
   );
 
-  static ThemeData _construir(ColorScheme c, Acento acento, AccesorioVidrin accesorio) {
-    final k = FachadaTheme.desde(c, acento.pintura);
-    final oscuro = c.brightness == Brightness.dark;
+  /// El mismo tema dentro de una hoja: ahí los campos, los chips y los botones
+  /// secundarios van en el tono suave, porque el fondo ya es el de la hoja. Se
+  /// calcula una vez por tema.
+  static ThemeData enHoja(ThemeData tema) => _enHoja[tema] ??= _paraHoja(tema);
+  static final Expando<ThemeData> _enHoja = Expando();
+
+  static ThemeData _paraHoja(ThemeData tema) {
+    final k = (tema.extension<Showroom>() ?? Showroom.desde(tema.brightness)).dentro();
+    final otros = [
+      for (final e in tema.extensions.values)
+        if (e is! Showroom) e,
+    ];
+    return tema.copyWith(
+      extensions: [k, ...otros],
+      inputDecorationTheme: tema.inputDecorationTheme.copyWith(fillColor: k.relleno),
+      chipTheme: tema.chipTheme.copyWith(color: _fondoChip(k)),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: tema.outlinedButtonTheme.style?.copyWith(backgroundColor: WidgetStatePropertyAll(k.relleno)),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: tema.segmentedButtonTheme.style?.copyWith(backgroundColor: _fondoChip(k)),
+      ),
+    );
+  }
+
+  static WidgetStateProperty<Color?> _fondoChip(Showroom k) =>
+      WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.accion : k.relleno);
+
+  static ThemeData _construir(Showroom k, AccesorioVidrin accesorio) {
+    final c = esquema(k);
     const pildora = StadiumBorder();
     const campo = _BordeCampo();
     const tamanoMinimo = Size(64, 50);
-    final botonTexto = _texto(15.5, FontWeight.w700, alto: 1.2);
-    final transparente = c.surface.withValues(alpha: 0);
+    final botonTexto = texto(15.5, FontWeight.w600, alto: 1.2);
+    final transparente = k.pagina.withValues(alpha: 0);
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: c,
-      fontFamily: letraTexto,
+      fontFamily: letra,
       extensions: [
         k,
         PersonalizacionTema(accesorio: accesorio),
       ],
-      scaffoldBackgroundColor: c.surface,
-      canvasColor: c.surface,
+      scaffoldBackgroundColor: k.pagina,
+      canvasColor: k.pagina,
       materialTapTargetSize: MaterialTapTargetSize.padded,
-      splashFactory: InkRipple.splashFactory,
-      splashColor: k.tinta.withValues(alpha: 0.10),
-      highlightColor: k.tinta.withValues(alpha: 0.05),
+      splashFactory: InkSparkle.splashFactory,
+      splashColor: k.tinta.withValues(alpha: 0.07),
+      highlightColor: k.tinta.withValues(alpha: 0.04),
+      iconTheme: IconThemeData(color: k.tinta, size: 22),
       textTheme: TextTheme(
-        displayLarge: rotulo(92, alto: 0.92),
-        displayMedium: rotulo(68, alto: 0.94),
-        displaySmall: rotulo(52, alto: 0.96),
-        headlineLarge: rotulo(42),
-        headlineMedium: rotulo(34, alto: 1.0),
-        headlineSmall: rotulo(28, peso: FontWeight.w800, alto: 1.04),
-        titleLarge: rotulo(24, peso: FontWeight.w800, alto: 1.1, letras: 0),
-        titleMedium: _texto(16, FontWeight.w700, alto: 1.3, letras: -0.1),
-        titleSmall: _texto(14.5, FontWeight.w700, alto: 1.3),
-        bodyLarge: _texto(16, FontWeight.w400, alto: 1.45),
-        bodyMedium: _texto(14.5, FontWeight.w400, alto: 1.42),
-        bodySmall: _texto(13, FontWeight.w400, alto: 1.4),
-        labelLarge: _texto(14.5, FontWeight.w700),
-        labelMedium: _texto(12.5, FontWeight.w600),
-        labelSmall: _texto(11.5, FontWeight.w600),
-      ).apply(bodyColor: c.onSurface, displayColor: c.onSurface),
+        displayLarge: texto(54, FontWeight.w500, alto: 1.05),
+        displayMedium: texto(44, FontWeight.w500, alto: 1.08),
+        displaySmall: texto(36, FontWeight.w500, alto: 1.1),
+        headlineLarge: texto(29, FontWeight.w500, alto: 1.14),
+        headlineMedium: texto(24, FontWeight.w500, alto: 1.18, letras: -0.7),
+        headlineSmall: texto(19.5, FontWeight.w600, alto: 1.24),
+        titleLarge: texto(18, FontWeight.w600, alto: 1.28),
+        titleMedium: texto(16, FontWeight.w600, alto: 1.3, letras: -0.14),
+        titleSmall: texto(14.5, FontWeight.w600, alto: 1.3),
+        bodyLarge: texto(16, FontWeight.w400, alto: 1.45),
+        bodyMedium: texto(14.5, FontWeight.w400, alto: 1.42),
+        bodySmall: texto(13, FontWeight.w400, alto: 1.4),
+        labelLarge: texto(14.5, FontWeight.w600),
+        labelMedium: texto(12.5, FontWeight.w500),
+        labelSmall: texto(11, FontWeight.w500),
+      ).apply(bodyColor: k.tinta, displayColor: k.tinta),
       appBarTheme: AppBarTheme(
-        backgroundColor: c.surface,
+        backgroundColor: k.pagina,
         surfaceTintColor: transparente,
-        foregroundColor: c.onSurface,
+        foregroundColor: k.tinta,
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 64,
-        titleSpacing: 20,
-        titleTextStyle: rotulo(26, peso: FontWeight.w800, alto: 1.05).copyWith(color: c.onSurface),
+        toolbarHeight: 60,
+        leadingWidth: 62,
+        titleSpacing: 14,
+        iconTheme: IconThemeData(color: k.tinta, size: 21),
+        actionsIconTheme: IconThemeData(color: k.tinta, size: 21),
+        titleTextStyle: texto(18, FontWeight.w600, alto: 1.2).copyWith(color: k.tinta),
       ),
-      // Flecha de regreso dentro de un bloque: se atina fácil con el pulgar.
       actionIconTheme: ActionIconThemeData(
-        backButtonIconBuilder: (context) => const _IconoRegresar(Icons.arrow_back_rounded),
-        closeButtonIconBuilder: (context) => const _IconoRegresar(Icons.close_rounded),
+        backButtonIconBuilder: (context) => const _IconoRegresar(Iconos.atras),
+        closeButtonIconBuilder: (context) => const _IconoRegresar(Iconos.cerrar),
       ),
       cardTheme: CardThemeData(
-        color: c.surfaceContainer,
+        color: k.hoja,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radioGrande)),
       ),
-      // Campos llenos, sin borde; al escribir se marca con tinta.
+      // Campos llenos, sin borde; al escribir se marca la orilla.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: c.surfaceContainer,
+        fillColor: k.relleno,
         border: campo,
         enabledBorder: campo,
         disabledBorder: campo,
-        focusedBorder: campo.copyWith(borderSide: BorderSide(color: k.tinta, width: 2.5)),
-        errorBorder: campo.copyWith(borderSide: BorderSide(color: c.error, width: 2)),
-        focusedErrorBorder: campo.copyWith(borderSide: BorderSide(color: c.error, width: 2.5)),
+        focusedBorder: campo.copyWith(borderSide: BorderSide(color: k.vidrio, width: 1.8)),
+        errorBorder: campo.copyWith(borderSide: BorderSide(color: k.peligro.canto, width: 1.6)),
+        focusedErrorBorder: campo.copyWith(borderSide: BorderSide(color: k.peligro.canto, width: 2)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-        labelStyle: _texto(15, FontWeight.w500).copyWith(color: c.onSurfaceVariant),
-        floatingLabelStyle: _texto(15.5, FontWeight.w600).copyWith(color: c.onSurfaceVariant),
-        hintStyle: _texto(15, FontWeight.w400).copyWith(color: c.onSurfaceVariant),
-        helperStyle: _texto(12.5, FontWeight.w500).copyWith(color: c.onSurfaceVariant),
-        errorStyle: _texto(12.5, FontWeight.w600).copyWith(color: c.error),
-        prefixIconColor: c.onSurfaceVariant,
-        suffixIconColor: c.onSurfaceVariant,
+        labelStyle: texto(15, FontWeight.w400).copyWith(color: k.tenue),
+        floatingLabelStyle: texto(15.5, FontWeight.w500).copyWith(color: k.tenue),
+        hintStyle: texto(15, FontWeight.w400).copyWith(color: k.tenue),
+        helperStyle: texto(12.5, FontWeight.w400).copyWith(color: k.tenue),
+        errorStyle: texto(12.5, FontWeight.w500).copyWith(color: k.peligro.contenido),
+        prefixIconColor: k.tenue,
+        suffixIconColor: k.tenue,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -243,22 +203,22 @@ class AppTheme {
           shape: pildora,
           iconSize: 20,
           elevation: 0,
-          backgroundColor: k.tinta,
-          foregroundColor: k.sobreTinta,
-          disabledBackgroundColor: c.surfaceContainerHigh,
-          disabledForegroundColor: c.onSurfaceVariant.withValues(alpha: 0.7),
+          backgroundColor: k.accion,
+          foregroundColor: k.sobreAccion,
+          disabledBackgroundColor: k.marcado,
+          disabledForegroundColor: k.tenue,
           textStyle: botonTexto,
         ),
       ),
-      // El secundario es un bloque suave, no un contorno.
+      // El secundario es una hoja, no un contorno.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: tamanoMinimo,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: pildora,
           iconSize: 20,
-          foregroundColor: c.onSurface,
-          backgroundColor: c.surfaceContainerHigh,
+          foregroundColor: k.tinta,
+          backgroundColor: k.relleno,
           side: BorderSide.none,
           textStyle: botonTexto,
         ),
@@ -266,46 +226,52 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: c.primary,
+          foregroundColor: k.tinta,
           shape: pildora,
-          textStyle: _texto(14.5, FontWeight.w700),
+          textStyle: texto(14.5, FontWeight.w600),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(minimumSize: const Size(48, 48), highlightColor: k.tinta.withValues(alpha: 0.08)),
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          iconSize: 21,
+          foregroundColor: k.tinta,
+          highlightColor: k.tinta.withValues(alpha: 0.06),
+        ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: k.tinta,
-        foregroundColor: k.sobreTinta,
+        backgroundColor: k.accion,
+        foregroundColor: k.sobreAccion,
         elevation: 0,
         highlightElevation: 0,
         shape: pildora,
         extendedTextStyle: botonTexto,
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: k.barra,
-        indicatorColor: k.luz,
-        selectedIconTheme: IconThemeData(color: k.sobreLuz),
-        unselectedIconTheme: IconThemeData(color: k.sobreBarra),
-        selectedLabelTextStyle: _texto(12, FontWeight.w700).copyWith(color: k.sobreBarra),
-        unselectedLabelTextStyle: _texto(12, FontWeight.w600).copyWith(color: k.sobreBarra),
+        backgroundColor: k.hoja,
+        indicatorColor: k.suave,
+        selectedIconTheme: IconThemeData(color: k.tinta, size: 22),
+        unselectedIconTheme: IconThemeData(color: k.tenue, size: 22),
+        selectedLabelTextStyle: texto(12, FontWeight.w600).copyWith(color: k.tinta),
+        unselectedLabelTextStyle: texto(12, FontWeight.w500).copyWith(color: k.tenue),
         labelType: NavigationRailLabelType.all,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radio)),
         elevation: 0,
-        insetPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-        backgroundColor: c.inverseSurface,
-        contentTextStyle: _texto(14.5, FontWeight.w600).copyWith(color: c.onInverseSurface),
-        actionTextColor: c.inversePrimary,
+        insetPadding: const EdgeInsets.fromLTRB(margen, 0, margen, 14),
+        backgroundColor: k.accion,
+        contentTextStyle: texto(14.5, FontWeight.w500).copyWith(color: k.sobreAccion),
+        actionTextColor: k.sobreAccion,
       ),
       listTileTheme: ListTileThemeData(
-        iconColor: c.onSurface,
-        titleTextStyle: _texto(16, FontWeight.w600, alto: 1.3).copyWith(color: c.onSurface),
-        subtitleTextStyle: _texto(13.5, FontWeight.w400, alto: 1.35).copyWith(color: c.onSurfaceVariant),
+        iconColor: k.tinta,
+        titleTextStyle: texto(15.5, FontWeight.w500, alto: 1.3).copyWith(color: k.tinta),
+        subtitleTextStyle: texto(13.5, FontWeight.w400, alto: 1.35).copyWith(color: k.tenue),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radio)),
-        minVerticalPadding: 10,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        minVerticalPadding: 11,
         horizontalTitleGap: 14,
       ),
       chipTheme: ChipThemeData(
@@ -315,110 +281,108 @@ class AppTheme {
         elevation: 0,
         pressElevation: 0,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-        // El color del texto sigue al estado: cal sobre tinta al elegir.
-        color: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? k.tinta : c.surfaceContainerHigh,
-        ),
-        iconTheme: IconThemeData(color: c.onSurface, size: 18),
-        labelStyle: _texto(14, FontWeight.w600, alto: 1.2).copyWith(color: _TintaChip(c.onSurface, k.sobreTinta)),
-        secondaryLabelStyle: _texto(14, FontWeight.w700, alto: 1.2).copyWith(color: k.sobreTinta),
+        // El color del texto sigue al estado: claro sobre oscuro al elegir.
+        color: _fondoChip(k),
+        iconTheme: IconThemeData(color: k.tinta, size: 17),
+        labelStyle: texto(14, FontWeight.w500, alto: 1.2).copyWith(color: _TintaChip(k.tinta, k.sobreAccion)),
+        secondaryLabelStyle: texto(14, FontWeight.w600, alto: 1.2).copyWith(color: k.sobreAccion),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          backgroundColor: c.surfaceContainerHigh,
-          foregroundColor: c.onSurface,
-          selectedBackgroundColor: k.tinta,
-          selectedForegroundColor: k.sobreTinta,
+          backgroundColor: k.relleno,
+          foregroundColor: k.tinta,
+          selectedBackgroundColor: k.accion,
+          selectedForegroundColor: k.sobreAccion,
           side: BorderSide.none,
           shape: pildora,
-          textStyle: _texto(14, FontWeight.w700),
+          textStyle: texto(14, FontWeight.w600),
         ),
       ),
       dialogTheme: DialogThemeData(
-        titleTextStyle: rotulo(30, alto: 1.02).copyWith(color: c.onSurface),
-        contentTextStyle: _texto(15.5, FontWeight.w400, alto: 1.45).copyWith(color: c.onSurface),
-        backgroundColor: oscuro ? c.surfaceContainer : c.surface,
+        titleTextStyle: texto(21, FontWeight.w600, alto: 1.2).copyWith(color: k.tinta),
+        contentTextStyle: texto(15.5, FontWeight.w400, alto: 1.45).copyWith(color: k.noche ? k.tinta : k.tenue),
+        backgroundColor: k.noche ? k.hoja : k.pagina,
         surfaceTintColor: transparente,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radioGrande)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: oscuro ? c.surfaceContainerHigh : c.surface,
+        color: k.noche ? k.suave : k.hoja,
         surfaceTintColor: transparente,
         elevation: 10,
-        shadowColor: k.tinta.withValues(alpha: 0.35),
-        textStyle: _texto(15, FontWeight.w600).copyWith(color: c.onSurface),
-        labelTextStyle: WidgetStatePropertyAll(_texto(15, FontWeight.w600).copyWith(color: c.onSurface)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shadowColor: AppPalette.tintaDia.withValues(alpha: 0.28),
+        textStyle: texto(15, FontWeight.w500).copyWith(color: k.tinta),
+        labelTextStyle: WidgetStatePropertyAll(texto(15, FontWeight.w500).copyWith(color: k.tinta)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radio)),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(color: c.inverseSurface, borderRadius: BorderRadius.circular(radioChico)),
+        decoration: BoxDecoration(color: k.accion, borderRadius: BorderRadius.circular(radioChico)),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        textStyle: _texto(13, FontWeight.w600).copyWith(color: c.onInverseSurface),
+        textStyle: texto(13, FontWeight.w500).copyWith(color: k.sobreAccion),
       ),
-      // Interruptor de luz: encendido se prende la ventana amarilla.
       switchTheme: SwitchThemeData(
         trackOutlineColor: WidgetStatePropertyAll(transparente),
-        trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? k.tinta : c.surfaceContainerHighest,
-        ),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.vidrio : k.marcado),
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) =>
-              s.contains(WidgetState.selected) ? (oscuro ? k.muro : k.luz) : (oscuro ? c.onSurfaceVariant : c.surface),
+          (s) => s.contains(WidgetState.selected) ? k.hoja : (k.noche ? k.tenue : k.hoja),
         ),
       ),
       sliderTheme: SliderThemeData(
-        trackHeight: 10,
-        activeTrackColor: k.tinta,
-        inactiveTrackColor: c.surfaceContainerHigh,
-        thumbColor: k.tinta,
-        overlayColor: k.tinta.withValues(alpha: 0.10),
+        trackHeight: 5,
+        activeTrackColor: k.vidrio,
+        inactiveTrackColor: k.marcado,
+        thumbColor: k.accion,
+        overlayColor: k.tinta.withValues(alpha: 0.08),
         activeTickMarkColor: transparente,
         inactiveTickMarkColor: transparente,
-        valueIndicatorColor: k.tinta,
-        valueIndicatorTextStyle: _texto(14, FontWeight.w700).copyWith(color: k.sobreTinta),
+        valueIndicatorColor: k.accion,
+        valueIndicatorTextStyle: texto(14, FontWeight.w600).copyWith(color: k.sobreAccion),
       ),
       checkboxTheme: CheckboxThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
-        side: BorderSide(color: c.outline, width: 2),
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.tinta : null),
-        checkColor: WidgetStatePropertyAll(k.sobreTinta),
+        side: BorderSide(color: k.contexto, width: 1.6),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.accion : null),
+        checkColor: WidgetStatePropertyAll(k.sobreAccion),
       ),
       radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.tinta : c.outline),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.accion : k.contexto),
       ),
-      badgeTheme: BadgeThemeData(backgroundColor: k.luz, textColor: k.sobreLuz, textStyle: _texto(11, FontWeight.w800)),
+      badgeTheme: BadgeThemeData(
+        backgroundColor: k.vidrio,
+        textColor: AppPalette.tintaSobre(k.vidrio),
+        textStyle: texto(11, FontWeight.w600),
+      ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: oscuro ? c.surfaceContainerLow : c.surface,
+        backgroundColor: k.pagina,
         surfaceTintColor: transparente,
         elevation: 0,
-        dragHandleColor: c.outlineVariant,
-        dragHandleSize: const Size(46, 5),
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(radioGrande))),
+        dragHandleColor: k.marcado,
+        dragHandleSize: const Size(40, 4.5),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
       ),
-      dividerTheme: DividerThemeData(color: c.outlineVariant, space: 1, thickness: 1.2),
+      dividerTheme: DividerThemeData(color: k.linea, space: 1, thickness: 1),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: k.tinta,
-        linearTrackColor: c.surfaceContainerHigh,
+        color: k.vidrio,
+        linearTrackColor: k.marcado,
         circularTrackColor: transparente,
-        linearMinHeight: 10,
-        borderRadius: BorderRadius.circular(10),
+        linearMinHeight: 5,
+        borderRadius: BorderRadius.circular(5),
       ),
       tabBarTheme: TabBarThemeData(
         dividerColor: transparente,
         indicatorSize: TabBarIndicatorSize.tab,
-        indicator: ShapeDecoration(color: k.tinta, shape: pildora),
-        labelColor: k.sobreTinta,
-        unselectedLabelColor: c.onSurface,
+        indicator: ShapeDecoration(color: k.accion, shape: pildora),
+        labelColor: k.sobreAccion,
+        unselectedLabelColor: k.tinta,
         overlayColor: WidgetStatePropertyAll(transparente),
-        labelStyle: _texto(15, FontWeight.w700),
-        unselectedLabelStyle: _texto(15, FontWeight.w600),
+        labelStyle: texto(14.5, FontWeight.w600),
+        unselectedLabelStyle: texto(14.5, FontWeight.w500),
       ),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: c.primary,
-        selectionHandleColor: c.primary,
-        selectionColor: c.primary.withValues(alpha: 0.25),
+        cursorColor: k.vidrio,
+        selectionHandleColor: k.vidrio,
+        selectionColor: k.vidrio.withValues(alpha: 0.22),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
@@ -427,7 +391,7 @@ class AppTheme {
   }
 }
 
-/// Texto de los chips: tinta normal y cal cuando el chip está elegido.
+/// Texto de los chips: tinta normal y claro cuando el chip está elegido.
 class _TintaChip extends WidgetStateColor {
   _TintaChip(this.normal, this.elegido) : super(normal.toARGB32());
   final Color normal;
@@ -437,25 +401,29 @@ class _TintaChip extends WidgetStateColor {
   Color resolve(Set<WidgetState> s) => s.contains(WidgetState.selected) ? elegido : normal;
 }
 
-/// Ícono de regresar o cerrar dentro de un bloque redondeado.
+/// Regresar o cerrar: círculo de vidrio con su flecha.
 class _IconoRegresar extends StatelessWidget {
   const _IconoRegresar(this.icono);
   final IconData icono;
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(color: c.surfaceContainerHigh, borderRadius: BorderRadius.circular(16)),
-      child: Icon(icono, size: 22, color: c.onSurface),
+    final k = Showroom.of(context);
+    // Recorrido para quedar alineado con el margen de las hojas.
+    return Transform.translate(
+      offset: const Offset(7, 0),
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(color: k.relleno, shape: BoxShape.circle),
+        child: Icon(icono, size: 20, color: k.tinta),
+      ),
     );
   }
 }
 
 /// Campo de texto: bloque lleno sin contorno, con la etiqueta adentro. Al
-/// escribir se dibuja el marco de tinta, como el de una ventana.
+/// escribir se enciende su orilla.
 class _BordeCampo extends InputBorder {
   const _BordeCampo({super.borderSide = BorderSide.none});
 

@@ -32,7 +32,7 @@ class VidrioApp extends ConsumerWidget {
       ),
       themeMode: ref.watch(themeModeProvider),
       // MaterialApp envuelve todo en un AnimatedTheme: con esto el cambio de
-      // claro a oscuro (incluida la extensión FachadaTheme) es gradual.
+      // claro a oscuro (incluida la extensión Showroom) es gradual.
       themeAnimationDuration: const Duration(milliseconds: 450),
       themeAnimationCurve: Curves.easeInOutCubic,
       // Español de México para textos de Material (fechas, botones, etc.).

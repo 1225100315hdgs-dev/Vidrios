@@ -81,30 +81,24 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/icon/
     - assets/fonts/
-    # Licencias (SIL Open Font License) de las letras de abajo.
-    - assets/fuentes/OFL-BigShoulders.txt
-    - assets/fuentes/OFL-Onest.txt
+    # Piezas de vidrio en 3D (de día y de noche), hechas para esta app.
+    - assets/piezas/
+    # Licencias de la letra (SIL OFL) y de los íconos (ISC).
+    - assets/fuentes/OFL-HostGrotesk.txt
+    - assets/fuentes/ISC-Lucide.txt
 
-  # Letras incluidas en la app: se ven igual sin internet.
+  # Letra e íconos incluidos en la app: se ven igual sin internet.
   fonts:
-    - family: BigShoulders
+    - family: HostGrotesk
       fonts:
-        - asset: assets/fuentes/BigShoulders-700.ttf
-          weight: 700
-        - asset: assets/fuentes/BigShoulders-800.ttf
-          weight: 800
-        - asset: assets/fuentes/BigShoulders-900.ttf
-          weight: 900
-    - family: Onest
-      fonts:
-        - asset: assets/fuentes/Onest-400.ttf
-        - asset: assets/fuentes/Onest-500.ttf
+        - asset: assets/fuentes/HostGrotesk-400.ttf
+        - asset: assets/fuentes/HostGrotesk-500.ttf
           weight: 500
-        - asset: assets/fuentes/Onest-600.ttf
+        - asset: assets/fuentes/HostGrotesk-600.ttf
           weight: 600
-        - asset: assets/fuentes/Onest-700.ttf
+        - asset: assets/fuentes/HostGrotesk-700.ttf
           weight: 700
-        - asset: assets/fuentes/Onest-800.ttf
-          weight: 800
+    - family: Iconos
+      fonts:
+        - asset: assets/fuentes/Iconos.ttf

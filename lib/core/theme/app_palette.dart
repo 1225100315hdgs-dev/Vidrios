@@ -2,44 +2,42 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Colores de la identidad «Fachadas». Es el ÚNICO lugar con colores fijos:
-/// todo lo demás los lee de aquí o del Theme.
+/// Colores de la identidad «Showroom». Es el ÚNICO lugar con colores fijos:
+/// todo lo demás los lee de aquí, de [Showroom] o del Theme.
 ///
-/// La idea: cada cotización es una casa pintada de la calle. Las paredes son
-/// colores planos (sin degradados), el texto y los botones son [tinta], y la
-/// [luz] amarilla se guarda para una sola cosa: lo que está encendido
-/// (aprobado, activo, listo).
+/// De día es una sala de exhibición clara y callada; de noche se apaga la
+/// sala y se enciende la orilla del vidrio. Los únicos colores vivos son los
+/// de los estados.
 class AppPalette {
   AppPalette._();
 
-  /// Obsidiana: texto y botones principales de día.
-  static const Color tinta = Color(0xFF1C1024);
+  // Sala de día.
+  static const Color paginaDia = Color(0xFFEEF3F1);
+  static const Color hojaDia = Color(0xFFFDFEFE);
+  static const Color suaveDia = Color(0xFFE6EDEA);
+  static const Color marcadoDia = Color(0xFFD6E0DC);
+  static const Color lineaDia = Color(0xFFDFE7E4);
+  static const Color tintaDia = Color(0xFF0C211B);
+  static const Color tenueDia = Color(0xFF566A64);
+  static const Color accionDia = Color(0xFF0C2A22);
+  static const Color vidrioDia = Color(0xFF168A63);
+  static const Color contextoDia = Color(0xFF82968F);
+  static const Color fondoAltoDia = Color(0xFFDCE6E2);
 
-  /// Cal: el blanco de las paredes encaladas.
-  static const Color cal = Color(0xFFFFFFFF);
+  // Sala de noche.
+  static const Color paginaNoche = Color(0xFF07090D);
+  static const Color hojaNoche = Color(0xFF10151C);
+  static const Color suaveNoche = Color(0xFF1B232D);
+  static const Color marcadoNoche = Color(0xFF2A3541);
+  static const Color lineaNoche = Color(0xFF212A35);
+  static const Color tintaNoche = Color(0xFFF2F6FA);
+  static const Color tenueNoche = Color(0xFF99A6B4);
+  static const Color vidrioNoche = Color(0xFF3DF0AA);
+  static const Color contextoNoche = Color(0xFF647383);
+  static const Color fondoAltoNoche = Color(0xFF0D131B);
 
-  /// Cielo de noche: fondo del modo oscuro.
-  static const Color noche = Color(0xFF17091F);
-
-  /// Luz de ventana encendida.
-  static const Color luz = Color(0xFFFFD95C);
-
-  /// Sol y luna del cerro.
-  static const Color sol = Color(0xFFFF7A3D);
-  static const Color luna = Color(0xFFFFF4D6);
-
-  /// Vidrio de una ventana apagada, de día y de noche.
-  static const Color vidrioDia = Color(0xFF22324F);
-  static const Color vidrioNoche = Color(0xFF1B0B26);
-
-  /// Tonos para dibujar cada tipo de vidrio en el catálogo (son datos del
-  /// material, no del tema). Ver FachadaTheme.muestras.
-  static const Color vidrioClaro = Color(0xFFCFE6F7);
-  static const Color vidrioEspejo = Color(0xFFD5DAE3);
-  static const Color vidrioBronce = Color(0xFFB98A57);
-  static const Color vidrioHumo = Color(0xFF6A6F7E);
-  static const Color vidrioVerde = Color(0xFF84C9A4);
-  static const Color vidrioAzul = Color(0xFF6F9BE3);
+  /// Papel y tinta para lo que se imprime o se firma.
+  static const Color blanco = Color(0xFFFFFFFF);
 
   /// Contraste WCAG entre dos colores (1 a 21).
   static double contraste(Color a, Color b) {
@@ -49,59 +47,65 @@ class AppPalette {
     return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
   }
 
-  /// La tinta que mejor se lee sobre [fondo]: obsidiana o cal.
-  static Color tintaSobre(Color fondo) => contraste(fondo, tinta) >= contraste(fondo, cal) ? tinta : cal;
+  /// Lo que mejor se lee sobre [fondo]: la tinta o el blanco.
+  static Color tintaSobre(Color fondo) => contraste(fondo, tintaDia) >= contraste(fondo, blanco) ? tintaDia : blanco;
 }
 
-/// Una pintura de casa: el muro y su guardapolvo (la franja de abajo, más
-/// oscura, como en las casas del centro). Cada una tiene su versión de día y
-/// de noche. El texto encima siempre tiene contraste ≥ 4.5:1.
-enum Pintura {
-  bugambilia('Bugambilia', Color(0xFFCF1F63), Color(0xFF7A0F3A), Color(0xFFB01454), Color(0xFF5E0A2C)),
-  anil('Añil', Color(0xFF2A45C8), Color(0xFF16246F), Color(0xFF2338AE), Color(0xFF121C59)),
-  cempasuchil('Cempasúchil', Color(0xFFFFB21A), Color(0xFFB93A1E), Color(0xFFE8980C), Color(0xFF9C2D15)),
-  nopal('Nopal', Color(0xFF1F7A4D), Color(0xFF0C4229), Color(0xFF17653E), Color(0xFF083420)),
-  cantera('Cantera', Color(0xFFF7B9A6), Color(0xFF8E1D4C), Color(0xFFE09A85), Color(0xFF741640)),
-  oxido('Óxido', Color(0xFFC2401F), Color(0xFF72200C), Color(0xFFA3321A), Color(0xFF591809)),
-  jacaranda('Jacaranda', Color(0xFF6D4BC9), Color(0xFF3A2580), Color(0xFF5A3CB0), Color(0xFF2D1C69)),
-  agua('Agua', Color(0xFFA5E0C6), Color(0xFF1F7A4D), Color(0xFF63B595), Color(0xFF17653E)),
-  cielo('Cielo', Color(0xFFB4D0FA), Color(0xFF2A45C8), Color(0xFF86AAE8), Color(0xFF2338AE)),
-  granada('Granada', Color(0xFFA8142C), Color(0xFF5C0918), Color(0xFF8F1125), Color(0xFF470712)),
-  turquesa('Turquesa', Color(0xFF0B7A80), Color(0xFF064549), Color(0xFF09656A), Color(0xFF053639)),
-  lavanda('Lavanda', Color(0xFFCDBBF7), Color(0xFF5A3CB0), Color(0xFFA791E3), Color(0xFF4A3095)),
-  medianoche('Medianoche', Color(0xFF332A8C), Color(0xFF1A1552), Color(0xFF3D34A0), Color(0xFF1A1552)),
-  obsidiana('Obsidiana', Color(0xFF453A50), Color(0xFF231A2C), Color(0xFF54475F), Color(0xFF2B2035));
+/// El color del vidrio. El natural es el verde de la orilla del cristal; los
+/// demás giran ese mismo tono, así cambian juntos las piezas en 3D, el fondo y
+/// los botones, y todo sigue siendo de la misma familia.
+enum Tinte {
+  cristal('Verde cristal', 0, 1),
+  azul('Azul', 58, 1.05),
+  rosa('Rosa', 178, 1),
+  lavanda('Lavanda', 104, 0.9),
+  humo('Humo', 40, 0.14),
+  esmeralda('Esmeralda', -10, 1.6),
+  ambar('Ámbar', -118, 1.25),
+  violeta('Violeta', 116, 1.4),
+  dorado('Dorado', -100, 1.2),
+  mar('Azul mar', 62, 1.55),
+  rubi('Rubí', -166, 1.45),
+  medianoche('Medianoche', 82, 1.35),
+  turquesa('Turquesa', 26, 1.4);
 
-  const Pintura(this.nombre, this._muroDia, this._zocloDia, this._muroNoche, this._zocloNoche);
+  const Tinte(this.nombre, this.giro, this.saturacion);
 
   final String nombre;
-  final Color _muroDia;
-  final Color _zocloDia;
-  final Color _muroNoche;
-  final Color _zocloNoche;
 
-  /// Color de la pared.
-  Color muro(Brightness b) => b == Brightness.dark ? _muroNoche : _muroDia;
+  /// Grados que gira el tono y cuánto se aviva.
+  final double giro;
+  final double saturacion;
 
-  /// Guardapolvo: la franja de abajo.
-  Color zoclo(Brightness b) => b == Brightness.dark ? _zocloNoche : _zocloDia;
-
-  /// Texto e íconos sobre el muro y sobre el guardapolvo.
-  Color tinta(Brightness b) => AppPalette.tintaSobre(muro(b));
-  Color tintaZoclo(Brightness b) => AppPalette.tintaSobre(zoclo(b));
-
-  /// Las pinturas de la calle: con ellas se reparten clientes, íconos y
-  /// mosaicos. El orden importa: dos vecinas no se parecen.
-  static const calle = [bugambilia, cielo, cempasuchil, anil, agua, oxido, cantera, nopal, jacaranda];
-
-  /// Pintura estable para un texto o un ícono (siempre le toca la misma).
-  static Pintura para(Object clave) {
-    final n = switch (clave) {
-      final IconData i => i.codePoint,
-      final String s => s.trim().toLowerCase().codeUnits.fold(7, (a, b) => (a * 31 + b) & 0x7fffffff),
-      final int i => i.abs(),
-      _ => clave.hashCode,
-    };
-    return calle[n % calle.length];
+  /// Matriz de color para las imágenes (ColorFilter.matrix).
+  List<double> get matriz {
+    final a = giro * math.pi / 180, c = math.cos(a), s = math.sin(a);
+    final h = [
+      [0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928],
+      [0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283],
+      [0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072],
+    ];
+    final v = saturacion;
+    final t = [
+      [0.213 + 0.787 * v, 0.715 - 0.715 * v, 0.072 - 0.072 * v],
+      [0.213 - 0.213 * v, 0.715 + 0.285 * v, 0.072 - 0.072 * v],
+      [0.213 - 0.213 * v, 0.715 - 0.715 * v, 0.072 + 0.928 * v],
+    ];
+    double m(int f, int k) => t[f][0] * h[0][k] + t[f][1] * h[1][k] + t[f][2] * h[2][k];
+    return [
+      for (var f = 0; f < 3; f++) ...[m(f, 0), m(f, 1), m(f, 2), 0, 0],
+      0, 0, 0, 1, 0, //
+    ];
   }
+
+  /// El mismo giro aplicado a un color de la paleta.
+  Color aplicar(Color c) {
+    if (this == Tinte.cristal) return c;
+    final m = matriz;
+    double canal(int f) => (m[f * 5] * c.r + m[f * 5 + 1] * c.g + m[f * 5 + 2] * c.b).clamp(0.0, 1.0);
+    return Color.from(alpha: c.a, red: canal(0), green: canal(1), blue: canal(2));
+  }
+
+  /// Filtro para las imágenes; null en el verde natural.
+  ColorFilter? get filtro => this == Tinte.cristal ? null : ColorFilter.matrix(matriz);
 }

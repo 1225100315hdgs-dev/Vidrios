@@ -4,33 +4,31 @@ import 'package:material_ui/material_ui.dart';
 import '../preferencias/preferencias.dart';
 import 'app_palette.dart';
 
-/// Pinturas para la app («Pinta tu fachada»). Bugambilia viene de fábrica;
-/// las demás se ganan como premio al cumplir logros (ver
+/// Colores del vidrio para toda la app. El verde cristal viene de fábrica;
+/// otros se ganan como premio al cumplir logros (ver
 /// features/metas/domain/premios.dart). Los `id` no cambian entre versiones:
 /// así cada quien conserva los colores que ya ganó.
 enum Acento {
-  cristal('cristal', Pintura.bugambilia),
-  esmeralda('esmeralda', Pintura.nopal),
-  atardecer('atardecer', Pintura.oxido),
-  violeta('violeta', Pintura.jacaranda),
-  oro('oro', Pintura.cempasuchil),
-  oceano('oceano', Pintura.anil),
-  rubi('rubi', Pintura.granada),
-  medianoche('medianoche', Pintura.medianoche),
-  aurora('aurora', Pintura.turquesa),
-  menta('menta', Pintura.agua),
-  coral('coral', Pintura.cantera),
-  lavanda('lavanda', Pintura.lavanda),
-  grafito('grafito', Pintura.obsidiana);
+  cristal('cristal', Tinte.cristal),
+  esmeralda('esmeralda', Tinte.esmeralda),
+  atardecer('atardecer', Tinte.ambar),
+  violeta('violeta', Tinte.violeta),
+  oro('oro', Tinte.dorado),
+  oceano('oceano', Tinte.mar),
+  rubi('rubi', Tinte.rubi),
+  medianoche('medianoche', Tinte.medianoche),
+  aurora('aurora', Tinte.turquesa),
+  menta('menta', Tinte.azul),
+  coral('coral', Tinte.rosa),
+  lavanda('lavanda', Tinte.lavanda),
+  grafito('grafito', Tinte.humo);
 
-  const Acento(this.id, this.pintura);
+  const Acento(this.id, this.tinte);
 
   final String id;
+  final Tinte tinte;
 
-  /// Pared y guardapolvo que pinta en toda la app.
-  final Pintura pintura;
-
-  String get nombre => pintura.nombre;
+  String get nombre => tinte.nombre;
 
   /// Colores que cualquiera puede usar desde Ajustes › Apariencia. Los
   /// demás se ganan como premio.
