@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -41,6 +42,12 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
   bool _activo = true;
   MaterialCatalogo? _original;
   bool _cargado = false;
+
+  /// Por qué no se pudo abrir (lo borraron, no hay internet).
+  String? _problema;
+
+  /// Sin internet no se puede leer el costo: el resto sí se puede editar.
+  bool _sinCosto = false;
   bool _guardando = false;
 
   bool get _nuevo => widget.materialId == 'nuevo';
@@ -57,13 +64,25 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
 
   Future<void> _cargar() async {
     final repo = ref.read(catalogoRepositorioProvider);
-    final lista = await repo.materiales().first;
-    final m = lista.where((x) => x.id == widget.materialId).firstOrNull;
-    final costo = m == null ? null : await repo.costoMaterial(m.id);
+    final MaterialCatalogo? m;
+    try {
+      m = (await repo.materiales().first).where((x) => x.id == widget.materialId).firstOrNull;
+    } catch (e) {
+      if (mounted) setState(() => _problema = Fallo.mensajeDe(e));
+      return;
+    }
+    int? costo;
+    try {
+      if (m != null) costo = await repo.costoMaterial(m.id);
+    } catch (_) {
+      _sinCosto = true;
+    }
     if (!mounted) return;
     setState(() {
       _original = m;
-      if (m != null) {
+      if (m == null) {
+        _problema = 'Este producto ya no está en el catálogo';
+      } else {
         _nombre.text = m.nombre;
         _tipo.text = m.tipoVidrio;
         _grosor.text = Numero.paraCampo(m.grosorMm == 0 ? null : m.grosorMm);
@@ -131,7 +150,9 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
     const decimal = TextInputType.numberWithOptions(decimal: true);
     return Scaffold(
       appBar: AppBar(title: Text(_nuevo ? 'Nuevo material' : 'Editar material')),
-      body: !_cargado
+      body: _problema != null
+          ? EstadoVacio(icono: Iconos.sinResultados, titulo: _problema!)
+          : !_cargado
           ? const ListaEsqueleto(filas: 5)
           : Form(
               key: _form,
@@ -159,6 +180,7 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _nombre,
+                    inputFormatters: hasta(120),
                     textCapitalization: TextCapitalization.sentences,
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(labelText: 'Nombre *'),
@@ -166,6 +188,7 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     borderRadius: BorderRadius.circular(18),
                     initialValue: CategoriasMaterial.todas.contains(_categoria) ? _categoria : 'Otros',
                     decoration: const InputDecoration(labelText: 'Categoría'),
@@ -183,6 +206,7 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
                       Expanded(
                         child: TextFormField(
                           controller: _tipo,
+                          inputFormatters: hasta(60),
                           textCapitalization: TextCapitalization.sentences,
                           decoration: InputDecoration(labelText: esVidrio ? 'Tipo de vidrio *' : 'Tipo o modelo'),
                           validator: esVidrio ? (v) => Validadores.requerido(v, 'El tipo') : null,
@@ -206,6 +230,7 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<UnidadMedida>(
+                    isExpanded: true,
                     borderRadius: BorderRadius.circular(22),
                     key: ValueKey('unidad_${_unidad.valor}'),
                     initialValue: _unidad,
@@ -227,10 +252,12 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
                   TextFormField(
                     controller: _costo,
                     keyboardType: decimal,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Costo de compra (solo lo ve el administrador)',
                       prefixText: r'$ ',
-                      prefixIcon: Icon(Iconos.candado),
+                      prefixIcon: const Icon(Iconos.candado),
+                      helperText: _sinCosto ? 'Sin internet no se ve el que ya tenías; en blanco se queda igual' : null,
+                      helperMaxLines: 2,
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty) ? null : Validadores.dinero(v, 'El costo'),
                   ),
@@ -272,6 +299,7 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _descripcion,
+                    inputFormatters: hasta(1000),
                     maxLines: 3,
                     decoration: const InputDecoration(labelText: 'Descripción'),
                   ),
@@ -321,6 +349,9 @@ class _AccesorioFormState extends ConsumerState<AccesorioFormPantalla> {
   bool _activo = true;
   Accesorio? _original;
   bool _cargado = false;
+
+  /// Por qué no se pudo abrir (lo borraron, no hay internet).
+  String? _problema;
   bool _guardando = false;
 
   bool get _nuevo => widget.accesorioId == 'nuevo';
@@ -332,21 +363,32 @@ class _AccesorioFormState extends ConsumerState<AccesorioFormPantalla> {
       _cargado = true;
       return;
     }
-    ref.read(catalogoRepositorioProvider).accesorios().first.then((lista) {
-      if (!mounted) return;
-      final a = lista.where((x) => x.id == widget.accesorioId).firstOrNull;
-      setState(() {
-        _original = a;
-        if (a != null) {
-          _nombre.text = a.nombre;
-          _precio.text = Dinero.aTextoPlano(a.precioCentavos);
-          _categoria = a.categoria;
-          _unidad = a.unidad;
-          _activo = a.activo;
-        }
-        _cargado = true;
-      });
-    });
+    ref
+        .read(catalogoRepositorioProvider)
+        .accesorios()
+        .first
+        .then(
+          (lista) {
+            if (!mounted) return;
+            final a = lista.where((x) => x.id == widget.accesorioId).firstOrNull;
+            setState(() {
+              _original = a;
+              if (a == null) {
+                _problema = 'Este accesorio ya no está en el catálogo';
+              } else {
+                _nombre.text = a.nombre;
+                _precio.text = Dinero.aTextoPlano(a.precioCentavos);
+                _categoria = a.categoria;
+                _unidad = a.unidad;
+                _activo = a.activo;
+              }
+              _cargado = true;
+            });
+          },
+          onError: (Object e) {
+            if (mounted) setState(() => _problema = Fallo.mensajeDe(e));
+          },
+        );
   }
 
   @override
@@ -387,7 +429,9 @@ class _AccesorioFormState extends ConsumerState<AccesorioFormPantalla> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(_nuevo ? 'Nuevo accesorio' : 'Editar accesorio')),
-      body: !_cargado
+      body: _problema != null
+          ? EstadoVacio(icono: Iconos.sinResultados, titulo: _problema!)
+          : !_cargado
           ? const ListaEsqueleto(filas: 3)
           : Form(
               key: _form,
@@ -403,12 +447,14 @@ class _AccesorioFormState extends ConsumerState<AccesorioFormPantalla> {
                   ),
                   TextFormField(
                     controller: _nombre,
+                    inputFormatters: hasta(120),
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(labelText: 'Nombre *'),
                     validator: (v) => Validadores.requerido(v, 'El nombre'),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     borderRadius: BorderRadius.circular(18),
                     initialValue: CategoriasAccesorio.todas.contains(_categoria) ? _categoria : 'Otros',
                     decoration: const InputDecoration(labelText: 'Categoría'),
@@ -430,6 +476,7 @@ class _AccesorioFormState extends ConsumerState<AccesorioFormPantalla> {
                       SizedBox(
                         width: 150,
                         child: DropdownButtonFormField<UnidadMedida>(
+                          isExpanded: true,
                           borderRadius: BorderRadius.circular(18),
                           initialValue: _unidad,
                           decoration: const InputDecoration(labelText: 'Unidad'),

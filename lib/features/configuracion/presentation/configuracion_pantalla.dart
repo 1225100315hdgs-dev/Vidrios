@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/imagen.dart';
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/botones.dart';
@@ -58,7 +60,6 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
       'desperdicio': TextEditingController(text: n(_c.desperdicioPct)),
       'areaMin': TextEditingController(text: n(_c.areaMinimaM2)),
       'margen': TextEditingController(text: n(_c.margenPct)),
-      'descMax': TextEditingController(text: n(_c.descuentoMaximoEmpleadoPct)),
       'medidaMax': TextEditingController(text: n(_c.medidaMaximaCm)),
     };
     // El ejemplo de cobro se actualiza mientras se escriben las reglas.
@@ -99,8 +100,8 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
   double _num(String k) => Numero.desdeTexto(_t[k]!.text) ?? 0;
 
   Future<void> _elegirLogo() async {
-    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 400, imageQuality: 70);
-    if (x == null) return;
+    final x = await elegirImagen(context, ImageSource.gallery, anchoMaximo: 400, calidad: 70);
+    if (x == null || !mounted) return;
     final bytes = await x.readAsBytes();
     if (bytes.length > ConfiguracionNegocio.maxLogoBytes) {
       if (mounted) {
@@ -108,7 +109,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
       }
       return;
     }
-    setState(() => _c = _c.copyWith(logoBase64: base64Encode(bytes)));
+    if (mounted) setState(() => _c = _c.copyWith(logoBase64: base64Encode(bytes)));
   }
 
   Future<void> _guardar() async {
@@ -129,7 +130,6 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
       areaMinimaM2: _num('areaMin'),
       margenPct: _num('margen'),
       medidaMaximaCm: _num('medidaMax'),
-      descuentoMaximoEmpleadoPct: _num('descMax'),
     );
     try {
       await ref.read(configuracionRepositorioProvider).guardar(_original, nueva);
@@ -154,6 +154,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
     padding: const EdgeInsets.only(bottom: 10),
     child: TextFormField(
       controller: _t[k],
+      inputFormatters: hasta(lineas > 1 ? 2000 : 150),
       keyboardType: teclado,
       maxLines: lineas,
       decoration: InputDecoration(labelText: etiqueta, suffixText: sufijo),
@@ -235,7 +236,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
             ),
             const SizedBox(height: 28),
             Seccion(
-              titulo: 'IVA y descuentos',
+              titulo: 'IVA',
               enHoja: true,
               child: Column(
                 children: [
@@ -246,13 +247,6 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                     onChanged: (v) => setState(() => _c = _c.copyWith(aplicaIva: v)),
                   ),
                   _campo('iva', 'IVA', sufijo: '%', teclado: dec, validador: (v) => Validadores.porcentaje(v)),
-                  _campo(
-                    'descMax',
-                    'Descuento máximo para empleados',
-                    sufijo: '%',
-                    teclado: dec,
-                    validador: (v) => Validadores.porcentaje(v),
-                  ),
                 ],
               ),
             ),
@@ -266,6 +260,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: DropdownButtonFormField<double>(
+                      isExpanded: true,
                       borderRadius: BorderRadius.circular(18),
                       key: const Key('config_redondeo'),
                       initialValue: _redondeos.contains(_c.redondeoCm) ? _c.redondeoCm : 0,
@@ -294,7 +289,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                     'Área mínima cobrable por pieza',
                     sufijo: 'm²',
                     teclado: dec,
-                    validador: (v) => Validadores.porcentaje(v, maximo: 10),
+                    validador: (v) => Validadores.numeroEntre(v, 0, 10, unidad: 'm²'),
                   ),
                   _campo(
                     'margen',
@@ -308,7 +303,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                     'Medida máxima permitida',
                     sufijo: 'cm',
                     teclado: dec,
-                    validador: (v) => (Numero.desdeTexto(v) ?? 0) > 0 ? null : 'Debe ser mayor que 0',
+                    validador: (v) => Validadores.numeroEntre(v, 1, 2000, unidad: 'cm'),
                   ),
                   Hoja(key: const Key('config_ejemplo'), child: Text(_ejemploCobro())),
                   const SizedBox(height: 10),
@@ -334,6 +329,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: DropdownButtonFormField<String>(
+                      isExpanded: true,
                       borderRadius: BorderRadius.circular(18),
                       initialValue: Moneda.desdeCodigo(_c.moneda).codigo,
                       decoration: const InputDecoration(labelText: 'Moneda'),
@@ -367,8 +363,12 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
             SecondaryButton(
               onPressed: () async {
                 try {
-                  await ref.read(catalogoRepositorioProvider).cargarEjemplo();
-                  if (context.mounted) Avisos.snack(context, 'Catálogo de ejemplo cargado');
+                  final n = await ref.read(catalogoRepositorioProvider).cargarEjemplo();
+                  if (!context.mounted) return;
+                  Avisos.snack(
+                    context,
+                    n == 0 ? 'Ya tienes todo el catálogo de ejemplo' : 'Catálogo de ejemplo cargado, $n productos',
+                  );
                 } catch (e) {
                   if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
                 }

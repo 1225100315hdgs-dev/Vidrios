@@ -171,7 +171,7 @@ class Reporte {
       }
     }
     if (porEmpleado.length > 1) {
-      b.writeln('Por empleado (aprobadas de cotizadas):');
+      b.writeln('Por quien cotizó (aprobadas de cotizadas):');
       for (final f in porEmpleado) {
         b.writeln('  ${f.nombre}: ${f.aprobadas} de ${f.cantidad}');
       }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/selector.dart';
@@ -135,6 +136,7 @@ class _AltaRapidaVidrioState extends ConsumerState<_AltaRapidaVidrio> {
               TextFormField(
                 key: const Key('producto_nombre'),
                 controller: _nombre,
+                inputFormatters: hasta(120),
                 autofocus: widget.nombreInicial.isEmpty,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Nombre *', hintText: 'Filtrasol bronce'),

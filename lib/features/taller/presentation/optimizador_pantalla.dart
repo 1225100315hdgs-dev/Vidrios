@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/utilidades/dinero.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/theme/showroom.dart';
@@ -42,35 +43,54 @@ class _OptimizadorState extends ConsumerState<OptimizadorPantalla> {
 
   (double, double) get _medidaHoja {
     if (!_personalizada) return (_hoja.ancho, _hoja.alto);
-    final a = double.tryParse(_ancho.text.replaceAll(',', '.')) ?? 0;
-    final h = double.tryParse(_alto.text.replaceAll(',', '.')) ?? 0;
+    final a = Numero.desdeTexto(_ancho.text) ?? 0;
+    final h = Numero.desdeTexto(_alto.text) ?? 0;
     return (a, h);
+  }
+
+  /// Más piezas que esto tardarían demasiado en acomodarse en el teléfono.
+  static const _maximo = 1500;
+
+  /// Último acomodo y con qué datos se hizo: no se repite en cada redibujo
+  /// (p. ej. mientras sale el teclado).
+  (Object, List<PlanCorte>)? _calculado;
+
+  List<PlanCorte> _acomodar(Presupuesto p, double hw, double hh) {
+    final clave = (p.id, p.actualizadoEn, hw, hh, _separacion, _giro);
+    if (_calculado?.$1 != clave) {
+      _calculado = (
+        clave,
+        OptimizadorCortes.desdePresupuesto(
+          p,
+          hojaAncho: hw,
+          hojaAlto: hh,
+          separacionCm: _separacion,
+          permitirGiro: _giro,
+        ),
+      );
+    }
+    return _calculado!.$2;
   }
 
   @override
   Widget build(BuildContext context) {
-    final lista = ref.watch(presupuestosProvider).value ?? const <Presupuesto>[];
-    final p = lista.where((x) => x.id == widget.presupuestoId).firstOrNull;
+    final asincrono = ref.watch(presupuestosProvider);
+    final p = (asincrono.value ?? const <Presupuesto>[]).where((x) => x.id == widget.presupuestoId).firstOrNull;
     final t = Theme.of(context).textTheme;
     final k = Showroom.of(context);
     final (hw, hh) = _medidaHoja;
     final valida = hw >= 20 && hh >= 20;
-    final planes = p == null || !valida
-        ? const <PlanCorte>[]
-        : OptimizadorCortes.desdePresupuesto(
-            p,
-            hojaAncho: hw,
-            hojaAlto: hh,
-            separacionCm: _separacion,
-            permitirGiro: _giro,
-          );
-
     if (p == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Optimizar cortes')),
-        body: const ListaEsqueleto(),
+        body: asincrono.isLoading
+            ? const ListaEsqueleto()
+            : const EstadoVacio(icono: Iconos.sinResultados, titulo: 'Esta cotización ya no existe'),
       );
     }
+    final piezas = p.elementos.fold<int>(0, (s, e) => s + e.cantidad);
+    final muchas = piezas > _maximo;
+    final planes = !valida || muchas ? const <PlanCorte>[] : _acomodar(p, hw, hh);
     const numero = TextInputType.numberWithOptions(decimal: true);
     final hojas = planes.fold<int>(0, (s, x) => s + x.hojas.length);
     return Scaffold(
@@ -98,7 +118,14 @@ class _OptimizadorState extends ConsumerState<OptimizadorPantalla> {
                   ),
                   const SizedBox(height: 18),
                 ],
-                if (!valida)
+                if (muchas)
+                  Nota(
+                    'Son ${Numero.corto(piezas)} piezas y aquí se acomodan hasta ${Numero.corto(_maximo)}. '
+                    'Revisa que la cantidad esté bien.',
+                    tono: k.advertencia,
+                    icono: Iconos.aviso,
+                  )
+                else if (!valida)
                   Nota(
                     'Escribe un tamaño de hoja válido (mínimo 20 × 20 cm).',
                     tono: k.advertencia,

@@ -6,6 +6,8 @@ import '../../../core/firebase/bitacora.dart';
 import '../../../core/firebase/rutas_firestore.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/dinero.dart';
+import '../../../core/utilidades/fechas.dart';
+import '../../../core/utilidades/validadores.dart';
 import '../domain/catalogo.dart';
 import '../../../core/firebase/sin_conexion.dart';
 
@@ -134,9 +136,24 @@ class CatalogoRepositorio {
   }
 
   /// Datos semilla: materiales y accesorios de ejemplo con un toque.
-  Future<void> cargarEjemplo() async {
+  /// Solo agrega lo que falta: tocarlo otra vez no repite productos ni pisa
+  /// los precios que ya cambiaste. Devuelve cuántos agregó.
+  Future<int> cargarEjemplo() async {
     final ahora = DateTime.now();
     final lote = _rutas.db.batch();
+    // El id sale del nombre: con dos toques seguidos se escribe lo mismo.
+    String clave(String nombre) => 'ejemplo_${Validadores.normalizar(nombre).replaceAll(RegExp('[^a-z0-9]+'), '_')}';
+    Future<Set<String>> yaEstan(CollectionReference<Map<String, dynamic>> col) async => {
+      for (final d in (await col.get()).docs) ...[d.id, clave(Leer.texto(d.data()['nombre']))],
+    };
+    final Set<String> hayMateriales, hayAccesorios;
+    try {
+      hayMateriales = await yaEstan(_rutas.materiales(_n));
+      hayAccesorios = await yaEstan(_rutas.accesorios(_n));
+    } on FirebaseException catch (e) {
+      throw Fallo(Fallo.mensajeFirestore(e.code));
+    }
+    var nuevos = 0;
     final materiales = [
       ('Vidrio claro', 'Vidrio', 'Claro', 6.0, 45000, UnidadMedida.m2),
       ('Vidrio templado', 'Vidrio', 'Templado', 9.0, 135000, UnidadMedida.m2),
@@ -148,7 +165,9 @@ class CatalogoRepositorio {
       ('Silicón transparente', 'Silicón', '', 0.0, 9500, UnidadMedida.cartucho),
     ];
     for (final (nombre, cat, tipo, grosor, precio, unidad) in materiales) {
-      final ref = _rutas.materiales(_n).doc();
+      if (hayMateriales.contains(clave(nombre))) continue;
+      nuevos++;
+      final ref = _rutas.materiales(_n).doc(clave(nombre));
       lote.set(
         ref,
         MaterialCatalogo(
@@ -176,12 +195,15 @@ class CatalogoRepositorio {
       ('Empaque vinílico (metro)', 'Empaques', 1800),
     ];
     for (final (nombre, cat, precio) in accesorios) {
-      final ref = _rutas.accesorios(_n).doc();
+      if (hayAccesorios.contains(clave(nombre))) continue;
+      nuevos++;
+      final ref = _rutas.accesorios(_n).doc(clave(nombre));
       lote.set(
         ref,
         Accesorio(id: ref.id, nombre: nombre, categoria: cat, precioCentavos: precio, actualizadoEn: ahora).aMapa(),
       );
     }
+    if (nuevos == 0) return 0;
     Bitacora.enLote(
       lote,
       _rutas,
@@ -189,9 +211,10 @@ class CatalogoRepositorio {
       accion: 'catalogo_ejemplo',
       coleccion: 'materiales',
       documentoId: '-',
-      despues: '${materiales.length} materiales, ${accesorios.length} accesorios',
+      despues: '$nuevos productos',
     );
     await lote.commit().sinEsperarServidor();
+    return nuevos;
   }
 }
 

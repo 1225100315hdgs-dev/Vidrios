@@ -51,23 +51,37 @@ class PremioIcono extends StatelessWidget {
 }
 
 /// Aplica el premio (color o accesorio). Los trofeos solo se guardan.
-Future<void> usarPremio(WidgetRef ref, Premio p) async {
-  if (p.acento != null) await ref.read(acentoProvider.notifier).cambiar(p.acento!);
-  if (p.accesorio != null) await ref.read(accesorioVidrinProvider.notifier).cambiar(p.accesorio!);
+Future<void> usarPremio(WidgetRef ref, Premio p) => _aplicador(ref, p)();
+
+/// Lo mismo, pero listo para usarse después: toma de [ref] lo que necesita
+/// ahora, porque la tarjeta que lo pidió puede ya no existir al tocar el botón.
+Future<void> Function() _aplicador(WidgetRef ref, Premio p) {
+  final acento = ref.read(acentoProvider.notifier);
+  final accesorio = ref.read(accesorioVidrinProvider.notifier);
+  return () async {
+    if (p.acento != null) await acento.cambiar(p.acento!);
+    if (p.accesorio != null) await accesorio.cambiar(p.accesorio!);
+  };
 }
 
 /// Muestra el cofre; al tocarlo se abre, se guarda el premio y sale confeti.
-Future<void> abrirCofre(BuildContext context, WidgetRef ref, Premio p) => showDialog<void>(
-  context: context,
-  builder: (_) => _DialogoCofre(
-    premio: p,
-    alAbrir: () {
-      ref.read(premiosAbiertosProvider.notifier).abrir(p.id);
-      lanzarConfeti(context);
-    },
-    alUsar: () => usarPremio(ref, p),
-  ),
-);
+/// Al abrirse, la tarjeta «Tienes un regalo» desaparece de Inicio: por eso
+/// nada de lo que pasa después depende de ella.
+Future<void> abrirCofre(BuildContext context, WidgetRef ref, Premio p) {
+  final abiertos = ref.read(premiosAbiertosProvider.notifier);
+  final usar = _aplicador(ref, p);
+  return showDialog<void>(
+    context: context,
+    builder: (dialogo) => _DialogoCofre(
+      premio: p,
+      alAbrir: () {
+        abiertos.abrir(p.id);
+        lanzarConfeti(dialogo);
+      },
+      alUsar: usar,
+    ),
+  );
+}
 
 class _DialogoCofre extends StatefulWidget {
   const _DialogoCofre({required this.premio, required this.alAbrir, required this.alUsar});

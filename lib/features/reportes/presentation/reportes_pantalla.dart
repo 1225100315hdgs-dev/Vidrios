@@ -24,7 +24,7 @@ import 'grafica_meses.dart';
 
 /// Reportes del negocio (solo administrador): cotizado contra aprobado por
 /// mes, tasa de aprobación, ticket promedio, vidrios más vendidos,
-/// desempeño por empleado y motivos de rechazo. Se exporta a CSV (Excel).
+/// desempeño por quien cotizó y motivos de rechazo. Se exporta a CSV (Excel).
 class ReportesPantalla extends ConsumerStatefulWidget {
   const ReportesPantalla({super.key});
 
@@ -191,7 +191,7 @@ class _ReportesState extends ConsumerState<ReportesPantalla> {
                                 ),
                                 const SizedBox(height: 28),
                                 _Tabla(
-                                  titulo: 'Por empleado',
+                                  titulo: 'Por quien cotizó',
                                   vacio: 'Sin cotizaciones en el periodo.',
                                   filas: [
                                     for (final f in r.porEmpleado)

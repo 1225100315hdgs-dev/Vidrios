@@ -11,6 +11,8 @@ import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/theme/showroom.dart';
+import '../../../core/utilidades/dinero.dart';
+import '../../../core/utilidades/limites.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
@@ -39,49 +41,9 @@ class _InventarioState extends ConsumerState<InventarioPantalla> {
   }
 
   Future<void> _ajustar(ArticuloInventario a) async {
-    final ctrl = TextEditingController();
-    final motivo = TextEditingController();
-    final delta = await showDialog<double>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(a.nombre),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Hay ${a.existencia}'),
-            const SizedBox(height: 8),
-            TextField(
-              controller: ctrl,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-              decoration: const InputDecoration(
-                labelText: 'Cantidad',
-                helperText: 'Positiva si entró material, negativa si se usó',
-              ),
-            ),
-            TextField(
-              controller: motivo,
-              decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          FilledButton(
-            onPressed: () {
-              final v = double.tryParse(ctrl.text.replaceAll(',', '.').trim());
-              if (v != null && v != 0) Navigator.pop(ctx, v);
-            },
-            child: const Text('Aplicar'),
-          ),
-        ],
-      ),
-    );
-    // Sin dispose aquí: el cuadro aún usa los controladores mientras se cierra.
-    final m = motivo.text;
-    if (delta != null) {
-      await _hacer(() => ref.read(inventarioRepositorioProvider).ajustar(a, delta, motivo: m));
-    }
+    final r = await showDialog<(double, String)>(context: context, builder: (_) => _DialogoAjuste(a));
+    if (r == null || !mounted) return;
+    await _hacer(() => ref.read(inventarioRepositorioProvider).ajustar(a, r.$1, motivo: r.$2));
   }
 
   Future<void> _editar([ArticuloInventario? a]) async {
@@ -91,7 +53,8 @@ class _InventarioState extends ConsumerState<InventarioPantalla> {
       showDragHandle: true,
       builder: (_) => _FormArticulo(original: a),
     );
-    if (r != null) await _hacer(() => ref.read(inventarioRepositorioProvider).guardar(r));
+    if (r == null || !mounted) return;
+    await _hacer(() => ref.read(inventarioRepositorioProvider).guardar(r));
   }
 
   @override
@@ -249,7 +212,12 @@ class _FilaArticulo extends StatelessWidget {
             ),
           ),
         ),
-        IconButton(tooltip: 'Restar 1', onPressed: () => alSumar(-1), icon: const Icon(Iconos.menos, size: 19)),
+        IconButton(
+          tooltip: 'Restar 1',
+          // No hay existencias negativas: si queda media hoja, resta esa media.
+          onPressed: a.cantidad <= 0 ? null : () => alSumar(a.cantidad < 1 ? -a.cantidad : -1),
+          icon: const Icon(Iconos.menos, size: 19),
+        ),
         InkWell(
           onTap: alAjustar,
           borderRadius: BorderRadius.circular(AppTheme.radioChico),
@@ -269,6 +237,88 @@ class _FilaArticulo extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Entró o se usó material: la cantidad siempre se escribe en positivo (no
+/// todos los teclados de números traen el signo «-»).
+class _DialogoAjuste extends StatefulWidget {
+  const _DialogoAjuste(this.a);
+  final ArticuloInventario a;
+
+  @override
+  State<_DialogoAjuste> createState() => _DialogoAjusteState();
+}
+
+class _DialogoAjusteState extends State<_DialogoAjuste> {
+  final _cantidad = TextEditingController();
+  final _motivo = TextEditingController();
+  final _form = GlobalKey<FormState>();
+  bool _entro = true;
+
+  @override
+  void dispose() {
+    _cantidad.dispose();
+    _motivo.dispose();
+    super.dispose();
+  }
+
+  String? _validar(String? v) {
+    final n = Numero.desdeTexto(v);
+    if (n == null || n <= 0) return 'Escribe cuántas ${widget.a.unidad}';
+    if (!_entro && n > widget.a.cantidad) return 'Solo hay ${widget.a.existencia}';
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text(widget.a.nombre),
+    content: Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Hay ${widget.a.existencia}'),
+          const SizedBox(height: 14),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: true, label: Text('Entró')),
+              ButtonSegment(value: false, label: Text('Se usó')),
+            ],
+            selected: {_entro},
+            onSelectionChanged: (s) => setState(() => _entro = s.first),
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('ajuste_cantidad'),
+            controller: _cantidad,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: 'Cantidad', suffixText: widget.a.unidad),
+            validator: _validar,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _motivo,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+      FilledButton(
+        key: const Key('ajuste_aplicar'),
+        onPressed: () {
+          if (!_form.currentState!.validate()) return;
+          final n = Numero.desdeTexto(_cantidad.text)!;
+          Navigator.pop(context, (_entro ? n : -n, _motivo.text.trim()));
+        },
+        child: const Text('Aplicar'),
+      ),
+    ],
+  );
 }
 
 class _FormArticulo extends ConsumerStatefulWidget {
@@ -299,7 +349,14 @@ class _FormArticuloState extends ConsumerState<_FormArticulo> {
     super.dispose();
   }
 
-  double _num(String s) => double.tryParse(s.replaceAll(',', '.').trim()) ?? 0;
+  double _num(String s) => Numero.desdeTexto(s) ?? 0;
+
+  /// Vacío cuenta como cero; lo que no se entiende se dice, no se guarda en 0.
+  String? _validarNumero(String? v) {
+    if (v == null || v.trim().isEmpty) return null;
+    final n = Numero.desdeTexto(v);
+    return n == null || n < 0 ? 'Escribe un número de 0 o más' : null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -317,6 +374,7 @@ class _FormArticuloState extends ConsumerState<_FormArticulo> {
               Text(o == null ? 'Nuevo material' : 'Editar material', style: t.titleLarge),
               const SizedBox(height: 16),
               DropdownButtonFormField<CategoriaInventario>(
+                isExpanded: true,
                 borderRadius: BorderRadius.circular(AppTheme.radio),
                 initialValue: _categoria,
                 decoration: const InputDecoration(labelText: 'Categoría'),
@@ -329,6 +387,7 @@ class _FormArticuloState extends ConsumerState<_FormArticulo> {
               TextFormField(
                 controller: _nombre,
                 textCapitalization: TextCapitalization.sentences,
+                inputFormatters: hasta(120),
                 decoration: const InputDecoration(
                   labelText: 'Nombre *',
                   hintText: 'Ej. Claro 6 mm 180×260, Perfil 2" natural',
@@ -343,12 +402,14 @@ class _FormArticuloState extends ConsumerState<_FormArticulo> {
                       controller: _cantidad,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(labelText: 'Existencia'),
+                      validator: _validarNumero,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextFormField(
                       controller: _unidad,
+                      inputFormatters: hasta(20),
                       decoration: InputDecoration(labelText: 'Unidad', hintText: _categoria.unidadSugerida),
                     ),
                   ),
@@ -362,6 +423,7 @@ class _FormArticuloState extends ConsumerState<_FormArticulo> {
                   labelText: 'Avisarme cuando queden',
                   helperText: 'Cantidad mínima antes de volver a pedir',
                 ),
+                validator: _validarNumero,
               ),
               const SizedBox(height: 16),
               PrimaryButton(

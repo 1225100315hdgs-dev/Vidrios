@@ -125,15 +125,16 @@ class _PintaConfeti extends CustomPainter {
 /// Pide la meta de ventas del mes (en pesos).
 Future<void> editarMeta(BuildContext context, WidgetRef ref) async {
   final actual = ref.read(metaMensualProvider);
+  final meta = ref.read(metaMensualProvider.notifier);
   final r = await showDialog<int>(
     context: context,
     builder: (_) => _DialogoMeta(actual: actual),
   );
   if (r == null) return;
-  await ref.read(metaMensualProvider.notifier).guardar(r);
+  await meta.guardar(r);
   if (!context.mounted) return;
   final resumen = ref.read(resumenMetasProvider);
-  if (await ref.read(metaMensualProvider.notifier).celebrarSiToca(resumen.meta, DateTime.now()) && context.mounted) {
+  if (await meta.celebrarSiToca(resumen.meta, DateTime.now()) && context.mounted) {
     lanzarConfeti(context);
   }
 }
