@@ -1294,7 +1294,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
             Padding(
               padding: const EdgeInsets.only(left: 26, top: 4),
               child: Text(
-                '= ${Numero.corto(pieza.anchoCm)} × ${Numero.corto(pieza.altoCm)} cm',
+                '= ${Numero.medida(pieza.anchoCm)} × ${Numero.medida(pieza.altoCm)} cm',
                 key: Key(clave('rapida_conversion')),
                 style: t.bodySmall?.copyWith(fontWeight: FontWeight.w600),
               ),
@@ -1648,7 +1648,7 @@ class _TarjetaPieza extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${Numero.corto(e.anchoCm)} × ${Numero.corto(e.altoCm)} cm'
+                            '${Numero.medida(e.anchoCm)} × ${Numero.medida(e.altoCm)} cm'
                             ' · ${e.cantidad} pza',
                             style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                           ),

@@ -231,7 +231,7 @@ class ResultadoElemento {
   /// por pieza".
   String explicacion(ParametrosCalculo p) {
     final partes = <String>[
-      'Se cobra ${Numero.corto(anchoCobrableCm)} × ${Numero.corto(altoCobrableCm)} cm',
+      'Se cobra ${Numero.medida(anchoCobrableCm)} × ${Numero.medida(altoCobrableCm)} cm',
       if (areaCobrablePiezaM2 > altoCobrableCm * anchoCobrableCm / 10000 + 1e-9)
         'mínimo ${Numero.area(areaCobrablePiezaM2)}'
       else
@@ -395,8 +395,8 @@ class CalculadoraPresupuesto {
       final mayor = e.altoCm > e.anchoCm ? e.altoCm : e.anchoCm;
       final menor = e.altoCm > e.anchoCm ? e.anchoCm : e.altoCm;
       if (mayor / menor >= 12) {
-        av.add('Proporción poco común (${Numero.corto(e.anchoCm)} × '
-            '${Numero.corto(e.altoCm)} cm). Revisa que no falte o sobre un dígito');
+        av.add('Proporción poco común (${Numero.medida(e.anchoCm)} × '
+            '${Numero.medida(e.altoCm)} cm). Revisa que no falte o sobre un dígito');
       }
       if (areaM2(e.altoCm, e.anchoCm) > 6) {
         av.add('Pieza de más de 6 m². Confirma que el vidrio se fabrica en '

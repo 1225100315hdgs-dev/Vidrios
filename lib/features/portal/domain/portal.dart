@@ -75,8 +75,8 @@ class Portal {
 
   static String url(String token) => '$urlBase?t=$token';
 
-  static String _medida(double v) =>
-      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+  /// Siempre con 1 decimal (el milímetro), igual que en la app: «120.0».
+  static String _medida(double v) => v.toStringAsFixed(1);
 
   /// Datos públicos de la cotización. [aFecha] convierte a Timestamp y
   /// [ahoraServidor] es el FieldValue.serverTimestamp() (los pone el repositorio).

@@ -243,7 +243,7 @@ void main() {
     await tester.tap(find.byKey(const Key('rapida_agregar')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('flujo_lo_agregado')), findsOneWidget);
-    expect(find.text('92 × 57 cm · 1 pza'), findsOneWidget);
+    expect(find.text('92.0 × 57.0 cm · 1 pza'), findsOneWidget);
 
     // Editar: cambia medidas y piezas desde la hoja rápida.
     await tester.ensureVisible(find.byKey(const Key('pieza_editar_1')));
@@ -255,18 +255,18 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('rapida_editar_guardar')));
     await tester.pumpAndSettle();
-    expect(find.text('100 × 57 cm · 2 pza'), findsOneWidget);
+    expect(find.text('100.0 × 57.0 cm · 2 pza'), findsOneWidget);
 
     // Quitar y deshacer.
     await tester.ensureVisible(find.byKey(const Key('pieza_quitar_1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pieza_quitar_1')));
     await tester.pumpAndSettle();
-    expect(find.text('100 × 57 cm · 2 pza'), findsNothing);
+    expect(find.text('100.0 × 57.0 cm · 2 pza'), findsNothing);
     expect(find.byKey(const Key('flujo_lo_agregado')), findsNothing);
     await tester.tap(find.text('Deshacer'));
     await tester.pumpAndSettle();
-    expect(find.text('100 × 57 cm · 2 pza'), findsOneWidget);
+    expect(find.text('100.0 × 57.0 cm · 2 pza'), findsOneWidget);
   });
 
   testWidgets('el cliente entra a SU app: ve sus cotizaciones y no el menú de la vidriería', (tester) async {

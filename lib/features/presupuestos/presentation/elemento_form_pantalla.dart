@@ -631,8 +631,8 @@ class _Desglose extends StatelessWidget {
         if (parametros.redondeoCm > 0)
           FilaImporte(
               'Se cobra como',
-              '${Numero.corto(r.anchoCobrableCm)} × '
-                  '${Numero.corto(r.altoCobrableCm)} cm'),
+              '${Numero.medida(r.anchoCobrableCm)} × '
+                  '${Numero.medida(r.altoCobrableCm)} cm'),
         if (r.areaCobrablePiezaM2 > r.areaPiezaM2)
           FilaImporte('Área mínima cobrable', Numero.area(r.areaCobrablePiezaM2)),
         if (parametros.desperdicioPct > 0)

@@ -181,7 +181,7 @@ void main() {
               altoCm: 57, anchoCm: 92, cantidad: 1, precioM2Centavos: 100000),
           p);
       final t = r.explicacion(p);
-      expect(t, contains('95 × 60 cm'));
+      expect(t, contains('95.0 × 60.0 cm'));
       expect(t, contains('+10% desp.'));
     });
 

@@ -95,10 +95,16 @@ class Numero {
   }
 
   static final NumberFormat _corto = NumberFormat('#,##0.##', 'es_MX');
-  static final NumberFormat _area = NumberFormat('#,##0.0000', 'es_MX');
+  static final NumberFormat _area = NumberFormat('#,##0.00', 'es_MX');
+  static final NumberFormat _medida = NumberFormat('#,##0.0', 'es_MX');
 
   static String corto(num v) => _corto.format(v);
+
+  /// Área siempre con 2 decimales: «4.13 m²», «1.20 m²».
   static String area(num v) => '${_area.format(v)} m²';
+
+  /// Medida en cm siempre con 1 decimal (el milímetro): «74.0», «92.5».
+  static String medida(num v) => _medida.format(v);
 
   /// Muestra un número sin ".0" para rellenar campos de texto.
   static String paraCampo(num? v) {

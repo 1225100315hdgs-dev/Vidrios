@@ -435,7 +435,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                                 style: const TextStyle(fontWeight: FontWeight.w600)),
                             Text(
                               '${p.elementos[i].descripcionMaterial} · '
-                              '${Numero.corto(p.elementos[i].anchoCm)} × ${Numero.corto(p.elementos[i].altoCm)} cm · '
+                              '${Numero.medida(p.elementos[i].anchoCm)} × ${Numero.medida(p.elementos[i].altoCm)} cm · '
                               '${p.elementos[i].cantidad} pza · ${Dinero.formatear(p.elementos[i].precioM2Centavos)}/m²'
                               '${p.elementos[i].precioEspecial ? ' (precio especial)' : ''}',
                               style: TextStyle(

@@ -31,8 +31,8 @@ class ListaCorte {
           if (e.pulirCantos) 'pulir cantos',
           if (e.perforaciones > 0) '${e.perforaciones} perf.',
         ];
-        b.writeln('• ${e.cantidad} × ${Numero.corto(e.anchoCm)} × '
-            '${Numero.corto(e.altoCm)}  ${e.nombre}'
+        b.writeln('• ${e.cantidad} × ${Numero.medida(e.anchoCm)} × '
+            '${Numero.medida(e.altoCm)}  ${e.nombre}'
             '${extras.isEmpty ? '' : ' (${extras.join(', ')})'}'
             '${e.observaciones.trim().isEmpty ? '' : ' · ${e.observaciones.trim()}'}');
       }

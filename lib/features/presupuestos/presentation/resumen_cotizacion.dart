@@ -109,12 +109,12 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
                   child: Column(children: [
                     FilaImporte('Vidrio', e.descripcionMaterial),
                     FilaImporte('Medida (ancho × alto)',
-                        '${Numero.corto(e.anchoCm)} × ${Numero.corto(e.altoCm)} cm'),
+                        '${Numero.medida(e.anchoCm)} × ${Numero.medida(e.altoCm)} cm'),
                     if (redondeada)
                       FilaImporte(
                           'Se cobra como',
-                          '${Numero.corto(re.anchoCobrableCm)} × '
-                              '${Numero.corto(re.altoCobrableCm)} cm'),
+                          '${Numero.medida(re.anchoCobrableCm)} × '
+                              '${Numero.medida(re.altoCobrableCm)} cm'),
                     FilaImporte('m² cobrados por pieza',
                         Numero.area(re.areaConDesperdicioPiezaM2)),
                     FilaImporte('Piezas', '${e.cantidad}'),

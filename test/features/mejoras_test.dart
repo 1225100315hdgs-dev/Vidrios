@@ -315,7 +315,7 @@ void main() {
       expect(d['negocioId'], 'n1');
       expect(d['clienteNombre'], 'Ana López');
       expect(d.toString(), isNot(contains('4181234567')));
-      expect((d['partidas'] as List).single['medidas'], '120 × 100 cm');
+      expect((d['partidas'] as List).single['medidas'], '120.0 × 100.0 cm');
       expect(d['totalCentavos'], greaterThan(0));
       expect(d['anticipoCentavos'], 0);
       expect(d['actualizadoEn'], 'AHORA');

@@ -53,19 +53,19 @@ void main() {
     // El hueco se dibuja y usa el traslape que el taller usó la vez pasada.
     expect(find.byKey(const Key('plantilla_vista')), findsOneWidget);
     // (150 + 6) / 2 - 4 = 74 ; 120 - 4 = 116
-    expect(find.text('2 × 74 × 116 cm'), findsWidgets);
+    expect(find.text('2 × 74.0 × 116.0 cm'), findsWidgets);
 
     // Tres hojas con un toque: (150 + 12) / 3 - 4 = 50.
     await tester.ensureVisible(find.byKey(const Key('plantilla_hojas_3')));
     await tester.tap(find.byKey(const Key('plantilla_hojas_3')));
     await tester.pumpAndSettle();
-    expect(find.text('3 × 50 × 116 cm'), findsWidgets);
+    expect(find.text('3 × 50.0 × 116.0 cm'), findsWidgets);
 
     // Dos ventanas iguales: el doble de vidrios.
     await tester.ensureVisible(find.byKey(const Key('plantilla_iguales_mas')));
     await tester.tap(find.byKey(const Key('plantilla_iguales_mas')));
     await tester.pumpAndSettle();
-    expect(find.text('6 × 50 × 116 cm'), findsWidgets);
+    expect(find.text('6 × 50.0 × 116.0 cm'), findsWidgets);
 
     await tester.ensureVisible(find.byKey(const Key('plantilla_precio')));
     await tester.enterText(find.byKey(const Key('plantilla_precio')), '500');
@@ -75,7 +75,7 @@ void main() {
 
     expect(resultado, hasLength(1));
     expect(resultado!.first.cantidad, 6);
-    expect(resultado!.first.observaciones, contains('Hueco 150 × 120 cm'));
+    expect(resultado!.first.observaciones, contains('Hueco 150.0 × 120.0 cm'));
     expect(resultado!.first.observaciones, contains('2 iguales'));
     // Las holguras y las hojas se recuerdan para la próxima vez.
     expect(prefs.getDouble('plantilla_ventana_corrediza_traslape'), 6);

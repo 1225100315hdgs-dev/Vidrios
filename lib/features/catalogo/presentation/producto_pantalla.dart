@@ -83,7 +83,7 @@ class ProductoPantalla extends ConsumerWidget {
           subtitle: Text(valor, style: t.titleSmall),
         );
     final hoja = (m.hojaAltoCm != null && m.hojaAnchoCm != null)
-        ? '${Numero.corto(m.hojaAltoCm!)} × ${Numero.corto(m.hojaAnchoCm!)} cm'
+        ? '${Numero.medida(m.hojaAltoCm!)} × ${Numero.medida(m.hojaAnchoCm!)} cm'
         : null;
     return ListView(
       padding: Espacios.lista(context, EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 64, 16, 24)),
@@ -127,7 +127,7 @@ class ProductoPantalla extends ConsumerWidget {
             if (hoja != null) dato(Icons.crop_rounded, 'Medida de la hoja', hoja),
             if (m.largoTramoCm != null)
               dato(Icons.linear_scale_rounded, 'Largo del tramo',
-                  '${Numero.corto(m.largoTramoCm!)} cm'),
+                  '${Numero.medida(m.largoTramoCm!)} cm'),
           ]),
         ),
       ],

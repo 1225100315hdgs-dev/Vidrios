@@ -35,7 +35,7 @@ class MedidaVisual extends StatelessWidget {
     return Semantics(
       label: area == null
           ? 'Escribe ancho y alto para ver la pieza'
-          : 'Pieza de ${Numero.corto(anchoCm!)} por ${Numero.corto(altoCm!)} '
+          : 'Pieza de ${Numero.medida(anchoCm!)} por ${Numero.medida(altoCm!)} '
               'centímetros, ${Numero.area(area)}',
       child: AspectRatio(
         aspectRatio: 1.6,
@@ -79,7 +79,7 @@ class MedidaVisual extends StatelessWidget {
               left: 0,
               right: 0,
               child: Center(
-                child: Text(anchoCm == null ? 'Ancho' : '${Numero.corto(anchoCm!)} cm',
+                child: Text(anchoCm == null ? 'Ancho' : '${Numero.medida(anchoCm!)} cm',
                     style: t.labelMedium?.copyWith(color: c.primary)),
               ),
             ),
@@ -90,7 +90,7 @@ class MedidaVisual extends StatelessWidget {
               child: Center(
                 child: RotatedBox(
                   quarterTurns: 3,
-                  child: Text(altoCm == null ? 'Alto' : '${Numero.corto(altoCm!)} cm',
+                  child: Text(altoCm == null ? 'Alto' : '${Numero.medida(altoCm!)} cm',
                       style: t.labelMedium?.copyWith(color: c.primary)),
                 ),
               ),

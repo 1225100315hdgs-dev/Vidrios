@@ -168,7 +168,7 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text('${e.cantidad} × ${e.nombre}', style: t.titleSmall),
                                 Text(
-                                  '${Numero.corto(e.anchoCm)} × ${Numero.corto(e.altoCm)} cm'
+                                  '${Numero.medida(e.anchoCm)} × ${Numero.medida(e.altoCm)} cm'
                                   '${e.descripcionMaterial.isEmpty ? '' : ' · ${e.descripcionMaterial}'}',
                                   style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
                                 ),

@@ -197,7 +197,7 @@ class PdfPresupuesto {
                 pw.Text(d, style: const pw.TextStyle(fontSize: 7, color: _texto2)),
             ]),
           ),
-          celda('${Numero.corto(e.anchoCm)} × ${Numero.corto(e.altoCm)}'),
+          celda('${Numero.medida(e.anchoCm)} × ${Numero.medida(e.altoCm)}'),
           celda('${e.cantidad}', a: pw.TextAlign.center),
           celda(Dinero.formatear(e.precioM2Centavos), a: pw.TextAlign.right),
           celda(Dinero.formatear(subtotal), a: pw.TextAlign.right, b: true),

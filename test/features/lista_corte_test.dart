@@ -38,10 +38,10 @@ void main() {
     final t = ListaCorte.texto(p);
     expect(t, contains('LISTA DE CORTE · VP-2026-0007'));
     expect(t, contains('CLARO'));
-    expect(t, contains('• 2 × 92 × 57  Cocina'));
-    expect(t, contains('• 1 × 60 × 40  Baño (pulir cantos)'));
-    // Claro: 2 × 0.5244 + 1.2 = 2.2488 m² en 3 piezas
-    expect(t, contains('Subtotal: 3 pza · 2.2488 m²'));
+    expect(t, contains('• 2 × 92.0 × 57.0  Cocina'));
+    expect(t, contains('• 1 × 60.0 × 40.0  Baño (pulir cantos)'));
+    // Claro: 2 × 0.5244 + 1.2 = 2.2488 m² → 2.25 m² en 3 piezas
+    expect(t, contains('Subtotal: 3 pza · 2.25 m²'));
     expect(t, contains('Total: 4 pieza(s)'));
     expect(t, isNot(contains(r'$')));
   });

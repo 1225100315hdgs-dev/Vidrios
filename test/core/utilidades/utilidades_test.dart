@@ -44,6 +44,15 @@ void main() {
       expect(Validadores.medida('120', campo: 'El alto', maximoCm: 400), isNull);
       expect(Validadores.medida('0', campo: 'El alto', maximoCm: 400), isNotNull);
       expect(Validadores.medida('401', campo: 'El alto', maximoCm: 400), isNotNull);
+      // Un decimal (milímetros) sí; dos decimales no, porque no se puede cortar.
+      expect(Validadores.medida('92.5', campo: 'El ancho', maximoCm: 400), isNull);
+      expect(Validadores.medida('92,5', campo: 'El ancho', maximoCm: 400), isNull);
+      expect(Validadores.medida('92.55', campo: 'El ancho', maximoCm: 400), contains('un decimal'));
+      // Siempre con decimales al mostrar: medidas con 1 y m² con 2.
+      expect(Numero.medida(74), '74.0');
+      expect(Numero.medida(1250.5), '1,250.5');
+      expect(Numero.area(1.2), '1.20 m²');
+      expect(Numero.area(2.2488), '2.25 m²');
     });
     test('búsqueda sin acentos', () {
       expect(Validadores.normalizar(' José Núñez '), 'jose nunez');

@@ -52,6 +52,10 @@ class Validadores {
     final n = Numero.desdeTexto(v);
     if (n == null) return '$campo debe ser un número';
     if (n <= 0) return '$campo debe ser mayor que cero';
+    // El vidrio se corta al milímetro: un decimal en cm (92.5) es lo exacto.
+    if ((n * 10 - (n * 10).roundToDouble()).abs() > 1e-6) {
+      return 'Usa máximo un decimal (92.5 cm = 925 mm)';
+    }
     if (n > maximoCm) {
       return '$campo no puede pasar de ${Numero.corto(maximoCm)} cm';
     }

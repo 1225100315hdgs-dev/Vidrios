@@ -97,10 +97,10 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
     for (final p in widget.plantilla.parametros)
       p.clave: TextEditingController(text: Numero.paraCampo(p.defecto)),
   };
-  final _precioM2 = TextEditingController(text: '0');
-  final _tarifa = TextEditingController(text: '0');
-  final _precioPulido = TextEditingController(text: '0');
-  final _precioPerforacion = TextEditingController(text: '0');
+  final _precioM2 = TextEditingController(text: '0.00');
+  final _tarifa = TextEditingController(text: '0.00');
+  final _precioPulido = TextEditingController(text: '0.00');
+  final _precioPerforacion = TextEditingController(text: '0.00');
   ModoManoObra _modo = ModoManoObra.porPieza;
   MaterialCatalogo? _material;
 
@@ -198,13 +198,13 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
     final v = _v;
     final partes = <String>['Plantilla: ${_p.nombre}'];
     if (v['ancho'] case final a?) {
-      if (v['alto'] case final h?) partes.add('Hueco ${Numero.corto(a)} × ${Numero.corto(h)} cm');
+      if (v['alto'] case final h?) partes.add('Hueco ${Numero.medida(a)} × ${Numero.medida(h)} cm');
     }
     for (final prm in _p.parametros) {
       if (_medidasHueco.contains(prm.clave)) continue;
       final x = v[prm.clave];
       if (x == null) continue;
-      partes.add('${prm.etiqueta.toLowerCase()} ${Numero.corto(x)}${prm.sufijo.isEmpty ? '' : ' ${prm.sufijo}'}');
+      partes.add('${prm.etiqueta.toLowerCase()} ${prm.sufijo == 'cm' ? Numero.medida(x) : Numero.corto(x)}${prm.sufijo.isEmpty ? '' : ' ${prm.sufijo}'}');
     }
     if (_iguales > 1) partes.add('$_iguales iguales');
     return partes.join(' · ');
@@ -385,7 +385,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
             subtitulo: _p.descripcion,
             datos: [
               DatoHero('$vidriosTotal', vidriosTotal == 1 ? 'vidrio' : 'vidrios'),
-              DatoHero(Numero.corto(double.parse(m2.toStringAsFixed(2))), 'm²'),
+              DatoHero(Numero.area(m2).replaceAll(' m²', ''), 'm²'),
               DatoHero(subtotal == null ? '—' : Dinero.formatear(subtotal), 'subtotal'),
             ],
           ),
@@ -401,7 +401,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
               corrediza: _p.id.contains('corrediz'),
               cortes: [
                 for (final pz in piezas)
-                  '${pz.cantidad * _iguales} × ${Numero.corto(pz.anchoCm)} × ${Numero.corto(pz.altoCm)} cm',
+                  '${pz.cantidad * _iguales} × ${Numero.medida(pz.anchoCm)} × ${Numero.medida(pz.altoCm)} cm',
               ],
             ),
           ),
@@ -479,8 +479,8 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
                           if (pz.perforaciones > 0) '${pz.perforaciones} perforaciones c/u',
                         ].join(' · ')),
                         trailing: Text(
-                          '${pz.cantidad * _iguales} × ${Numero.corto(pz.anchoCm)} × '
-                          '${Numero.corto(pz.altoCm)} cm',
+                          '${pz.cantidad * _iguales} × ${Numero.medida(pz.anchoCm)} × '
+                          '${Numero.medida(pz.altoCm)} cm',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -631,8 +631,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$vidriosTotal ${vidriosTotal == 1 ? 'vidrio' : 'vidrios'} · '
-                    '${Numero.corto(double.parse(m2.toStringAsFixed(2)))} m²',
+                    '$vidriosTotal ${vidriosTotal == 1 ? 'vidrio' : 'vidrios'} · ${Numero.area(m2)}',
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
                   Text(
@@ -691,7 +690,7 @@ class VistaHueco extends StatelessWidget {
     final valido = (anchoCm ?? 0) > 0 && (altoCm ?? 0) > 0;
     return Semantics(
       label: valido
-          ? 'Hueco de ${Numero.corto(anchoCm!)} por ${Numero.corto(altoCm!)} centímetros, '
+          ? 'Hueco de ${Numero.medida(anchoCm!)} por ${Numero.medida(altoCm!)} centímetros, '
               '$hojas ${hojas == 1 ? 'hoja' : 'hojas'}'
           : 'Escribe ancho y alto del hueco',
       child: Column(
@@ -829,7 +828,7 @@ class _PintorHueco extends CustomPainter {
     canvas.drawLine(Offset(rect.left, yCota), Offset(rect.right, yCota), cota);
     canvas.drawLine(Offset(rect.left, yCota - 4), Offset(rect.left, yCota + 4), cota);
     canvas.drawLine(Offset(rect.right, yCota - 4), Offset(rect.right, yCota + 4), cota);
-    _texto(canvas, '${Numero.corto(ancho)} cm', Offset(rect.center.dx, yCota + 7), centrado: true);
+    _texto(canvas, '${Numero.medida(ancho)} cm', Offset(rect.center.dx, yCota + 7), centrado: true);
     final xCota = rect.right + 10;
     canvas.drawLine(Offset(xCota, rect.top), Offset(xCota, rect.bottom), cota);
     canvas.drawLine(Offset(xCota - 4, rect.top), Offset(xCota + 4, rect.top), cota);
@@ -837,7 +836,7 @@ class _PintorHueco extends CustomPainter {
     canvas.save();
     canvas.translate(xCota + 6, rect.center.dy);
     canvas.rotate(-math.pi / 2);
-    _texto(canvas, '${Numero.corto(alto)} cm', Offset.zero, centrado: true);
+    _texto(canvas, '${Numero.medida(alto)} cm', Offset.zero, centrado: true);
     canvas.restore();
   }
 
