@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
@@ -143,19 +144,19 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
 
     final (IconData icono, String titulo, String texto) = switch (estado) {
       EstadoSesion.correoNoVerificado => (
-        Icons.mark_email_unread_rounded,
+        Iconos.correo,
         'Verifica tu correo',
         'Te enviamos un enlace a ${sesion?.correo ?? 'tu correo'}. Ábrelo y '
             'después toca "Ya verifiqué".',
       ),
       EstadoSesion.inactivo => (
-        Icons.block_rounded,
+        Iconos.bloquear,
         'Cuenta desactivada',
         'El administrador de tu vidriería desactivó esta cuenta. Pídele que '
             'la active de nuevo.',
       ),
       _ => (
-        Icons.storefront_rounded,
+        Iconos.negocio,
         'Cuenta sin vidriería',
         'Tu cuenta no está ligada a ninguna vidriería. Únete con un código '
             'o crea la tuya.',
@@ -168,22 +169,22 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
           key: const Key('estado_ya_verifique'),
           cargando: _cargando,
           onPressed: _comprobar,
-          icono: Icons.check_circle_rounded,
+          icono: Iconos.correcto,
           texto: 'Ya verifiqué',
         ),
         OutlinedButton.icon(
           onPressed: _cargando
               ? null
               : () => _ejecutar(repo.reenviarVerificacion, exito: 'Te enviamos otro correo de verificación.'),
-          icon: const Icon(Icons.forward_to_inbox_rounded),
+          icon: const Icon(Iconos.correo),
           label: const Text('Reenviar correo'),
         ),
       ],
       if (estado == EstadoSesion.sinNegocio) ...[
-        PrimaryButton(cargando: _cargando, onPressed: _unirse, icono: Icons.vpn_key_rounded, texto: 'Tengo un código'),
+        PrimaryButton(cargando: _cargando, onPressed: _unirse, icono: Iconos.llave, texto: 'Tengo un código'),
         OutlinedButton.icon(
           onPressed: _cargando ? null : _crearNegocio,
-          icon: const Icon(Icons.add_business_rounded),
+          icon: const Icon(Iconos.negocio),
           label: const Text('Crear mi vidriería'),
         ),
         TextButton(
@@ -193,7 +194,7 @@ class _EstadoCuentaPantallaState extends ConsumerState<EstadoCuentaPantalla> {
       ],
       OutlinedButton.icon(
         onPressed: repo.cerrarSesion,
-        icon: const Icon(Icons.logout_rounded),
+        icon: const Icon(Iconos.salir),
         label: const Text('Cerrar sesión'),
       ),
     ];

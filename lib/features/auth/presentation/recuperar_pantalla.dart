@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/validadores.dart';
@@ -48,7 +49,7 @@ class _RecuperarPantallaState extends ConsumerState<RecuperarPantalla> {
     final t = Theme.of(context).textTheme;
     return MarcoAcceso(
       conVolver: true,
-      icono: _enviado ? Icons.mark_email_read_rounded : Icons.lock_reset_rounded,
+      icono: _enviado ? Iconos.correoListo : Iconos.llave,
       titulo: _enviado ? 'Revisa tu correo' : 'Recupera tu acceso',
       subtitulo: _enviado
           ? 'Si existe una cuenta con ${_correo.text.trim()}, recibirás un enlace para '
@@ -61,7 +62,7 @@ class _RecuperarPantallaState extends ConsumerState<RecuperarPantalla> {
                 Text('Revisa también la carpeta de spam o «Promociones».', style: t.bodyLarge),
                 const SizedBox(height: 16),
                 PrimaryButton(
-                  icono: Icons.arrow_back_rounded,
+                  icono: Iconos.atras,
                   texto: 'Volver a entrar',
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
@@ -76,10 +77,7 @@ class _RecuperarPantallaState extends ConsumerState<RecuperarPantalla> {
                     controller: _correo,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(
-                      labelText: 'Correo electrónico',
-                      prefixIcon: Icon(Icons.alternate_email_rounded),
-                    ),
+                    decoration: const InputDecoration(labelText: 'Correo electrónico', prefixIcon: Icon(Iconos.arroba)),
                     validator: Validadores.correo,
                     onFieldSubmitted: (_) => _enviar(),
                   ),
@@ -88,7 +86,7 @@ class _RecuperarPantallaState extends ConsumerState<RecuperarPantalla> {
                   PrimaryButton(
                     cargando: _cargando,
                     onPressed: _enviar,
-                    icono: Icons.send_rounded,
+                    icono: Iconos.enviar,
                     texto: _cargando ? 'Enviando…' : 'Enviar enlace',
                   ),
                 ],

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
@@ -37,151 +38,109 @@ Future<void> abrirBuscador(BuildContext context) => showGeneralDialog<void>(
   },
 );
 
-/// Pastilla "Buscar o preguntar…" que abre el buscador.
-class BarraBuscar extends StatelessWidget {
-  const BarraBuscar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: 'Buscar o preguntarle a Vidrín',
-      child: Material(
-        color: c.surfaceContainer,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: const Key('barra_buscar'),
-          onTap: () => abrirBuscador(context),
-          child: SizedBox(
-            height: 60,
-            child: Row(
-              children: [
-                const SizedBox(width: 22),
-                Icon(Icons.search_rounded, color: c.onSurface, size: 25),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Busca o pregunta lo que sea',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: c.onSurfaceVariant),
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 typedef _Accion = ({IconData icono, String titulo, String ruta, List<String> claves, bool soloAdmin});
 
 const List<_Accion> _acciones = [
   (
-    icono: Icons.add_circle_rounded,
+    icono: Iconos.agregar,
     titulo: 'Nueva cotización',
     ruta: Rutas.presupuestoNuevo,
     claves: ['presupuesto', 'cotizar', 'crear'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.document_scanner_rounded,
+    icono: Iconos.leerHoja,
     titulo: 'Leer hoja de medidas',
     ruta: Rutas.leerHojaIA,
     claves: ['foto', 'medidas', 'ia'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.event_rounded,
+    icono: Iconos.agenda,
     titulo: 'Agenda de visitas',
     ruta: Rutas.agenda,
     claves: ['visita', 'cita', 'medir'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.local_shipping_rounded,
+    icono: Iconos.camion,
     titulo: 'Trabajos en curso',
     ruta: Rutas.trabajos,
     claves: ['instalacion', 'seguimiento', 'taller'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.payments_rounded,
+    icono: Iconos.pagos,
     titulo: 'Cobros y anticipos',
     ruta: Rutas.cobros,
     claves: ['pago', 'anticipo', 'dinero'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.inventory_2_rounded,
+    icono: Iconos.paquete,
     titulo: 'Inventario',
     ruta: Rutas.inventario,
     claves: ['hojas', 'existencia', 'material'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.auto_awesome_rounded,
+    icono: Iconos.ver,
     titulo: 'Simulador de vidrio',
     ruta: Rutas.simulador,
     claves: ['ver', 'probar', 'tono'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.mic_rounded,
+    icono: Iconos.microfono,
     titulo: 'Cotiza con tu voz',
     ruta: Rutas.cotizarVoz,
     claves: ['dictar', 'voz', 'hablar', 'microfono'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.straighten_rounded,
+    icono: Iconos.regla,
     titulo: 'Medir con foto',
     ruta: Rutas.medirFoto,
     claves: ['medida', 'camara'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.chat_rounded,
+    icono: Iconos.mensaje,
     titulo: 'Mensajes rápidos',
     ruta: Rutas.mensajes,
     claves: ['whatsapp', 'plantilla', 'texto'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.handyman_rounded,
+    icono: Iconos.herramienta,
     titulo: 'Herramientas',
     ruta: Rutas.herramientas,
     claves: ['utilidades'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.photo_library_rounded,
+    icono: Iconos.galeria,
     titulo: 'Galería de trabajos',
     ruta: Rutas.galeria,
     claves: ['fotos', 'portafolio'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.person_add_alt_1_rounded,
+    icono: Iconos.agregarPersona,
     titulo: 'Nuevo cliente',
     ruta: Rutas.clienteNuevo,
     claves: ['agregar', 'contacto'],
     soloAdmin: false,
   ),
   (
-    icono: Icons.bar_chart_rounded,
+    icono: Iconos.grafica,
     titulo: 'Reportes',
     ruta: Rutas.reportes,
     claves: ['ventas', 'estadisticas', 'csv'],
     soloAdmin: true,
   ),
   (
-    icono: Icons.tune_rounded,
+    icono: Iconos.ajustar,
     titulo: 'Configuración del negocio',
     ruta: Rutas.configuracion,
     claves: ['ajustes', 'precios', 'logo'],
@@ -247,7 +206,7 @@ class _BuscadorState extends ConsumerState<_Buscador> {
 
     Widget titulo(String s) => Padding(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 4),
-      child: Text(s, style: t.titleLarge),
+      child: Text(s, style: t.titleSmall?.copyWith(color: c.onSurfaceVariant)),
     );
 
     final filaVidrin = pregunta
@@ -256,7 +215,7 @@ class _BuscadorState extends ConsumerState<_Buscador> {
             leading: const VidrinAvatar(tamano: 38, flotar: false),
             title: const Text('Preguntar a Vidrín'),
             subtitle: Text('«${q.trim()}»', maxLines: 2, overflow: TextOverflow.ellipsis),
-            trailing: Icon(Icons.arrow_forward_rounded, color: c.primary),
+            trailing: Icon(Iconos.adelante, color: c.primary),
             onTap: () => _preguntar(q.trim()),
           )
         : null;
@@ -275,7 +234,7 @@ class _BuscadorState extends ConsumerState<_Buscador> {
             ),
             child: Material(
               color: c.surface,
-              borderRadius: BorderRadius.circular(34),
+              borderRadius: BorderRadius.circular(28),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -301,10 +260,10 @@ class _BuscadorState extends ConsumerState<_Buscador> {
                       },
                       decoration: InputDecoration(
                         hintText: 'Cliente, folio o pregunta',
-                        prefixIcon: const Icon(Icons.search_rounded),
+                        prefixIcon: const Icon(Iconos.buscar),
                         suffixIcon: IconButton(
                           tooltip: 'Cerrar',
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const Icon(Iconos.cerrar),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ),
@@ -320,7 +279,7 @@ class _BuscadorState extends ConsumerState<_Buscador> {
                           titulo('Clientes'),
                           for (final cl in encontrados)
                             ListTile(
-                              leading: AvatarIniciales(cl.nombre, tamano: 44),
+                              leading: AvatarIniciales(cl.nombre, tamano: 40),
                               title: Text(cl.nombre),
                               subtitle: Text(cl.telefonoFormateado),
                               onTap: () => _ir(Rutas.cliente(cl.id)),
@@ -330,7 +289,7 @@ class _BuscadorState extends ConsumerState<_Buscador> {
                           titulo(q.trim().isEmpty ? 'Recientes' : 'Cotizaciones'),
                           for (final p in cotizaciones)
                             ListTile(
-                              leading: AvatarIniciales(p.clienteNombre, tamano: 44),
+                              leading: AvatarIniciales(p.clienteNombre, tamano: 40),
                               title: Text(p.clienteNombre, maxLines: 1, overflow: TextOverflow.ellipsis),
                               subtitle: Text('${p.folio}, ${Dinero.formatear(p.totalCentavos)}'),
                               trailing: EstadoChip(p.estadoEfectivo()),
@@ -341,7 +300,7 @@ class _BuscadorState extends ConsumerState<_Buscador> {
                           titulo('Ir a'),
                           for (final a in acciones.take(q.trim().isEmpty ? 8 : 6))
                             ListTile(
-                              leading: IconoAzulejo(a.icono, tamano: 40),
+                              leading: IconoSuave(a.icono, tamano: 38),
                               title: Text(a.titulo),
                               onTap: () => _ir(a.ruta),
                             ),

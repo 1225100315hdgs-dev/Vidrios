@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/demo/modo_demo.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
+import '../../../core/theme/iconos.dart';
 import '../../../core/utilidades/validadores.dart';
+import '../../../core/widgets/acciones.dart';
+import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/auth_repositorio.dart';
 import 'marco_acceso.dart';
@@ -55,27 +58,31 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
       titulo: 'Vidrín Cotiza',
       subtitulo: 'Cotiza vidrio en segundos y cobra sin enredos',
       pie: [
-        const SizedBox(height: 34),
-        Text('¿Primera vez aquí?', style: t.titleLarge),
-        const SizedBox(height: 6),
-        OpcionAcceso(
-          icono: Icons.storefront_rounded,
-          titulo: 'Crear cuenta de mi vidriería',
-          subtitulo: 'Quedas como administrador',
-          onTap: () => context.push(Rutas.registro),
-        ),
-        OpcionAcceso(
-          icono: Icons.vpn_key_rounded,
-          titulo: 'Tengo un código de invitación',
-          subtitulo: 'Te lo dio tu vidriería',
-          onTap: () => context.push(Rutas.invitacion),
+        const SizedBox(height: 30),
+        const TituloSeccion('¿Primera vez aquí?'),
+        const SizedBox(height: 10),
+        HojaFilas(
+          hijos: [
+            OpcionAcceso(
+              icono: Iconos.negocio,
+              titulo: 'Crear cuenta de mi vidriería',
+              subtitulo: 'Quedas como administrador',
+              onTap: () => context.push(Rutas.registro),
+            ),
+            OpcionAcceso(
+              icono: Iconos.llave,
+              titulo: 'Tengo un código de invitación',
+              subtitulo: 'Te lo dio tu vidriería',
+              onTap: () => context.push(Rutas.invitacion),
+            ),
+          ],
         ),
         if (ModoDemo.disponible) ...[
           const SizedBox(height: 16),
           TextButton.icon(
             key: const Key('login_demo'),
             onPressed: () => ref.read(modoDemoProvider.notifier).activar(),
-            icon: const Icon(Icons.science_rounded),
+            icon: const Icon(Iconos.prueba),
             label: const Text('Probar sin cuenta (modo demostración)'),
           ),
           Text(
@@ -101,7 +108,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
                 decoration: const InputDecoration(
                   labelText: 'Correo electrónico',
                   hintText: 'nombre@vidrieria.mx',
-                  prefixIcon: Icon(Icons.alternate_email_rounded),
+                  prefixIcon: Icon(Iconos.arroba),
                 ),
                 validator: Validadores.correo,
               ),
@@ -115,10 +122,10 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
                 onFieldSubmitted: (_) => _entrar(),
                 decoration: InputDecoration(
                   labelText: 'Contraseña',
-                  prefixIcon: const Icon(Icons.lock_rounded),
+                  prefixIcon: const Icon(Iconos.candado),
                   suffixIcon: IconButton(
                     tooltip: _oculta ? 'Mostrar contraseña' : 'Ocultar contraseña',
-                    icon: Icon(_oculta ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                    icon: Icon(_oculta ? Iconos.ver : Iconos.ocultar),
                     onPressed: () => setState(() => _oculta = !_oculta),
                   ),
                 ),
@@ -136,7 +143,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
                 key: const Key('login_boton'),
                 cargando: _cargando,
                 onPressed: _entrar,
-                icono: Icons.arrow_forward_rounded,
+                icono: Iconos.adelante,
                 texto: _cargando ? 'Entrando…' : 'Iniciar sesión',
               ),
             ],

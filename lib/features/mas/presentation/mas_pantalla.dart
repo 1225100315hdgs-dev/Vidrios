@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/selector.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
@@ -18,12 +21,9 @@ import '../../ia/presentation/burbuja_vidrin.dart';
 import '../../ia/presentation/vidrin_avatar.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/dinero.dart';
-import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/azulejos.dart';
-import '../../../core/widgets/fachada.dart';
-import '../../../core/theme/app_palette.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/widgets/acciones.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/theme_toggle_button.dart';
 import '../../auth/data/auth_repositorio.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
@@ -52,26 +52,18 @@ class MasPantalla extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(sesionActualProvider);
     final config = ref.watch(configuracionActualProvider);
-    final c = Theme.of(context).colorScheme;
-
-    Widget opcion(IconData icono, String titulo, String sub, VoidCallback onTap) => ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: IconoAzulejo(icono),
-      title: Text(titulo),
-      subtitle: Text(sub),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: onTap,
-    );
+    final k = Showroom.of(context);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        toolbarHeight: 78,
+        toolbarHeight: 66,
+        titleSpacing: 24,
         title: const TituloPestana('Ajustes'),
-        actions: const [ThemeToggleButton(), SizedBox(width: 10)],
+        actions: const [ThemeToggleButton(), SizedBox(width: 14)],
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(20, 4, 20, Espacios.finalDeLista(context, extra: 24)),
+        padding: EdgeInsets.fromLTRB(16, 4, 16, Espacios.finalDeLista(context, extra: 24)),
         children: [
           _TarjetaPerfil(
             nombre: s.nombre ?? s.correo ?? '',
@@ -79,99 +71,55 @@ class MasPantalla extends ConsumerWidget {
             detalle: '${s.rol?.etiqueta ?? ''} de ${config.nombre}',
             onTap: () => context.push(Rutas.cuenta),
           ),
-          const SizedBox(height: 32),
-          const Seccion(titulo: 'Apariencia', icono: Icons.palette_rounded, child: SeccionApariencia()),
-          const SizedBox(height: 26),
-          // Panel de azulejos: todo lo que no está en la barra de abajo.
-          LayoutBuilder(
-            builder: (context, caja) {
-              final azulejos = [
-                Azulejo(
-                  key: const Key('mas_herramientas'),
-                  grande: true,
-                  icono: Icons.handyman_rounded,
-                  texto: 'Herramientas',
-                  detalle: 'Simulador, medir, mensajes',
-                  pintura: Pintura.anil,
-                  onTap: () => context.push(Rutas.herramientas),
-                ),
-                Azulejo(
-                  grande: true,
-                  icono: Icons.emoji_events_rounded,
-                  texto: 'Metas y premios',
-                  detalle: 'Logros, pinturas y trofeos',
-                  pintura: Pintura.cempasuchil,
-                  onTap: () => context.push(Rutas.metas),
-                ),
-                if (s.esAdmin)
-                  Azulejo(
-                    grande: true,
-                    icono: Icons.account_balance_wallet_rounded,
-                    texto: 'Cobros',
-                    detalle: 'Anticipos y pagos',
-                    pintura: Pintura.agua,
-                    onTap: () => context.push(Rutas.cobros),
-                  ),
-                Azulejo(
-                  grande: true,
-                  icono: Icons.photo_library_rounded,
-                  texto: 'Galería',
-                  detalle: 'Antes y después',
-                  pintura: Pintura.bugambilia,
-                  onTap: () => context.push(Rutas.galeria),
-                ),
-                if (s.esAdmin)
-                  Azulejo(
-                    grande: true,
-                    icono: Icons.insights_rounded,
-                    texto: 'Reportes',
-                    detalle: 'Ventas y CSV',
-                    pintura: Pintura.jacaranda,
-                    onTap: () => context.push(Rutas.reportes),
-                  ),
-                if (s.esAdmin)
-                  Azulejo(
-                    grande: true,
-                    icono: Icons.group_rounded,
-                    texto: 'Usuarios',
-                    detalle: 'Socios y clientes',
-                    pintura: Pintura.cantera,
-                    onTap: () => context.push(Rutas.usuarios),
-                  ),
-              ];
-              final columnas = caja.maxWidth > 640 ? 3 : 2;
-              return PanelAzulejos(columnas: columnas, radio: 30, proporcion: 1.05, altoMinimo: 158, hijos: azulejos);
-            },
+          const SizedBox(height: AppTheme.hueco),
+          // Todo lo que no está en la barra de abajo.
+          PanelAcciones(
+            columnas: MediaQuery.sizeOf(context).width > 640 ? 6 : 3,
+            hijos: [
+              Accion(
+                key: const Key('mas_herramientas'),
+                icono: Iconos.herramienta,
+                texto: 'Herramientas',
+                onTap: () => context.push(Rutas.herramientas),
+              ),
+              Accion(icono: Iconos.trofeo, texto: 'Metas y premios', onTap: () => context.push(Rutas.metas)),
+              Accion(icono: Iconos.galeria, texto: 'Galería', onTap: () => context.push(Rutas.galeria)),
+              if (s.esAdmin) ...[
+                Accion(icono: Iconos.cartera, texto: 'Cobros', onTap: () => context.push(Rutas.cobros)),
+                Accion(icono: Iconos.reportes, texto: 'Reportes', onTap: () => context.push(Rutas.reportes)),
+                Accion(icono: Iconos.clientes, texto: 'Usuarios', onTap: () => context.push(Rutas.usuarios)),
+              ],
+            ],
           ),
+          const SizedBox(height: 28),
+          const Seccion(titulo: 'Apariencia', child: SeccionApariencia()),
           if (s.esAdmin) ...[
-            const SizedBox(height: 34),
+            const SizedBox(height: 28),
             Seccion(
               titulo: 'Negocio',
-              icono: Icons.storefront_rounded,
-              child: Column(
-                children: [
+              child: HojaFilas(
+                hijos: [
                   ListTile(
-                    contentPadding: EdgeInsets.zero,
                     leading: config.logoBase64 == null
-                        ? const IconoAzulejo(Icons.add_photo_alternate_rounded)
+                        ? const Icon(Iconos.negocio)
                         : Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
                             clipBehavior: Clip.antiAlias,
                             child: Image.memory(base64Decode(config.logoBase64!), fit: BoxFit.contain),
                           ),
                     title: const Text('Datos del negocio y logotipo'),
                     subtitle: Text(config.nombre),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: Icon(Iconos.derecha, size: 18, color: k.tenue),
                     onTap: () => context.push(Rutas.configuracion),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
                     child: Row(
                       children: [
-                        const IconoAzulejo(Icons.currency_exchange_rounded),
-                        const SizedBox(width: 14),
+                        const Icon(Iconos.cambio),
+                        const SizedBox(width: 16),
                         Expanded(child: Text('Moneda', style: Theme.of(context).listTileTheme.titleTextStyle)),
                         SizedBox(
                           width: 72.0 * Moneda.values.length,
@@ -185,19 +133,16 @@ class MasPantalla extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  ListTile(
+                  FilaMenu(
                     key: const Key('ajustes_reglas'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: const IconoAzulejo(Icons.rule_rounded),
-                    title: const Text('Reglas de cobro'),
-                    subtitle: Text(config.parametros.resumenReglas()),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    icono: Iconos.reglas,
+                    titulo: 'Reglas de cobro',
+                    detalle: config.parametros.resumenReglas(),
                     onTap: () => context.push(Rutas.configuracion),
                   ),
                   SwitchListTile(
                     key: const Key('ajustes_iva'),
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const IconoAzulejo(Icons.percent_rounded),
+                    secondary: const Icon(Iconos.porcentaje),
                     title: const Text('Aplicar IVA'),
                     subtitle: Text(
                       '${Numero.corto(config.ivaPct)} % en cotizaciones nuevas. '
@@ -210,40 +155,36 @@ class MasPantalla extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: 34),
+          const SizedBox(height: 28),
           Seccion(
             titulo: 'Vidrín',
-            icono: Icons.auto_awesome_rounded,
-            child: Column(
-              children: [
+            child: HojaFilas(
+              hijos: [
                 SwitchListTile(
                   key: const Key('ajustes_vidrin'),
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const VidrinAvatar(tamano: 40, flotar: false),
+                  secondary: const VidrinAvatar(tamano: 34, flotar: false),
                   title: const Text('Mostrar la burbuja de Vidrín'),
                   subtitle: const Text('Tu ayudante con IA, flotando sobre la app'),
                   value: ref.watch(vidrinVisibleProvider),
                   onChanged: (v) => ref.read(vidrinVisibleProvider.notifier).cambiar(v),
                 ),
-                opcion(
-                  Icons.chat_rounded,
-                  'Hablar con Vidrín',
-                  'Abre su ventana de chat',
-                  () => abrirVentanaVidrin(context),
+                FilaMenu(
+                  icono: Iconos.mensaje,
+                  titulo: 'Hablar con Vidrín',
+                  detalle: 'Abre su ventana de chat',
+                  onTap: () => abrirVentanaVidrin(context),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 34),
+          const SizedBox(height: 28),
           Seccion(
             titulo: 'Notificaciones',
-            icono: Icons.notifications_rounded,
-            child: Column(
-              children: [
+            child: HojaFilas(
+              hijos: [
                 SwitchListTile(
                   key: const Key('ajustes_recordatorios'),
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const IconoAzulejo(Icons.notifications_active_rounded),
+                  secondary: const Icon(Iconos.campanaActiva),
                   title: const Text('Recordatorios de cotizaciones'),
                   subtitle: const Text(
                     'Seguimiento a los 2 días y aviso un día antes '
@@ -255,11 +196,11 @@ class MasPantalla extends ConsumerWidget {
                     await ref.read(recordatoriosActivosProvider.notifier).cambiar(v);
                   },
                 ),
-                opcion(
-                  Icons.notification_add_rounded,
-                  'Probar notificación',
-                  'Te llega una de prueba en este momento',
-                  () async {
+                FilaMenu(
+                  icono: Iconos.campanaMas,
+                  titulo: 'Probar notificación',
+                  detalle: 'Te llega una de prueba en este momento',
+                  onTap: () async {
                     await Notificaciones.instancia.pedirPermiso();
                     final ok = await Notificaciones.instancia.probar();
                     if (!ok && context.mounted) {
@@ -270,7 +211,7 @@ class MasPantalla extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: () async {
               final ok = await Avisos.confirmar(
@@ -287,8 +228,8 @@ class MasPantalla extends ConsumerWidget {
               await Notificaciones.instancia.salir(ref.read(preferenciasProvider));
               await ref.read(authRepositorioProvider).cerrarSesion();
             },
-            style: OutlinedButton.styleFrom(foregroundColor: c.error),
-            icon: const Icon(Icons.logout_rounded),
+            style: OutlinedButton.styleFrom(foregroundColor: k.peligro.contenido),
+            icon: const Icon(Iconos.salir),
             label: const Text('Cerrar sesión'),
           ),
         ],
@@ -297,7 +238,7 @@ class MasPantalla extends ConsumerWidget {
   }
 }
 
-/// Tu casa: el nombre en grande sobre la pared con la pintura elegida.
+/// Quién eres, en una hoja que lleva a Mi cuenta.
 class _TarjetaPerfil extends StatelessWidget {
   const _TarjetaPerfil({required this.nombre, required this.correo, required this.detalle, required this.onTap});
   final String nombre;
@@ -307,82 +248,30 @@ class _TarjetaPerfil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
+    final suave = t.bodySmall?.copyWith(color: k.tenue);
     return Semantics(
       button: true,
-      child: PressableScale(
+      child: Hoja(
         onTap: onTap,
-        child: Material(
-          color: k.muro,
-          borderRadius: BorderRadius.circular(32),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 18),
-                          child: Text(
-                            nombre,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.displaySmall?.copyWith(color: k.sobreMuro),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      SizedBox(
-                        width: 86,
-                        height: 92,
-                        child: Ventanas(
-                          vanos: const [Vano(92, 100, hojas: 2)],
-                          estado: LuzVentana.encendida,
-                          marco: k.sobreMuro,
-                          grosor: 4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  color: k.zoclo,
-                  padding: const EdgeInsets.fromLTRB(22, 12, 14, 14),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              correo,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.titleSmall?.copyWith(color: k.sobreZoclo),
-                            ),
-                            Text(
-                              detalle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.bodySmall?.copyWith(color: k.sobreZoclo),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded, color: k.sobreZoclo),
-                    ],
-                  ),
-                ),
-              ],
+        child: Row(
+          children: [
+            AvatarIniciales(nombre, tamano: 56),
+            const SizedBox(width: 15),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(nombre, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleLarge),
+                  Text(correo, maxLines: 1, overflow: TextOverflow.ellipsis, style: suave),
+                  Text(detalle, maxLines: 1, overflow: TextOverflow.ellipsis, style: suave),
+                ],
+              ),
             ),
-          ),
+            const SizedBox(width: 10),
+            Icon(Iconos.derecha, size: 18, color: k.tenue),
+          ],
         ),
       ),
     );

@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/rutas.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/diseno.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../agenda/data/visitas_repositorio.dart';
 import '../../agenda/domain/visita.dart';
 import '../../inventario/data/inventario_repositorio.dart';
@@ -13,7 +15,7 @@ import '../../presupuestos/domain/presupuesto.dart';
 import '../../trabajo/data/seguimiento_repositorio.dart';
 import '../../trabajo/domain/seguimiento.dart';
 
-/// El día de hoy: tres cifras grandes (visitas, en corte, por instalar) y
+/// El día de hoy en una hoja: tres cifras (visitas, en corte, por instalar) y
 /// debajo las visitas con su hora.
 class TableroHoy extends ConsumerWidget {
   const TableroHoy({super.key});
@@ -34,19 +36,13 @@ class TableroHoy extends ConsumerWidget {
     int cuenta(EtapaTrabajo e) => etapas.where((x) => x == e).length;
     final faltantes = (ref.watch(inventarioProvider).value ?? const []).where((a) => a.porAgotarse || a.agotado).length;
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
 
-    Widget cifra(String titulo, int n, VoidCallback onTap, {bool primera = false}) => Expanded(
+    Widget cifra(String titulo, int n, VoidCallback onTap) => Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(primera ? 0 : 16, 4, 4, 4),
-          decoration: primera
-              ? null
-              : BoxDecoration(
-                  border: Border(left: BorderSide(color: c.outlineVariant, width: 1.5)),
-                ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -54,20 +50,22 @@ class TableroHoy extends ConsumerWidget {
                 tween: Tween(end: n.toDouble()),
                 duration: const Duration(milliseconds: 600),
                 builder: (_, v, _) =>
-                    Text('${v.round()}', style: t.displayMedium?.copyWith(color: n == 0 ? c.outline : c.onSurface)),
+                    Text('${v.round()}', style: t.headlineLarge?.copyWith(color: n == 0 ? k.tenue : k.tinta)),
               ),
               const SizedBox(height: 2),
               Text(
                 titulo,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: t.labelMedium?.copyWith(color: c.onSurfaceVariant),
+                style: t.labelMedium?.copyWith(color: k.tenue),
               ),
             ],
           ),
         ),
       ),
     );
+    final linea = VerticalDivider(width: 1, indent: 18, endIndent: 18, color: k.linea);
+    final hoyVisitas = visitas.take(3).toList();
 
     return Column(
       key: const Key('tablero_hoy'),
@@ -75,39 +73,55 @@ class TableroHoy extends ConsumerWidget {
       children: [
         const TituloSeccion('Hoy'),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            cifra('Visitas hoy', visitas.length, () => context.push(Rutas.agenda), primera: true),
-            cifra('En corte', cuenta(EtapaTrabajo.corte), () => context.push(Rutas.trabajos)),
-            cifra(
-              'Por instalar',
-              cuenta(EtapaTrabajo.aprobado) + cuenta(EtapaTrabajo.instalacion),
-              () => context.push(Rutas.trabajos),
-            ),
-          ],
+        Hoja(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    cifra('Visitas hoy', visitas.length, () => context.push(Rutas.agenda)),
+                    linea,
+                    cifra('En corte', cuenta(EtapaTrabajo.corte), () => context.push(Rutas.trabajos)),
+                    linea,
+                    cifra(
+                      'Por instalar',
+                      cuenta(EtapaTrabajo.aprobado) + cuenta(EtapaTrabajo.instalacion),
+                      () => context.push(Rutas.trabajos),
+                    ),
+                  ],
+                ),
+              ),
+              for (final v in hoyVisitas) ...[
+                Divider(indent: 16, endIndent: 16, color: k.linea),
+                ListTile(
+                  onTap: () => context.push(Rutas.agendaVisita(v.id)),
+                  leading: Text(PlanVisitas.hora(v.fecha), style: t.titleSmall),
+                  title: Text(v.clienteNombre),
+                  subtitle: v.direccion.isEmpty
+                      ? null
+                      : Text(v.direccion, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  trailing: Icon(Iconos.derecha, size: 18, color: k.tenue),
+                ),
+              ],
+              if (faltantes > 0) ...[
+                Divider(indent: 16, endIndent: 16, color: k.linea),
+                ListTile(
+                  onTap: () => context.push(Rutas.inventario),
+                  leading: Icon(Iconos.paquete, color: k.advertencia.contenido),
+                  title: Text(
+                    faltantes == 1
+                        ? '1 material por agotarse en el inventario'
+                        : '$faltantes materiales por agotarse en el inventario',
+                  ),
+                  trailing: Icon(Iconos.derecha, size: 18, color: k.tenue),
+                ),
+              ],
+            ],
+          ),
         ),
-        const SizedBox(height: 10),
-        for (final v in visitas.take(3))
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            onTap: () => context.push(Rutas.agendaVisita(v.id)),
-            leading: Text(PlanVisitas.hora(v.fecha), style: t.headlineSmall),
-            title: Text(v.clienteNombre),
-            subtitle: v.direccion.isEmpty ? null : Text(v.direccion, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: const Icon(Icons.chevron_right_rounded),
-          ),
-        if (faltantes > 0)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            onTap: () => context.push(Rutas.inventario),
-            leading: const IconoAzulejo(Icons.inventory_2_rounded),
-            title: Text(
-              faltantes == 1
-                  ? '1 material por agotarse en el inventario'
-                  : '$faltantes materiales por agotarse en el inventario',
-            ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-          ),
       ],
     );
   }

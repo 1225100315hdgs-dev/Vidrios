@@ -11,7 +11,8 @@ import '../../../core/notificaciones/notificaciones.dart';
 import '../../../core/preferencias/preferencias.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/barras_sistema.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/barra_inferior.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/widgets/fondo_app.dart';
@@ -165,10 +166,10 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
   }
 
   static const _destinos = [
-    (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'Inicio'),
-    (Icons.window_outlined, Icons.window_rounded, 'Catálogo'),
-    (Icons.request_quote_outlined, Icons.request_quote_rounded, 'Cotizaciones'),
-    (Icons.settings_outlined, Icons.settings_rounded, 'Ajustes'),
+    (Iconos.inicio, 'Inicio'),
+    (Iconos.catalogo, 'Catálogo'),
+    (Iconos.cotizacion, 'Cotizaciones'),
+    (Iconos.ajustes, 'Ajustes'),
   ];
 
   void _irA(int indice) => navigationShell.goBranch(
@@ -216,15 +217,14 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
       _sincronizarVisitas();
     });
     final ancho = MediaQuery.sizeOf(context).width;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     if (ancho >= 840) {
       return Scaffold(
         body: FondoApp(
           child: Row(
             children: [
-              // La tinta llega hasta arriba, detrás de la hora.
               ColoredBox(
-                color: k.barra,
+                color: k.hoja,
                 child: SafeArea(
                   right: false,
                   child: NavigationRail(
@@ -234,18 +234,14 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
                         key: const Key('barra_accion_central'),
                         heroTag: 'rail_nueva',
                         tooltip: 'Nueva cotización',
-                        backgroundColor: k.luz,
-                        foregroundColor: k.sobreLuz,
-                        elevation: 0,
                         onPressed: () => context.push(Rutas.presupuestoNuevo),
-                        child: const Icon(Icons.add_rounded, size: 30),
+                        child: const Icon(Iconos.mas, size: 24),
                       ),
                     ),
                     selectedIndex: navigationShell.currentIndex,
                     onDestinationSelected: _irA,
                     destinations: [
-                      for (final (i, s, t) in _destinos)
-                        NavigationRailDestination(icon: Icon(i), selectedIcon: Icon(s), label: Text(t)),
+                      for (final (i, t) in _destinos) NavigationRailDestination(icon: Icon(i), label: Text(t)),
                     ],
                   ),
                 ),
@@ -283,7 +279,7 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
         ],
       ),
       bottomNavigationBar: BarrasSistema(
-        fondo: k.barra,
+        fondo: k.pagina,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -293,7 +289,7 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
               alElegir: _irA,
               // Cotizar está siempre a un toque, en medio de la barra.
               accionCentral: () => context.push(Rutas.presupuestoNuevo),
-              destinos: [for (final (i, s, t) in _destinos) DestinoBarra(i, s, t)],
+              destinos: [for (final (i, t) in _destinos) DestinoBarra(i, t)],
             ),
           ],
         ),

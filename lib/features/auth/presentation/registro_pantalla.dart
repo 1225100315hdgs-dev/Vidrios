@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -86,7 +87,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
     final codigo = widget.conCodigo;
     return MarcoAcceso(
       conVolver: true,
-      icono: codigo ? Icons.vpn_key_rounded : Icons.storefront_rounded,
+      icono: codigo ? Iconos.llave : Iconos.negocio,
       titulo: codigo ? 'Únete con tu código' : 'Crea tu vidriería',
       subtitulo: codigo
           ? 'Escribe el código de 8 caracteres que te dio el administrador de tu '
@@ -114,7 +115,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
                 decoration: const InputDecoration(
                   labelText: 'Código de invitación',
                   hintText: 'K7P2QD9M',
-                  prefixIcon: Icon(Icons.vpn_key_rounded),
+                  prefixIcon: Icon(Iconos.llave),
                 ),
                 validator: (v) => Invitacion.formatoValido(v ?? '') ? null : 'El código tiene 8 letras o números',
               )
@@ -127,7 +128,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
                 decoration: const InputDecoration(
                   labelText: 'Nombre del negocio',
                   hintText: 'Vidriería Cristal',
-                  prefixIcon: Icon(Icons.storefront_rounded),
+                  prefixIcon: Icon(Iconos.negocio),
                 ),
                 validator: (v) => Validadores.requerido(v, 'El nombre del negocio'),
               ),
@@ -140,7 +141,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
               autofillHints: const [AutofillHints.name],
               decoration: InputDecoration(
                 labelText: codigo ? 'Tu nombre' : 'Nombre del dueño',
-                prefixIcon: const Icon(Icons.person_rounded),
+                prefixIcon: const Icon(Iconos.persona),
               ),
               validator: (v) => Validadores.requerido(v, 'El nombre'),
             ),
@@ -151,10 +152,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
-              decoration: const InputDecoration(
-                labelText: 'Correo electrónico',
-                prefixIcon: Icon(Icons.alternate_email_rounded),
-              ),
+              decoration: const InputDecoration(labelText: 'Correo electrónico', prefixIcon: Icon(Iconos.arroba)),
               validator: Validadores.correo,
             ),
             const SizedBox(height: 12),
@@ -167,10 +165,10 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
               decoration: InputDecoration(
                 labelText: 'Contraseña',
                 helperText: 'Mínimo 8 caracteres, con letras y números',
-                prefixIcon: const Icon(Icons.lock_rounded),
+                prefixIcon: const Icon(Iconos.candado),
                 suffixIcon: IconButton(
                   tooltip: _oculta ? 'Mostrar contraseña' : 'Ocultar contraseña',
-                  icon: Icon(_oculta ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                  icon: Icon(_oculta ? Iconos.ver : Iconos.ocultar),
                   onPressed: () => setState(() => _oculta = !_oculta),
                 ),
               ),
@@ -182,10 +180,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
               controller: _confirmar,
               obscureText: _oculta,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Repite la contraseña',
-                prefixIcon: Icon(Icons.lock_rounded),
-              ),
+              decoration: const InputDecoration(labelText: 'Repite la contraseña', prefixIcon: Icon(Iconos.candado)),
               validator: (v) => v != _contrasena.text ? 'Las contraseñas no coinciden' : null,
             ),
             const SizedBox(height: 12),
@@ -219,7 +214,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
               key: const Key('registro_boton'),
               cargando: _cargando,
               onPressed: _crear,
-              icono: codigo ? Icons.group_add_rounded : Icons.rocket_launch_rounded,
+              icono: codigo ? Iconos.agregarPersona : Iconos.cohete,
               texto: codigo ? 'Crear cuenta y unirme' : 'Crear cuenta',
             ),
           ],

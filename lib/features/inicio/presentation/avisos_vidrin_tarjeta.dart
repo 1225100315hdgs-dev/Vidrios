@@ -6,10 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/animaciones.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/espacios.dart';
-import '../../../core/widgets/fachada.dart';
 import '../../agenda/data/visitas_repositorio.dart';
 import '../../agenda/domain/visita.dart';
 import '../../ia/presentation/vidrin_avatar.dart';
@@ -60,14 +61,14 @@ class _AvisosState extends ConsumerState<AvisosVidrinTarjeta> {
   }
 
   static IconData icono(TipoAviso t) => switch (t) {
-    TipoAviso.visitas => Icons.event_available_rounded,
-    TipoAviso.vence => Icons.alarm_rounded,
-    TipoAviso.seguimiento => Icons.forum_rounded,
-    TipoAviso.sinEnviar => Icons.outbox_rounded,
-    TipoAviso.celebracion => Icons.celebration_rounded,
-    TipoAviso.estrella => Icons.star_rounded,
-    TipoAviso.consejo => Icons.lightbulb_rounded,
-    TipoAviso.enOrden => Icons.check_circle_rounded,
+    TipoAviso.visitas => Iconos.visitaLista,
+    TipoAviso.vence => Iconos.alarma,
+    TipoAviso.seguimiento => Iconos.conversacion,
+    TipoAviso.sinEnviar => Iconos.enviar,
+    TipoAviso.celebracion => Iconos.fiesta,
+    TipoAviso.estrella => Iconos.estrellaLlena,
+    TipoAviso.consejo => Iconos.idea,
+    TipoAviso.enOrden => Iconos.correcto,
   };
 
   @override
@@ -85,83 +86,96 @@ class _AvisosState extends ConsumerState<AvisosVidrinTarjeta> {
     );
     _total = avisos.length;
     if (_actual >= avisos.length) _actual = 0;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
+    final escala = Espacios.escala(context);
 
-    return Bloque(
+    final visto = avisos.isEmpty ? null : avisos[_actual];
+
+    return Hoja(
       key: const Key('avisos_vidrin'),
-      radio: 30,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(16, 16, 12, 8),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            // Sin botón de acción el aviso es más corto: no deja hueco vacío.
-            height: (avisos.any((a) => a.ruta != null && a.accion != null) ? 138 : 104) * Espacios.escala(context),
-            child: PageView.builder(
-              controller: _pagina,
-              itemCount: avisos.length,
-              onPageChanged: (i) => setState(() => _actual = i),
-              itemBuilder: (context, i) {
-                final a = avisos[i];
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const VidrinAvatar(tamano: 56, flotar: false),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(a.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleLarge),
-                          const SizedBox(height: 4),
-                          Text(
-                            a.detalle,
-                            maxLines: a.accion == null ? 3 : 2,
+          const VidrinAvatar(tamano: 52, flotar: false),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 82 * escala,
+                  child: PageView.builder(
+                    controller: _pagina,
+                    itemCount: avisos.length,
+                    onPageChanged: (i) => setState(() => _actual = i),
+                    itemBuilder: (context, i) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(avisos[i].titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleMedium),
+                        const SizedBox(height: 2),
+                        Flexible(
+                          child: Text(
+                            avisos[i].detalle,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+                            style: t.bodySmall?.copyWith(color: k.tenue),
                           ),
-                          const Spacer(),
-                          if (a.ruta != null && a.accion != null)
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 38),
-                                padding: const EdgeInsets.only(right: 12),
-                              ),
-                              onPressed: () =>
-                                  a.ruta == Rutas.presupuestos ? context.go(a.ruta!) : context.push(a.ruta!),
-                              icon: Icon(icono(a.tipo), size: 19),
-                              label: Text(a.accion!),
-                            ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                );
-              },
+                  ),
+                ),
+                // Un trazo por aviso (el largo es el que estás viendo) y qué
+                // hacer con él.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  child: Row(
+                    children: [
+                      if (avisos.length > 1)
+                        Semantics(
+                          label: 'Aviso ${_actual + 1} de ${avisos.length}',
+                          child: Row(
+                            children: [
+                              for (var i = 0; i < avisos.length; i++)
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  margin: const EdgeInsets.only(right: 5),
+                                  width: i == _actual ? 20 : 8,
+                                  height: 3.5,
+                                  decoration: BoxDecoration(
+                                    color: i == _actual ? k.vidrio : k.marcado,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: visto?.ruta == null || visto?.accion == null
+                              ? null
+                              : TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(0, 40),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  ),
+                                  onPressed: () => visto.ruta == Rutas.presupuestos
+                                      ? context.go(visto.ruta!)
+                                      : context.push(visto.ruta!),
+                                  icon: Icon(icono(visto!.tipo), size: 18),
+                                  label: Text(visto.accion!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          if (avisos.length > 1) ...[
-            const SizedBox(height: 8),
-            // Una ventana por aviso; la encendida es la que estás viendo.
-            Semantics(
-              label: 'Aviso ${_actual + 1} de ${avisos.length}',
-              child: Row(
-                children: [
-                  const SizedBox(width: 72),
-                  for (var i = 0; i < avisos.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: PuntoLuz(
-                        estado: i == _actual ? LuzVentana.encendida : LuzVentana.trazo,
-                        marco: c.onSurface,
-                        tam: 13,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
