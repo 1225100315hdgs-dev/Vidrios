@@ -2,16 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_app.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
-import '../../presupuestos/presentation/casa_cotizacion.dart';
+import '../../presupuestos/presentation/tarjeta_cotizacion.dart';
 import '../data/seguimiento_repositorio.dart';
 import '../domain/seguimiento.dart';
 import 'linea_trabajo.dart';
@@ -34,7 +36,7 @@ class _TrabajosPantallaState extends ConsumerState<TrabajosPantalla> {
     final seguimientos = {
       for (final s in ref.watch(seguimientosProvider).value ?? const <Seguimiento>[]) s.presupuestoId: s,
     };
-    final b = Theme.of(context).brightness;
+    final k = Showroom.of(context);
 
     return Scaffold(
       appBar: AppBar(),
@@ -44,7 +46,7 @@ class _TrabajosPantallaState extends ConsumerState<TrabajosPantalla> {
           bottom: false,
           child: presupuestos.when(
             loading: () => const ListaEsqueleto(),
-            error: (e, _) => EstadoVacio(icono: Icons.cloud_off_rounded, titulo: Fallo.mensajeDe(e)),
+            error: (e, _) => EstadoVacio(icono: Iconos.sinNube, titulo: Fallo.mensajeDe(e)),
             data: (todos) {
               final aprobados = [
                 for (final p in todos)
@@ -63,24 +65,23 @@ class _TrabajosPantallaState extends ConsumerState<TrabajosPantalla> {
                 padding: Espacios.lista(context, const EdgeInsets.only(bottom: 24)),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                    child: Portada(
-                      icono: Icons.local_shipping_rounded,
-                      pintura: Pintura.jacaranda,
+                    padding: const EdgeInsets.fromLTRB(AppTheme.margen, 0, AppTheme.margen, 14),
+                    child: Encabezado(
+                      pieza: 'cancel_80',
                       titulo: 'Trabajos',
                       subtitulo: 'Del corte a la instalación, con aviso al cliente',
                       datos: [
-                        DatoPortada('$enProceso', 'En proceso'),
-                        DatoPortada('${cuenta(EtapaTrabajo.terminado)}', 'Terminados'),
-                        DatoPortada('${aprobados.length}', 'Aprobados'),
+                        Dato('$enProceso', 'En proceso'),
+                        Dato('${cuenta(EtapaTrabajo.terminado)}', 'Terminados'),
+                        Dato('${aprobados.length}', 'Aprobados'),
                       ],
                     ),
                   ),
                   SizedBox(
-                    height: 58,
+                    height: 54,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.fromLTRB(20, 7, 12, 7),
+                      padding: const EdgeInsets.fromLTRB(AppTheme.margen, 0, 8, 6),
                       children: [
                         _chip('En proceso $enProceso', _filtro == null, () => setState(() => _filtro = null)),
                         for (final e in EtapaTrabajo.guardables)
@@ -91,19 +92,21 @@ class _TrabajosPantallaState extends ConsumerState<TrabajosPantalla> {
                   const SizedBox(height: 6),
                   if (lista.isEmpty)
                     const EstadoVacio(
-                      icono: Icons.handyman_rounded,
+                      icono: Iconos.herramienta,
                       titulo: 'Sin trabajos aquí',
                       mensaje: 'Los trabajos aparecen cuando el cliente aprueba la cotización.',
                     ),
-                  // La calle en obra: las ventanas dicen en qué etapa va.
-                  for (final (i, (p, etapa)) in lista.indexed)
-                    CasaEnCalle(
-                      p,
-                      detras: i == 0 ? null : CasaCotizacion.pintura(lista[i - 1].$1).zoclo(b),
-                      ultima: i == lista.length - 1,
-                      luz: luzEtapa(etapa),
-                      etiqueta: etapa.etiqueta,
-                      onTap: () => context.push(Rutas.presupuesto(p.id)),
+                  // El canto de cada hoja dice en qué etapa va.
+                  for (final (p, etapa) in lista)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(AppTheme.margen, 0, AppTheme.margen, AppTheme.hueco),
+                      child: TarjetaCotizacion(
+                        p,
+                        tono: tonoEtapa(etapa, k),
+                        avance: avanceEtapa(etapa),
+                        etiqueta: etapa.etiqueta,
+                        onTap: () => context.push(Rutas.presupuesto(p.id)),
+                      ),
                     ),
                 ],
               );

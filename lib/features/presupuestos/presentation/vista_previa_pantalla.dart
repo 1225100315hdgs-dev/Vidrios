@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../core/theme/fachada_theme.dart';
-import '../../../core/widgets/barra_inferior.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/theme/iconos.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
@@ -131,13 +132,13 @@ class _VistaPreviaState extends ConsumerState<VistaPreviaPantalla> {
           loading: () => Scaffold(appBar: AppBar(), body: const ListaEsqueleto()),
           error: (e, _) => Scaffold(
             appBar: AppBar(),
-            body: EstadoVacio(icono: Icons.error_rounded, titulo: Fallo.mensajeDe(e)),
+            body: EstadoVacio(icono: Iconos.alerta, titulo: Fallo.mensajeDe(e)),
           ),
           data: (p) {
             if (p == null) {
               return Scaffold(
                 appBar: AppBar(),
-                body: const EstadoVacio(icono: Icons.search_off_rounded, titulo: 'El presupuesto no existe'),
+                body: const EstadoVacio(icono: Iconos.sinResultados, titulo: 'El presupuesto no existe'),
               );
             }
             return Scaffold(
@@ -155,7 +156,7 @@ class _VistaPreviaState extends ConsumerState<VistaPreviaPantalla> {
                 builder: (context, snap) {
                   if (snap.hasError) {
                     return EstadoVacio(
-                      icono: Icons.picture_as_pdf_rounded,
+                      icono: Iconos.pdf,
                       titulo: 'No se pudo generar el PDF',
                       mensaje: '${snap.error}',
                     );
@@ -166,7 +167,7 @@ class _VistaPreviaState extends ConsumerState<VistaPreviaPantalla> {
                   return InteractiveViewer(
                     maxScale: 4,
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                       children: [
                         for (var i = 0; i < snap.data!.paginas.length; i++)
                           Padding(
@@ -174,13 +175,12 @@ class _VistaPreviaState extends ConsumerState<VistaPreviaPantalla> {
                             child: Semantics(
                               label: 'Página ${i + 1} del presupuesto',
                               image: true,
-                              // La hoja en su marco, como una ventana.
                               child: Container(
                                 clipBehavior: Clip.antiAlias,
                                 decoration: BoxDecoration(
                                   color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Theme.of(context).colorScheme.onSurface, width: 4),
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: Showroom.of(context).sombraFlotante,
                                 ),
                                 child: Image.memory(snap.data!.paginas[i]),
                               ),
@@ -195,7 +195,7 @@ class _VistaPreviaState extends ConsumerState<VistaPreviaPantalla> {
                 ocupado: _ocupado,
                 opciones: [
                   (
-                    Icons.chat_rounded,
+                    Iconos.mensaje,
                     'WhatsApp',
                     () => _accion(
                       p,
@@ -204,7 +204,7 @@ class _VistaPreviaState extends ConsumerState<VistaPreviaPantalla> {
                     ),
                   ),
                   (
-                    Icons.email_rounded,
+                    Iconos.correo,
                     'Correo',
                     () => _accion(
                       p,
@@ -219,12 +219,12 @@ class _VistaPreviaState extends ConsumerState<VistaPreviaPantalla> {
                     ),
                   ),
                   (
-                    Icons.save_alt_rounded,
+                    Iconos.descargar,
                     'Guardar',
                     () => _accion(p, (b) => Printing.sharePdf(bytes: b, filename: PdfPresupuesto.nombreArchivo(p))),
                   ),
                   (
-                    Icons.print_rounded,
+                    Iconos.imprimir,
                     'Imprimir',
                     () => _accion(
                       p,
@@ -245,8 +245,8 @@ class _Documento {
   final List<Uint8List> paginas;
 }
 
-/// Franja de tinta con las formas de mandar el PDF. La primera, WhatsApp, es
-/// la que más se usa y va encendida.
+/// Las formas de mandar el PDF, en una hoja pegada abajo. La primera,
+/// WhatsApp, es la que más se usa y va destacada.
 class _Salidas extends StatelessWidget {
   const _Salidas({required this.ocupado, required this.opciones});
   final bool ocupado;
@@ -254,47 +254,49 @@ class _Salidas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = FachadaTheme.of(context);
-    final t = Theme.of(context).textTheme;
+    final tema = Theme.of(context);
+    final k = Showroom.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: k.barra,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(BarraInferior.radio)),
+        color: k.hoja,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: k.noche ? Border(top: BorderSide(color: k.linea)) : null,
+        boxShadow: k.noche
+            ? null
+            : [BoxShadow(color: k.tinta.withValues(alpha: 0.10), blurRadius: 30, offset: const Offset(0, -8))],
       ),
       padding: EdgeInsets.fromLTRB(12, 14, 12, 12 + MediaQuery.viewPaddingOf(context).bottom),
-      child: SizedBox(
-        height: 78,
-        child: ocupado
-            ? Center(
-                child: CircularProgressIndicator(color: k.luz, semanticsLabel: 'Preparando el PDF'),
-              )
-            : Row(
-                children: [
-                  for (final (i, (icono, texto, accion)) in opciones.indexed)
-                    Expanded(
-                      child: InkResponse(
-                        onTap: accion,
-                        radius: 44,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                color: i == 0 ? k.luz : k.sobreBarra.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(17),
+      child: Theme(
+        data: AppTheme.enHoja(tema),
+        child: SizedBox(
+          height: 78,
+          child: ocupado
+              ? const Center(child: CircularProgressIndicator(semanticsLabel: 'Preparando el PDF'))
+              : Row(
+                  children: [
+                    for (final (i, (icono, texto, accion)) in opciones.indexed)
+                      Expanded(
+                        child: InkResponse(
+                          onTap: accion,
+                          radius: 44,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(color: i == 0 ? k.accion : k.suave, shape: BoxShape.circle),
+                                child: Icon(icono, size: 21, color: i == 0 ? k.sobreAccion : k.tinta),
                               ),
-                              child: Icon(icono, size: 25, color: i == 0 ? k.sobreLuz : k.sobreBarra),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(texto, style: t.labelMedium?.copyWith(color: k.sobreBarra)),
-                          ],
+                              const SizedBox(height: 7),
+                              Text(texto, style: tema.textTheme.labelMedium),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+        ),
       ),
     );
   }

@@ -7,6 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/avance.dart';
+import '../../../core/widgets/encabezado.dart';
 import '../../../core/widgets/selector.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
@@ -14,16 +18,15 @@ import '../../../core/errores/fallo.dart';
 import '../../../core/preferencias/preferencias.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/medida_texto.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/barra_total.dart';
-import '../../../core/widgets/bloque.dart';
-import '../../../core/widgets/fachada.dart';
+import '../../../core/widgets/hoja.dart';
+import '../../../core/widgets/pieza.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import '../../catalogo/domain/catalogo.dart';
@@ -43,8 +46,8 @@ import '../domain/presupuesto.dart';
 import 'borrador.dart';
 import 'elemento_form_pantalla.dart';
 import 'fotos_medida.dart';
-import 'casa_cotizacion.dart';
 import 'resumen_cotizacion.dart';
+import 'tarjeta_cotizacion.dart';
 import 'total_animado.dart';
 
 final _presupuestoProvider = StreamProvider.autoDispose.family<Presupuesto?, String>(
@@ -64,14 +67,14 @@ class PresupuestoEditarPantalla extends ConsumerWidget {
           loading: () => Scaffold(appBar: AppBar(), body: const ListaEsqueleto()),
           error: (e, _) => Scaffold(
             appBar: AppBar(),
-            body: EstadoVacio(icono: Icons.error_rounded, titulo: Fallo.mensajeDe(e)),
+            body: EstadoVacio(icono: Iconos.alerta, titulo: Fallo.mensajeDe(e)),
           ),
           data: (p) {
             if (p == null || p.estado != EstadoPresupuesto.borrador) {
               return Scaffold(
                 appBar: AppBar(),
                 body: const EstadoVacio(
-                  icono: Icons.lock_rounded,
+                  icono: Iconos.candado,
                   titulo: 'Esta cotización ya no se puede editar',
                   mensaje: 'Ábrela y toca el lápiz para corregirla, o duplícala.',
                 ),
@@ -100,7 +103,7 @@ class PresupuestoNuevoDesdePantalla extends ConsumerWidget {
             loading: esperando,
             error: (e, _) => Scaffold(
               appBar: AppBar(),
-              body: EstadoVacio(icono: Icons.error_rounded, titulo: Fallo.mensajeDe(e)),
+              body: EstadoVacio(icono: Iconos.alerta, titulo: Fallo.mensajeDe(e)),
             ),
             data: (p) => p == null ? const PresupuestoFlujoPantalla() : PresupuestoFlujoPantalla(copiaDe: p),
           );
@@ -459,12 +462,12 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const IconoAzulejo(Icons.photo_camera_rounded),
+              leading: const IconoSuave(Iconos.camara),
               title: const Text('Tomar foto a la hoja'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
-              leading: const IconoAzulejo(Icons.photo_library_rounded),
+              leading: const IconoSuave(Iconos.galeria),
               title: const Text('Elegir de la galería'),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
@@ -891,20 +894,18 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
       m2Cobrados += r.elementos[i].areaConDesperdicioPiezaM2 * _b.elementos[i].cantidad;
     }
 
-    // Lo agregado ya tiene su vidrio; lo que se está escribiendo va en gis.
+    // Lo agregado ya está en la sala; lo que se está escribiendo se ve
+    // translúcido.
     final escritas = <Vano>[
       for (final f in _filasConDatos)
         if ((_aCm(f.ancho.text) ?? 0) > 0 && (_aCm(f.alto.text) ?? 0) > 0)
           for (var n = 0; n < (int.tryParse(f.piezas.text.trim()) ?? 1).clamp(1, 6); n++)
-            CasaCotizacion.vano(
-              _aCm(f.ancho.text)!,
-              _aCm(f.alto.text)!,
-              _b.tipoTrabajo,
-              nombre: _donde.text,
-            ).conLuz(LuzVentana.trazo),
+            PiezasCotizacion.vano(_aCm(f.ancho.text)!, _aCm(f.alto.text)!, _b.tipoTrabajo, nombre: _donde.text),
     ];
-    final puestas = CasaCotizacion.vanos(_b.elementos, _b.tipoTrabajo, maximo: 14);
-    final obra = [...puestas, ...escritas].take(18).toList();
+    final puestas = PiezasCotizacion.vanos(_b.elementos, _b.tipoTrabajo, maximo: escritas.isEmpty ? 9 : 6);
+    final obra = [...puestas, ...escritas.take(9 - puestas.length)];
+    Widget margen(Widget w, {double arriba = 28}) =>
+        Padding(padding: EdgeInsets.fromLTRB(AppTheme.margen, arriba, AppTheme.margen, 0), child: w);
 
     return Scaffold(
       appBar: AppBar(
@@ -920,7 +921,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
                   : 'Editar ${widget.existente!.folio}',
             ),
             const SizedBox(height: 3),
-            // Pasos: cliente, medidas y enviar; cada uno prende su ventana.
+            // Pasos: cliente, medidas y enviar.
             _PasosFlujo(clienteListo: _b.cliente != null || _nombreCliente.text.trim().isNotEmpty, piezas: piezas),
           ],
         ),
@@ -932,42 +933,45 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 0), child: _seccionCliente()),
-            Padding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 30), child: _seccionHoja()),
-            _MuroObra(
-              pintura: _pintura,
+            margen(_seccionCliente(), arriba: 8),
+            margen(_seccionHoja(), arriba: AppTheme.hueco),
+            const SizedBox(height: 14),
+            _SalaObra(
               vanos: obra,
+              puestas: puestas.length,
+              tipo: _b.tipoTrabajo,
               pie: piezas == 0
-                  ? (escritas.isEmpty ? 'Aquí se arma la fachada' : 'En gis: lo que falta agregar')
+                  ? (escritas.isEmpty ? 'Aquí ves tus piezas a escala' : 'Falta agregarla')
                   : '${piezas == 1 ? '1 pieza' : '$piezas piezas'}, ${Numero.area(m2Cobrados)} cobrados',
             ),
-            Padding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 0), child: _filaRapida(vidrios)),
+            margen(_filaRapida(vidrios), arriba: 10),
             if (_b.elementos.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 34, 20, 8),
-                child: _EncabezadoAgregado(
+              margen(
+                _EncabezadoAgregado(
                   piezas: piezas,
                   renglones: _b.elementos.length,
                   subtotalCentavos: r.elementos.fold<int>(0, (s, e) => s + e.subtotal),
                 ),
               ),
               for (var i = 0; i < _b.elementos.length; i++)
-                _FilaPieza(
-                  key: ValueKey(_b.elementos[i].id),
-                  numero: i + 1,
-                  elemento: _b.elementos[i],
-                  resultado: i < r.elementos.length ? r.elementos[i] : null,
-                  parametros: _b.parametros,
-                  pintura: _pintura,
-                  tipo: _b.tipoTrabajo,
-                  alEditar: () => _editarRapido(i),
-                  alDuplicar: () => _duplicarPieza(i),
-                  alQuitar: () => _quitarPieza(i),
-                  alCambiarPrecio: _sesion.esAdmin ? () => _cambiarPrecioPieza(i) : null,
+                margen(
+                  arriba: i == 0 ? 10 : AppTheme.hueco,
+                  _FilaPieza(
+                    key: ValueKey(_b.elementos[i].id),
+                    numero: i + 1,
+                    elemento: _b.elementos[i],
+                    resultado: i < r.elementos.length ? r.elementos[i] : null,
+                    parametros: _b.parametros,
+                    tipo: _b.tipoTrabajo,
+                    alEditar: () => _editarRapido(i),
+                    alDuplicar: () => _duplicarPieza(i),
+                    alQuitar: () => _quitarPieza(i),
+                    alCambiarPrecio: _sesion.esAdmin ? () => _cambiarPrecioPieza(i) : null,
+                  ),
                 ),
             ],
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 30, 20, 0),
+              padding: const EdgeInsets.fromLTRB(AppTheme.margen, 24, AppTheme.margen, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -977,7 +981,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
                         child: SecondaryButton(
                           key: const Key('flujo_usar_plantilla'),
                           onPressed: _usarPlantilla,
-                          icono: Icons.auto_awesome_motion_rounded,
+                          icono: Iconos.ia,
                           texto: 'Plantilla',
                         ),
                       ),
@@ -986,18 +990,21 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
                         child: SecondaryButton(
                           key: const Key('flujo_pieza_detallada'),
                           onPressed: _piezaDetallada,
-                          icono: Icons.tune_rounded,
+                          icono: Iconos.ajustar,
                           texto: 'Con detalles',
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    '"Con detalles" agrega mano de obra, accesorios, pulido o fotos.',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      '"Con detalles" agrega mano de obra, accesorios, pulido o fotos.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Showroom.of(context).tenue),
+                    ),
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 22),
                   _seccionExtras(),
                 ],
               ),
@@ -1010,11 +1017,10 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
         cifra: TotalAnimado(key: const Key('flujo_total'), centavos: r.total),
         boton: PrimaryButton(
           key: const Key('flujo_revisar'),
-          enBarra: true,
           expandido: false,
           cargando: _guardando,
           onPressed: _revisar,
-          icono: Icons.arrow_forward_rounded,
+          icono: Iconos.adelante,
           // En teléfonos muy angostos se acorta para que el total se lea.
           texto: _guardando
               ? 'Guardando'
@@ -1026,49 +1032,47 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     );
   }
 
-  /// La pared toma el color del cliente en cuanto se escribe su nombre.
-  Pintura get _pintura {
-    final nombre = '${_b.cliente?['nombre'] ?? _nombreCliente.text}'.trim();
-    return nombre.isEmpty ? FachadaTheme.of(context).pintura : Pintura.para(nombre);
-  }
-
   Widget _seccionCliente() {
     final c = _b.cliente;
     if (c != null) {
       final t = Theme.of(context).textTheme;
-      return Row(
-        children: [
-          AvatarIniciales('${c['nombre']}', tamano: 56),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${c['nombre']}', style: t.headlineSmall),
-                Text('${c['telefono']}', style: t.bodyMedium),
-              ],
+      return Hoja(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        child: Row(
+          children: [
+            AvatarIniciales('${c['nombre']}', tamano: 44),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${c['nombre']}', style: t.titleMedium),
+                  Text('${c['telefono']}', style: t.bodySmall?.copyWith(color: Showroom.of(context).tenue)),
+                ],
+              ),
             ),
-          ),
-          TextButton(
-            key: const Key('flujo_cambiar_cliente'),
-            onPressed: () {
-              _nombreCliente.text = '${c['nombre']}';
-              _telefonoCliente.text = '${c['telefono']}';
-              _cambiar(_b.sinCliente());
-            },
-            child: const Text('Cambiar'),
-          ),
-        ],
+            TextButton(
+              key: const Key('flujo_cambiar_cliente'),
+              onPressed: () {
+                _nombreCliente.text = '${c['nombre']}';
+                _telefonoCliente.text = '${c['telefono']}';
+                _cambiar(_b.sinCliente());
+              },
+              child: const Text('Cambiar'),
+            ),
+          ],
+        ),
       );
     }
     final existentes = ref.watch(clientesProvider).value ?? const <Cliente>[];
     final mismo = _clienteConTelefono(existentes);
     return Seccion(
       titulo: 'Cliente',
+      enHoja: true,
       accion: TextButton.icon(
         key: const Key('flujo_cliente_guardado'),
         onPressed: _elegirClienteGuardado,
-        icon: const Icon(Icons.contacts_rounded),
+        icon: const Icon(Iconos.contactos, size: 19),
         label: const Text('Guardados'),
       ),
       child: Column(
@@ -1078,7 +1082,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
             controller: _nombreCliente,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Nombre', prefixIcon: Icon(Icons.person_rounded)),
+            decoration: const InputDecoration(labelText: 'Nombre', prefixIcon: Icon(Iconos.persona)),
           ),
           const SizedBox(height: 10),
           TextField(
@@ -1089,7 +1093,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
             onSubmitted: (_) => _filas.first.focoAncho.requestFocus(),
             decoration: InputDecoration(
               labelText: 'Teléfono (10 dígitos)',
-              prefixIcon: const Icon(Icons.phone_rounded),
+              prefixIcon: const Icon(Iconos.telefono),
               counterText: '${Validadores.soloDigitos(_telefonoCliente.text).length}/10',
             ),
           ),
@@ -1098,7 +1102,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
               padding: const EdgeInsets.only(top: 8),
               child: ActionChip(
                 key: const Key('flujo_cliente_existente'),
-                avatar: const Icon(Icons.person_search_rounded, size: 18),
+                avatar: const Icon(Iconos.buscarPersona, size: 18),
                 label: Text('Ya está guardado: ${mismo.nombre}. Usarlo'),
                 onPressed: () => _cambiar(_b.copyWith(cliente: mismo.snapshot())),
               ),
@@ -1118,15 +1122,16 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
 
     return Seccion(
       titulo: 'Agregar medidas',
+      enHoja: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DropdownButtonFormField<String?>(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(18),
             key: ValueKey('rapida_vidrio_${vidrios.length}_$_materialId'),
             initialValue: material?.id,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Vidrio', prefixIcon: Icon(Icons.window_rounded)),
+            decoration: const InputDecoration(labelText: 'Vidrio', prefixIcon: Icon(Iconos.ventana)),
             items: [
               for (final m in vidrios)
                 DropdownMenuItem<String?>(
@@ -1172,7 +1177,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
                     suffixIcon: especial
                         ? IconButton(
                             tooltip: 'Volver al precio del catálogo',
-                            icon: const Icon(Icons.undo_rounded),
+                            icon: const Icon(Iconos.deshacer),
                             onPressed: () =>
                                 setState(() => _precioRapido.text = Dinero.aTextoPlano(material.precioCentavos)),
                           )
@@ -1200,7 +1205,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
                 setState(() => nueva = _nuevaFila());
                 WidgetsBinding.instance.addPostFrameCallback((_) => nueva.focoAncho.requestFocus());
               },
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(Iconos.mas),
               label: const Text('Otra medida'),
             ),
           ),
@@ -1211,12 +1216,15 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
             decoration: const InputDecoration(labelText: 'Dónde va (opcional)', hintText: 'Ventanas de la recámara'),
           ),
           const SizedBox(height: 8),
-          Text('En "Pzas" toca Siguiente y se abre otra medida.', style: t.bodySmall),
+          Text(
+            'En "Pzas" toca Siguiente y se abre otra medida.',
+            style: t.bodySmall?.copyWith(color: Showroom.of(context).tenue),
+          ),
           const SizedBox(height: 14),
           PrimaryButton(
             key: const Key('rapida_agregar'),
             onPressed: () => _agregarRapida(vidrios),
-            icono: Icons.add_rounded,
+            icono: Iconos.mas,
             texto: listas > 1 ? 'Agregar $listas medidas' : 'Agregar',
           ),
         ],
@@ -1231,7 +1239,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     final f = _filas[i];
     final p = _b.parametros;
     final t = Theme.of(context).textTheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final pieza = _piezaDeFila(f, vidrios, i + 1, 1);
     final errores = f.vacia ? const <String>[] : CalculadoraPresupuesto.validarElemento(pieza.calculo, p);
     final avisos = f.vacia ? const <String>[] : CalculadoraPresupuesto.advertencias(pieza.calculo, p);
@@ -1247,7 +1255,11 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
           Row(
             children: [
               // Con varias, cada renglón lleva su número.
-              if (_filas.length > 1) SizedBox(width: 24, child: Text('${i + 1}', style: t.titleLarge)),
+              if (_filas.length > 1)
+                SizedBox(
+                  width: 20,
+                  child: Text('${i + 1}', style: t.titleSmall?.copyWith(color: k.tenue)),
+                ),
               Expanded(
                 child: TextField(
                   key: Key(clave('rapida_ancho')),
@@ -1302,7 +1314,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
                 IconButton(
                   tooltip: 'Quitar medida ${i + 1}',
                   onPressed: () => _quitarFila(i),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(Iconos.cerrar),
                 ),
             ],
           ),
@@ -1312,7 +1324,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
               pieza.altoCm > 0 &&
               (_unidad != 'cm' || MedidaTexto.tieneUnidad(f.ancho.text) || MedidaTexto.tieneUnidad(f.alto.text)))
             Padding(
-              padding: EdgeInsets.only(left: _filas.length > 1 ? 24 : 2, top: 6),
+              padding: EdgeInsets.only(left: _filas.length > 1 ? 20 : 2, top: 6),
               child: Text(
                 '= ${Numero.medida(pieza.anchoCm)} × ${Numero.medida(pieza.altoCm)} cm',
                 key: Key(clave('rapida_conversion')),
@@ -1321,17 +1333,17 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
             ),
           if (res != null)
             Padding(
-              padding: EdgeInsets.only(left: _filas.length > 1 ? 24 : 2, top: 6),
+              padding: EdgeInsets.only(left: _filas.length > 1 ? 20 : 2, top: 6),
               child: Text(
                 '${res.explicacion(p)}, ${Dinero.formatear(res.subtotal)}',
                 key: Key(clave('rapida_explicacion')),
-                style: t.bodyMedium,
+                style: t.bodySmall?.copyWith(color: k.tenue),
               ),
             ),
           for (final e in errores)
-            Nota(e, tono: k.peligro, icono: Icons.error_rounded, margen: const EdgeInsets.only(top: 8)),
+            Nota(e, tono: k.peligro, icono: Iconos.alerta, margen: const EdgeInsets.only(top: 8)),
           for (final a in avisos)
-            Nota(a, tono: k.advertencia, icono: Icons.warning_rounded, margen: const EdgeInsets.only(top: 8)),
+            Nota(a, tono: k.advertencia, icono: Iconos.aviso, margen: const EdgeInsets.only(top: 8)),
         ],
       ),
     );
@@ -1341,66 +1353,74 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
   /// foto como evidencia.
   Widget _seccionHoja() {
     final t = Theme.of(context).textTheme;
-    const pintura = Pintura.jacaranda;
-    final b = Theme.of(context).brightness;
-    final tinta = pintura.tinta(b);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Bloque(
-          key: const Key('flujo_hoja_ia'),
-          pintura: pintura,
-          padding: const EdgeInsets.fromLTRB(16, 14, 18, 14),
-          onTap: _leyendoHoja ? null : _cotizarConFoto,
-          child: Row(
-            children: [
-              VidrinAvatar(
-                tamano: 58,
-                marco: tinta,
-                flotar: false,
-                estado: _leyendoHoja ? EstadoVidrin.pensando : EstadoVidrin.reposo,
+    final k = Showroom.of(context);
+    return Hoja(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: const Key('flujo_hoja_ia'),
+            onTap: _leyendoHoja ? null : _cotizarConFoto,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 18, 14),
+              child: Row(
+                children: [
+                  VidrinAvatar(
+                    tamano: 50,
+                    flotar: false,
+                    estado: _leyendoHoja ? EstadoVidrin.pensando : EstadoVidrin.reposo,
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _leyendoHoja ? 'Vidrín está leyendo la hoja' : '¿Trae sus medidas en papel?',
+                          style: t.titleMedium,
+                        ),
+                        Text(
+                          _leyendoHoja ? 'En un momento aparecen aquí.' : 'Tómale foto y Vidrín arma la cotización.',
+                          style: t.bodySmall?.copyWith(color: k.tenue),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  if (_leyendoHoja)
+                    const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
+                  else
+                    const Icon(Iconos.leerHoja, size: 22),
+                ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          ),
+          Divider(indent: 16, endIndent: 16, color: k.linea),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 13, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      _leyendoHoja ? 'Vidrín está leyendo la hoja' : '¿Trae sus medidas en papel?',
-                      style: t.titleLarge?.copyWith(color: tinta),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _leyendoHoja ? 'En un momento aparecen aquí.' : 'Tómale foto y Vidrín arma la cotización.',
-                      style: t.bodyMedium?.copyWith(color: tinta),
-                    ),
+                    Expanded(child: Text('Foto de la hoja como evidencia', style: t.titleSmall)),
+                    Text('${_b.fotosHoja.length} de 4', style: t.bodySmall?.copyWith(color: k.tenue)),
                   ],
                 ),
-              ),
-              const SizedBox(width: 10),
-              if (_leyendoHoja)
-                SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3, color: tinta))
-              else
-                Icon(Icons.photo_camera_rounded, color: tinta),
-            ],
+                const SizedBox(height: 10),
+                FotosMedida(
+                  key: const Key('flujo_fotos_hoja'),
+                  fotos: _b.fotosHoja,
+                  maximo: 4,
+                  titulo: 'Hoja de medidas del cliente',
+                  onCambio: (l) => _cambiar(_b.copyWith(fotosHoja: l)),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: Text('Foto de la hoja como evidencia', style: t.titleSmall)),
-            Text('${_b.fotosHoja.length} de 4', style: t.bodySmall),
-          ],
-        ),
-        const SizedBox(height: 8),
-        FotosMedida(
-          key: const Key('flujo_fotos_hoja'),
-          fotos: _b.fotosHoja,
-          maximo: 4,
-          titulo: 'Hoja de medidas del cliente',
-          onCambio: (l) => _cambiar(_b.copyWith(fotosHoja: l)),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1412,16 +1432,16 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
       if (_b.adicionales.isNotEmpty) '${_b.adicionales.length} adicional(es)',
       'Vigencia ${_b.vigenciaDias} días',
     ].join(', ');
-    return Bloque(
+    return Hoja(
       padding: EdgeInsets.zero,
       child: ExpansionTile(
         key: const Key('flujo_extras'),
         shape: const Border(),
         collapsedShape: const Border(),
-        title: Text('Descuento, IVA y condiciones', style: Theme.of(context).textTheme.titleLarge),
+        title: Text('Descuento, IVA y condiciones', style: Theme.of(context).textTheme.titleMedium),
         subtitle: Text(resumen),
-        tilePadding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
-        childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        tilePadding: const EdgeInsets.fromLTRB(18, 8, 16, 8),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Selector<TipoDescuento>(
@@ -1461,11 +1481,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
           Row(
             children: [
               Expanded(child: Text('Costos adicionales', style: Theme.of(context).textTheme.titleMedium)),
-              TextButton.icon(
-                onPressed: _agregarAdicional,
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Agregar'),
-              ),
+              TextButton.icon(onPressed: _agregarAdicional, icon: const Icon(Iconos.mas), label: const Text('Agregar')),
             ],
           ),
           for (var i = 0; i < _b.adicionales.length; i++)
@@ -1481,12 +1497,12 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
                 children: [
                   IconButton(
                     tooltip: 'Editar ${_b.adicionales[i].concepto}',
-                    icon: const Icon(Icons.edit_rounded),
+                    icon: const Icon(Iconos.editar),
                     onPressed: () => _agregarAdicional(i),
                   ),
                   IconButton(
                     tooltip: 'Quitar ${_b.adicionales[i].concepto}',
-                    icon: const Icon(Icons.delete_rounded),
+                    icon: const Icon(Iconos.borrar),
                     onPressed: () => _quitarAdicional(i),
                   ),
                 ],
@@ -1543,44 +1559,44 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
   }
 }
 
-/// La fachada que se va armando mientras se cotiza: las piezas agregadas ya
-/// tienen su vidrio y la medida que se está escribiendo se ve en gis, todas a
-/// la misma escala.
-class _MuroObra extends StatelessWidget {
-  const _MuroObra({required this.pintura, required this.vanos, required this.pie});
+/// La sala donde se va armando la cotización: las piezas agregadas y, un poco
+/// transparentes, las que se están escribiendo; todas a la misma escala.
+class _SalaObra extends StatelessWidget {
+  const _SalaObra({required this.vanos, required this.puestas, required this.tipo, required this.pie});
 
-  final Pintura pintura;
   final List<Vano> vanos;
+  final int puestas;
+  final TipoTrabajo tipo;
   final String pie;
 
   @override
   Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
     final t = Theme.of(context).textTheme;
-    const cambio = Duration(milliseconds: 320);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AnimatedContainer(
-          duration: cambio,
-          color: pintura.muro(b),
-          height: 196,
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 0),
-          child: Ventanas(
-            vanos: vanos.isEmpty ? const [Vano(150, 110)] : vanos,
-            estado: vanos.isEmpty ? LuzVentana.trazo : LuzVentana.apagada,
-            marco: pintura.tinta(b),
-            separacion: 9,
-            grosor: 4.5,
+    final k = Showroom.of(context);
+    return Container(
+      height: 214,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [k.pagina, k.fondoAlto, k.pagina],
+          stops: const [0, 0.5, 1],
+        ),
+      ),
+      child: Column(
+        children: [
+          Expanded(
+            child: EscenaPiezas(
+              vanos: vanos.isEmpty ? [PiezasCotizacion.tipica(tipo)] : vanos,
+              firmes: vanos.isEmpty ? 0 : puestas,
+              luz: k.vidrio,
+              medidas: vanos.isNotEmpty && vanos.length <= 3,
+              margen: const EdgeInsets.fromLTRB(40, 8, 48, 14),
+            ),
           ),
-        ),
-        AnimatedContainer(
-          duration: cambio,
-          color: pintura.zoclo(b),
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 14),
-          child: Text(pie, style: t.titleSmall?.copyWith(color: pintura.tintaZoclo(b))),
-        ),
-      ],
+          Text(pie, style: t.bodySmall?.copyWith(color: k.tenue)),
+        ],
+      ),
     );
   }
 }
@@ -1595,32 +1611,33 @@ class _EncabezadoAgregado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        const SizedBox(width: 8),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Lo agregado', key: const Key('flujo_lo_agregado'), style: t.headlineMedium),
+              Text('Lo agregado', key: const Key('flujo_lo_agregado'), style: t.headlineSmall),
               Text(
                 '${piezas == 1 ? '1 pieza' : '$piezas piezas'} en '
                 '${renglones == 1 ? '1 renglón' : '$renglones renglones'}, toca para editar',
-                style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+                style: t.bodySmall?.copyWith(color: Showroom.of(context).tenue),
               ),
             ],
           ),
         ),
         const SizedBox(width: 12),
-        Text(Dinero.formatear(subtotalCentavos), style: t.headlineSmall),
+        Text(Dinero.formatear(subtotalCentavos), style: t.titleLarge),
+        const SizedBox(width: 8),
       ],
     );
   }
 }
 
-/// Pieza agregada: su pedazo de pared a escala, sus datos y los botones a la
-/// vista para editar, duplicar, cambiar precio o quitar. También se quita
+/// Pieza agregada: su muestra en 3D, sus datos y los botones a la vista para
+/// editar, duplicar, cambiar precio o quitar. También se quita
 /// deslizando.
 class _FilaPieza extends StatelessWidget {
   const _FilaPieza({
@@ -1629,7 +1646,6 @@ class _FilaPieza extends StatelessWidget {
     required this.elemento,
     required this.resultado,
     required this.parametros,
-    required this.pintura,
     required this.tipo,
     required this.alEditar,
     required this.alDuplicar,
@@ -1641,7 +1657,6 @@ class _FilaPieza extends StatelessWidget {
   final ElementoPresupuesto elemento;
   final ResultadoElemento? resultado;
   final ParametrosCalculo parametros;
-  final Pintura pintura;
   final TipoTrabajo tipo;
   final VoidCallback alEditar;
   final VoidCallback alDuplicar;
@@ -1655,8 +1670,7 @@ class _FilaPieza extends StatelessWidget {
     final e = elemento;
     final r = resultado;
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final avisos = CalculadoraPresupuesto.advertencias(e.calculo, parametros);
     final extras = [
       if (e.accesorios.isNotEmpty) '${e.accesorios.length} accesorio(s)',
@@ -1665,7 +1679,7 @@ class _FilaPieza extends StatelessWidget {
       if (e.perforaciones > 0) '${e.perforaciones} perforación(es)',
       if (e.fotos.isNotEmpty) '${e.fotos.length} foto(s)',
     ];
-    final suave = t.bodySmall?.copyWith(color: c.onSurfaceVariant);
+    final suave = t.bodySmall?.copyWith(color: k.tenue);
 
     Widget boton(IconData icono, String texto, VoidCallback accion, {required Key key, Color? color}) => Expanded(
       child: InkWell(
@@ -1673,13 +1687,13 @@ class _FilaPieza extends StatelessWidget {
         onTap: accion,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 9),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icono, size: 22, color: color ?? c.onSurface),
-              const SizedBox(height: 3),
-              Text(texto, style: t.labelMedium?.copyWith(color: color ?? c.onSurface)),
+              Icon(icono, size: 19, color: color ?? k.tinta),
+              const SizedBox(height: 4),
+              Text(texto, style: t.labelMedium?.copyWith(color: color ?? k.tinta)),
             ],
           ),
         ),
@@ -1693,18 +1707,18 @@ class _FilaPieza extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 28),
-        color: k.peligro.fondo,
+        decoration: BoxDecoration(color: k.peligro.fondo, borderRadius: BorderRadius.circular(AppTheme.radioGrande)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('Quitar', style: t.titleMedium?.copyWith(color: k.peligro.contenido)),
             const SizedBox(width: 8),
-            Icon(Icons.delete_rounded, color: k.peligro.contenido),
+            Icon(Iconos.borrar, color: k.peligro.contenido),
           ],
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+      child: Hoja(
+        padding: const EdgeInsets.fromLTRB(6, 8, 8, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1716,21 +1730,30 @@ class _FilaPieza extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  MuroPieza(
-                    ancho: 88,
-                    alto: 104,
-                    pintura: pintura,
-                    vanos: [CasaCotizacion.vano(e.anchoCm, e.altoCm, tipo, nombre: '${e.nombre} ${e.materialNombre}')],
+                  MuestraPieza(
+                    PiezasCotizacion.vano(e.anchoCm, e.altoCm, tipo, nombre: '${e.nombre} ${e.materialNombre}'),
+                    luz: k.tinta,
+                    ancho: 92,
+                    alto: 92,
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(e.nombre, style: t.titleMedium),
+                        const SizedBox(height: 5),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: Text(e.nombre, style: t.titleMedium)),
+                            const SizedBox(width: 8),
+                            Text(r == null ? '—' : Dinero.formatear(r.subtotal), style: t.titleMedium),
+                            const SizedBox(width: 8),
+                          ],
+                        ),
                         Text(
                           '${Numero.medida(e.anchoCm)} × ${Numero.medida(e.altoCm)} cm, ${e.cantidad} pza',
-                          style: t.titleSmall,
+                          style: t.bodyMedium,
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -1740,8 +1763,6 @@ class _FilaPieza extends StatelessWidget {
                         ),
                         if (r != null) Text(r.explicacion(parametros), style: suave),
                         if (extras.isNotEmpty) Text('Incluye ${extras.join(', ')}', style: suave),
-                        const SizedBox(height: 4),
-                        Text(r == null ? '—' : Dinero.formatear(r.subtotal), style: t.headlineSmall),
                       ],
                     ),
                   ),
@@ -1752,23 +1773,18 @@ class _FilaPieza extends StatelessWidget {
               Nota(
                 avisos.first,
                 tono: k.advertencia,
-                icono: Icons.warning_rounded,
-                margen: const EdgeInsets.only(top: 10),
+                icono: Iconos.aviso,
+                margen: const EdgeInsets.fromLTRB(8, 8, 8, 0),
               ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
+            Divider(indent: 10, endIndent: 8, color: k.linea),
             Row(
               children: [
-                boton(Icons.edit_rounded, 'Editar', alEditar, key: Key('pieza_editar_$numero')),
-                boton(Icons.copy_rounded, 'Duplicar', alDuplicar, key: Key('pieza_duplicar_$numero')),
+                boton(Iconos.editar, 'Editar', alEditar, key: Key('pieza_editar_$numero')),
+                boton(Iconos.copiar, 'Duplicar', alDuplicar, key: Key('pieza_duplicar_$numero')),
                 if (alCambiarPrecio != null)
-                  boton(Icons.sell_rounded, 'Precio', alCambiarPrecio!, key: Key('pieza_precio_$numero')),
-                boton(
-                  Icons.delete_rounded,
-                  'Quitar',
-                  alQuitar,
-                  color: k.peligro.contenido,
-                  key: Key('pieza_quitar_$numero'),
-                ),
+                  boton(Iconos.precio, 'Precio', alCambiarPrecio!, key: Key('pieza_precio_$numero')),
+                boton(Iconos.borrar, 'Quitar', alQuitar, color: k.peligro.contenido, key: Key('pieza_quitar_$numero')),
               ],
             ),
           ],
@@ -1824,7 +1840,7 @@ class _EdicionRapidaState extends State<_EdicionRapida> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final p = widget.parametros;
     final pieza = _pieza;
     final errores = pieza == null
@@ -1836,16 +1852,16 @@ class _EdicionRapidaState extends State<_EdicionRapida> {
     void cambio(String _) => setState(() {});
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(22, 0, 22, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 20 + MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Editar pieza ${widget.numero}', style: t.headlineMedium),
-            Text(
-              widget.elemento.descripcionMaterial,
-              style: t.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            TituloSeccion('Editar pieza ${widget.numero}'),
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(widget.elemento.descripcionMaterial, style: t.bodySmall?.copyWith(color: k.tenue)),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -1896,12 +1912,12 @@ class _EdicionRapidaState extends State<_EdicionRapida> {
             const SizedBox(height: 10),
             if (res != null) Text('${res.explicacion(p)}, ${Dinero.formatear(res.subtotal)}', style: t.titleSmall),
             for (final e in errores)
-              Nota(e, tono: k.peligro, icono: Icons.error_rounded, margen: const EdgeInsets.only(top: 6)),
+              Nota(e, tono: k.peligro, icono: Iconos.alerta, margen: const EdgeInsets.only(top: 6)),
             const SizedBox(height: 18),
             PrimaryButton(
               key: const Key('rapida_editar_guardar'),
               onPressed: res == null ? null : () => Navigator.pop(context, pieza),
-              icono: Icons.check_rounded,
+              icono: Iconos.listo,
               texto: 'Guardar cambios',
             ),
             const SizedBox(height: 8),
@@ -1910,7 +1926,7 @@ class _EdicionRapidaState extends State<_EdicionRapida> {
                 Expanded(
                   child: TextButton.icon(
                     onPressed: () => Navigator.pop(context, _EdicionRapida.masOpciones),
-                    icon: const Icon(Icons.tune_rounded),
+                    icon: const Icon(Iconos.ajustar),
                     label: const Text('Más opciones'),
                   ),
                 ),
@@ -1919,7 +1935,7 @@ class _EdicionRapidaState extends State<_EdicionRapida> {
                     key: const Key('rapida_editar_quitar'),
                     style: TextButton.styleFrom(foregroundColor: k.peligro.contenido),
                     onPressed: () => Navigator.pop(context, _EdicionRapida.quitar),
-                    icon: const Icon(Icons.delete_rounded),
+                    icon: const Icon(Iconos.borrar),
                     label: const Text('Quitar pieza'),
                   ),
                 ),
@@ -1947,19 +1963,15 @@ class _SelectorClienteState extends ConsumerState<_SelectorCliente> {
   Widget build(BuildContext context) {
     final clientes = ref.watch(clientesProvider);
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 16),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.viewInsetsOf(context).bottom + 16),
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.6,
         child: Column(
           children: [
-            TextField(
-              textAlignVertical: TextAlignVertical.center,
+            BarraBusqueda(
               autofocus: true,
+              pista: 'Buscar por nombre o teléfono',
               onChanged: (v) => setState(() => _consulta = v),
-              decoration: const InputDecoration(
-                hintText: 'Buscar por nombre o teléfono',
-                prefixIcon: Icon(Icons.search_rounded),
-              ),
             ),
             const SizedBox(height: 8),
             Expanded(
@@ -1976,8 +1988,8 @@ class _SelectorClienteState extends ConsumerState<_SelectorCliente> {
                     itemBuilder: (context, i) {
                       final x = filtrados[i];
                       return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: AvatarIniciales(x.nombre),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                        leading: AvatarIniciales(x.nombre, tamano: 42),
                         title: Text(x.nombre),
                         subtitle: Text(x.telefonoFormateado),
                         onTap: () => Navigator.of(context).pop(x),
@@ -2015,8 +2027,8 @@ class _FilaMedida {
   }
 }
 
-/// Los tres pasos de la cotización debajo del título: tres ventanitas que se
-/// encienden al ir completando.
+/// Los tres pasos de la cotización debajo del título: un punto por paso, que
+/// toma color al completarse.
 class _PasosFlujo extends StatelessWidget {
   const _PasosFlujo({required this.clienteListo, required this.piezas});
   final bool clienteListo;
@@ -2024,20 +2036,14 @@ class _PasosFlujo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final t = Theme.of(context).textTheme;
     Widget paso(String texto, bool hecho) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PuntoLuz(estado: hecho ? LuzVentana.encendida : LuzVentana.trazo, marco: c.onSurface, tam: 13),
+        PuntoEstado(hecho ? k.vidrio : k.marcado, tam: 7),
         const SizedBox(width: 6),
-        Text(
-          texto,
-          style: t.labelMedium?.copyWith(
-            color: hecho ? c.onSurface : c.onSurfaceVariant,
-            fontWeight: hecho ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
+        Text(texto, style: t.labelMedium?.copyWith(color: hecho ? k.tinta : k.tenue)),
         const SizedBox(width: 14),
       ],
     );

@@ -2,13 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/widgets/avance.dart';
+import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/diseno.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/utilidades/contacto.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../../core/widgets/fachada.dart';
+import '../../../core/widgets/hoja.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../../pagos/data/pagos_repositorio.dart';
@@ -17,18 +22,19 @@ import '../../portal/data/portal_repositorio.dart';
 import '../data/seguimiento_repositorio.dart';
 import '../domain/seguimiento.dart';
 
-/// Luz de las ventanas según la etapa del trabajo: del hueco en la pared a
-/// la ventana puesta y encendida.
-LuzVentana luzEtapa(EtapaTrabajo e) => switch (e) {
-  EtapaTrabajo.cotizado || EtapaTrabajo.aprobado => LuzVentana.trazo,
-  EtapaTrabajo.corte => LuzVentana.apagada,
-  EtapaTrabajo.instalacion => LuzVentana.media,
-  EtapaTrabajo.terminado => LuzVentana.encendida,
+/// Color del canto según la etapa del trabajo.
+Tono tonoEtapa(EtapaTrabajo e, Showroom k) => switch (e) {
+  EtapaTrabajo.cotizado => k.neutro,
+  EtapaTrabajo.aprobado || EtapaTrabajo.corte || EtapaTrabajo.instalacion => k.info,
+  EtapaTrabajo.terminado => k.exito,
 };
 
-/// Seguimiento del trabajo: cinco ventanas, una por etapa, que se van
-/// encendiendo; botón para avanzar y aviso al cliente por WhatsApp. Va en el
-/// detalle de la cotización.
+/// Qué tanto del canto está pintado en cada etapa.
+double avanceEtapa(EtapaTrabajo e) => (e.index + 1) / EtapaTrabajo.values.length;
+
+/// Seguimiento del trabajo: una hoja con sus cinco etapas, el canto que se va
+/// llenando, el botón para avanzar y el aviso al cliente por WhatsApp. Va en
+/// el detalle de la cotización.
 class SeguimientoTrabajo extends ConsumerStatefulWidget {
   const SeguimientoTrabajo({super.key, required this.presupuesto, this.soloLectura = false});
   final Presupuesto presupuesto;
@@ -96,12 +102,12 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const ListTile(
-              leading: const IconoAzulejo(Icons.celebration_rounded),
+              leading: IconoSuave(Iconos.fiesta),
               title: Text('¡Trabajo terminado!'),
               subtitle: Text('Cierra con buen servicio:'),
             ),
             ListTile(
-              leading: const IconoAzulejo(Icons.cleaning_services_rounded),
+              leading: const IconoSuave(Iconos.limpieza),
               title: const Text('Mandar guía de cuidados'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -110,7 +116,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
             ),
             if (p.clienteId.isNotEmpty)
               ListTile(
-                leading: const IconoAzulejo(Icons.stars_rounded),
+                leading: const IconoSuave(Iconos.estrella),
                 title: const Text('Acreditar puntos al cliente'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -118,7 +124,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
                 },
               ),
             ListTile(
-              leading: const IconoAzulejo(Icons.add_a_photo_rounded),
+              leading: const IconoSuave(Iconos.camara),
               title: const Text('Agregar a la galería (antes y después)'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -140,17 +146,12 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const ListTile(
-              contentPadding: EdgeInsets.symmetric(horizontal: 22),
-              title: Text('Cambiar etapa'),
-              subtitle: Text('Por si te equivocaste'),
-            ),
+            const ListTile(title: Text('Cambiar etapa'), subtitle: Text('Por si te equivocaste')),
             for (final e in EtapaTrabajo.guardables)
               ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 22),
-                leading: IconoAzulejo(_icono(e)),
+                leading: IconoSuave(_icono(e)),
                 title: Text(e.etiqueta),
-                trailing: e == etapaActual ? const Icon(Icons.check_rounded) : null,
+                trailing: e == etapaActual ? const Icon(Iconos.listo) : null,
                 onTap: () => Navigator.pop(ctx, e),
               ),
           ],
@@ -161,11 +162,11 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
   }
 
   static IconData _icono(EtapaTrabajo e) => switch (e) {
-    EtapaTrabajo.cotizado => Icons.request_quote_rounded,
-    EtapaTrabajo.aprobado => Icons.thumb_up_alt_rounded,
-    EtapaTrabajo.corte => Icons.content_cut_rounded,
-    EtapaTrabajo.instalacion => Icons.handyman_rounded,
-    EtapaTrabajo.terminado => Icons.verified_rounded,
+    EtapaTrabajo.cotizado => Iconos.cotizacion,
+    EtapaTrabajo.aprobado => Iconos.aprobado,
+    EtapaTrabajo.corte => Iconos.corte,
+    EtapaTrabajo.instalacion => Iconos.herramienta,
+    EtapaTrabajo.terminado => Iconos.verificado,
   };
 
   @override
@@ -178,7 +179,21 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
     final recoger = ref.watch(pagoProvider(p.id)).value?.entrega == Entrega.recoger;
     String nombre(EtapaTrabajo e) => recoger && e == EtapaTrabajo.instalacion ? Entrega.recoger.etapaFinal : e.etiqueta;
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
+    final aviso = widget.soloLectura
+        ? (etapa == EtapaTrabajo.terminado
+              ? '¡Tu trabajo está terminado! Gracias por tu confianza.'
+              : recoger && etapa == EtapaTrabajo.instalacion
+              ? '¡Ya puedes pasar a recoger tu trabajo!'
+              : etapa == EtapaTrabajo.aprobado
+              ? 'Aceptaste la cotización. Sigue el corte.'
+              : 'Ahora: ${etapa.descripcion}')
+        : !puede
+        ? (p.estado == EstadoPresupuesto.rechazado || p.estado == EstadoPresupuesto.cancelado
+              ? 'Esta cotización no se aprobó.'
+              : 'El seguimiento empieza cuando el cliente aprueba la cotización '
+                    '(Cambiar estado › Aprobada).')
+        : etapa.descripcion;
 
     return Seccion(
       key: const Key('seguimiento_trabajo'),
@@ -187,161 +202,83 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
           ? IconButton(
               tooltip: 'Cambiar etapa',
               onPressed: _guardando ? null : () => _elegirEtapa(s, etapa),
-              icon: const Icon(Icons.edit_note_rounded),
+              icon: const Icon(Iconos.editar, size: 19),
             )
           : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 6),
-          for (final e in EtapaTrabajo.values)
-            _PasoLinea(
-              etapa: e,
-              etiqueta: nombre(e),
-              icono: _icono(e),
-              hecho: e.index <= etapa.index,
-              actual: e == etapa,
-              ultimo: e == EtapaTrabajo.terminado,
-              fecha: LineaTrabajo.fechaDe(e, p, s),
+          Hoja(
+            canto: tonoEtapa(etapa, k).canto,
+            avance: avanceEtapa(etapa),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(nombre(etapa), style: t.titleLarge)),
+                    Text(
+                      '${etapa.index + 1} de ${EtapaTrabajo.values.length}',
+                      style: t.bodyMedium?.copyWith(color: k.tenue),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(aviso, style: t.bodySmall?.copyWith(color: k.tenue)),
+                const SizedBox(height: 16),
+                FilaPasos(
+                  actual: etapa.index,
+                  color: tonoEtapa(etapa, k).canto,
+                  pasos: [
+                    for (final e in EtapaTrabajo.values)
+                      (
+                        texto: recoger && e == EtapaTrabajo.instalacion ? 'Recoger' : _corto(e),
+                        cuando: switch (LineaTrabajo.fechaDe(e, p, s)) {
+                          final f? => Fechas.cercana(f),
+                          _ => null,
+                        },
+                        llave: null,
+                      ),
+                  ],
+                ),
+              ],
             ),
-          const SizedBox(height: 8),
-          if (widget.soloLectura)
-            Text(
-              etapa == EtapaTrabajo.terminado
-                  ? '¡Tu trabajo está terminado! Gracias por tu confianza.'
-                  : recoger && etapa == EtapaTrabajo.instalacion
-                  ? '¡Ya puedes pasar a recoger tu trabajo!'
-                  : etapa == EtapaTrabajo.aprobado
-                  ? 'Aceptaste la cotización. Sigue el corte.'
-                  : 'Ahora: ${etapa.descripcion}',
-              style: t.titleSmall,
-            )
-          else if (!puede)
-            Text(
-              p.estado == EstadoPresupuesto.rechazado || p.estado == EstadoPresupuesto.cancelado
-                  ? 'Esta cotización no se aprobó.'
-                  : 'El seguimiento empieza cuando el cliente aprueba la cotización '
-                        '(Cambiar estado › Aprobada).',
-              style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
-            )
-          else ...[
-            if (siguiente != null)
-              FilledButton.icon(
-                key: const Key('seguimiento_avanzar'),
-                onPressed: _guardando ? null : () => _cambiar(siguiente, s),
-                icon: _guardando
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Icon(_icono(siguiente)),
-                label: Text('Pasar a: ${nombre(siguiente)}'),
-              ),
-            TextButton.icon(
-              onPressed: () => _avisar(etapa),
-              icon: const Icon(Icons.chat_rounded),
-              label: const Text('Avisar al cliente'),
+          ),
+          if (puede) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (siguiente != null) ...[
+                  Expanded(
+                    child: PrimaryButton(
+                      key: const Key('seguimiento_avanzar'),
+                      onPressed: _guardando ? null : () => _cambiar(siguiente, s),
+                      cargando: _guardando,
+                      texto: 'Pasar a: ${nombre(siguiente)}',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                BotonIcono(
+                  icono: Iconos.mensaje,
+                  tooltip: 'Avisar al cliente',
+                  tamano: PrimaryButton.alto,
+                  onPressed: () => _avisar(etapa),
+                ),
+              ],
             ),
           ],
         ],
       ),
     );
   }
-}
 
-/// Un paso de la línea de tiempo: su ventana (encendida si ya pasó) y la
-/// línea que baja a la siguiente.
-class _PasoLinea extends StatelessWidget {
-  const _PasoLinea({
-    required this.etapa,
-    required this.etiqueta,
-    required this.icono,
-    required this.hecho,
-    required this.actual,
-    required this.ultimo,
-    this.fecha,
-  });
-
-  final EtapaTrabajo etapa;
-  final String etiqueta;
-  final IconData icono;
-  final bool hecho;
-  final bool actual;
-  final bool ultimo;
-  final DateTime? fecha;
-
-  static const double _tam = 46;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-    // Sin IntrinsicHeight: la línea va detrás (Positioned) y toma la altura
-    // del texto de la etapa, sin medir intrínsecos.
-    return Stack(
-      children: [
-        if (!ultimo)
-          Positioned(
-            left: _tam / 2 - 2,
-            top: _tam,
-            bottom: 0,
-            width: 4,
-            child: ColoredBox(
-              color: c.outlineVariant,
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: hecho && !actual ? 1 : 0),
-                  duration: const Duration(milliseconds: 600),
-                  curve: Curves.easeInOutCubic,
-                  builder: (_, v, _) => FractionallySizedBox(
-                    heightFactor: v,
-                    widthFactor: 1,
-                    child: ColoredBox(color: c.onSurface),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            VentanaMarca(
-              tam: _tam,
-              encendida: hecho,
-              marco: hecho ? c.onSurface : c.outlineVariant,
-              fondo: hecho ? null : c.surface,
-              child: Icon(icono, size: 22, color: hecho ? null : c.outline),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(top: actual ? 2 : 11, bottom: ultimo ? 6 : 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            etiqueta,
-                            style: actual
-                                ? t.titleLarge
-                                : t.titleSmall?.copyWith(
-                                    color: hecho ? null : c.onSurfaceVariant,
-                                    fontWeight: hecho ? FontWeight.w600 : FontWeight.w500,
-                                  ),
-                          ),
-                        ),
-                        if (fecha != null && hecho)
-                          Text(Fechas.corta(fecha!), style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
-                      ],
-                    ),
-                    if (actual) Text(etapa.descripcion, style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+  static String _corto(EtapaTrabajo e) => switch (e) {
+    EtapaTrabajo.cotizado => 'Cotizado',
+    EtapaTrabajo.aprobado => 'Aprobado',
+    EtapaTrabajo.corte => 'Corte',
+    EtapaTrabajo.instalacion => 'Instalación',
+    EtapaTrabajo.terminado => 'Listo',
+  };
 }

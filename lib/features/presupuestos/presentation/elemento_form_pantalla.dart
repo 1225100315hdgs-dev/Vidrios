@@ -3,15 +3,16 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/selector.dart';
 import '../../../core/widgets/barra_total.dart';
-import '../../../core/widgets/bloque.dart';
+import '../../../core/widgets/hoja.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
@@ -226,168 +227,13 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
     final seleccion = vidrios.any((m) => m.id == _materialId) ? _materialId : null;
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: Text(_e == null ? 'Pieza con detalles' : 'Editar pieza')),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
           children: [
-            Text(_e == null ? 'Pieza con detalles' : 'Editar pieza', style: Theme.of(context).textTheme.displaySmall),
-            const SizedBox(height: 6),
-            Text('Medidas, vidrio, mano de obra, accesorios y fotos.', style: Theme.of(context).textTheme.bodyLarge),
-            const SizedBox(height: 24),
-            TextFormField(
-              key: const Key('elemento_nombre'),
-              controller: _nombre,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nombre o descripción *',
-                hintText: 'Ventana de la recámara',
-              ),
-              validator: (v) => Validadores.requerido(v, 'El nombre'),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final s in _sugerencias)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ActionChip(label: Text(s), onPressed: () => setState(() => _nombre.text = s)),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String?>(
-              borderRadius: BorderRadius.circular(22),
-              key: ValueKey('material_${vidrios.length}_$seleccion'),
-              initialValue: seleccion,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Vidrio del catálogo',
-                prefixIcon: Icon(Icons.window_rounded),
-              ),
-              items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('Captura manual')),
-                for (final m in vidrios)
-                  DropdownMenuItem<String?>(
-                    value: m.id,
-                    child: Text(
-                      '${m.etiqueta}, ${Dinero.formatear(m.precioCentavos)}/m²',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              onChanged: (id) {
-                if (id == null) {
-                  setState(() {
-                    _materialId = null;
-                    _materialNombre = '';
-                  });
-                } else {
-                  _elegirMaterial(vidrios.firstWhere((m) => m.id == id));
-                }
-              },
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                key: const Key('elemento_nuevo_producto'),
-                onPressed: _nuevoProducto,
-                icon: const Icon(Icons.add_circle_rounded),
-                label: const Text('¿No está? Agregar producto nuevo'),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('elemento_tipo'),
-                    controller: _tipo,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(labelText: 'Tipo de vidrio *'),
-                    validator: (v) => Validadores.requerido(v, 'El tipo'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 110,
-                  child: TextFormField(
-                    key: const Key('elemento_grosor'),
-                    controller: _grosor,
-                    keyboardType: decimal,
-                    decoration: const InputDecoration(labelText: 'Grosor *', suffixText: 'mm'),
-                    validator: (v) {
-                      final n = Numero.desdeTexto(v);
-                      return (n == null || n <= 0) ? 'Mayor que 0' : null;
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Mismo orden en toda la app: ANCHO × ALTO.
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('elemento_ancho'),
-                    controller: _ancho,
-                    keyboardType: decimal,
-                    textInputAction: TextInputAction.next,
-                    onFieldSubmitted: (_) => _focoAlto.requestFocus(),
-                    decoration: const InputDecoration(labelText: 'Ancho *', suffixText: 'cm'),
-                    validator: (v) => Validadores.medida(v, campo: 'El ancho', maximoCm: maxCm),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('×', style: Theme.of(context).textTheme.titleMedium),
-                ),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('elemento_alto'),
-                    controller: _alto,
-                    focusNode: _focoAlto,
-                    keyboardType: decimal,
-                    textInputAction: TextInputAction.next,
-                    onFieldSubmitted: (_) => _focoCantidad.requestFocus(),
-                    decoration: const InputDecoration(labelText: 'Alto *', suffixText: 'cm'),
-                    validator: (v) => Validadores.medida(v, campo: 'El alto', maximoCm: maxCm),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                BotonIcono(
-                  tooltip: 'Una pieza menos',
-                  onPressed: () => _cambiarCantidad(-1),
-                  icono: Icons.remove_rounded,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('elemento_cantidad'),
-                    controller: _cantidad,
-                    focusNode: _focoCantidad,
-                    textAlign: TextAlign.center,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Piezas *'),
-                    validator: (v) => Validadores.enteroPositivo(v),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                BotonIcono(tooltip: 'Una pieza más', onPressed: () => _cambiarCantidad(1), icono: Icons.add_rounded),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // Calculadora visual: la pieza a escala con sus m².
+            // La pieza a escala con sus m²; cambia al escribir.
             MedidaVisual(
               key: const Key('elemento_medida_visual'),
               anchoCm: Numero.desdeTexto(_ancho.text),
@@ -395,33 +241,192 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
               cantidad: int.tryParse(_cantidad.text.trim()) ?? 1,
               maximoCm: maxCm,
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('elemento_precio'),
-              controller: _precio,
-              keyboardType: decimal,
-              decoration: InputDecoration(
-                labelText: 'Precio por m² *',
-                prefixText: r'$ ',
-                helperText: _precioEspecial
-                    ? (_precioCatalogo == null
-                          ? 'Precio especial'
-                          : 'Precio especial (catálogo: '
-                                '${Dinero.formatear(_precioCatalogo!)})')
-                    : 'Puedes cambiarlo solo para esta pieza',
+            const SizedBox(height: 16),
+            Hoja(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    key: const Key('elemento_nombre'),
+                    controller: _nombre,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre o descripción *',
+                      hintText: 'Ventana de la recámara',
+                    ),
+                    validator: (v) => Validadores.requerido(v, 'El nombre'),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 48,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        for (final s in _sugerencias)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ActionChip(label: Text(s), onPressed: () => setState(() => _nombre.text = s)),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String?>(
+                    borderRadius: BorderRadius.circular(18),
+                    key: ValueKey('material_${vidrios.length}_$seleccion'),
+                    initialValue: seleccion,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Vidrio del catálogo',
+                      prefixIcon: Icon(Iconos.ventana),
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(value: null, child: Text('Captura manual')),
+                      for (final m in vidrios)
+                        DropdownMenuItem<String?>(
+                          value: m.id,
+                          child: Text(
+                            '${m.etiqueta}, ${Dinero.formatear(m.precioCentavos)}/m²',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (id) {
+                      if (id == null) {
+                        setState(() {
+                          _materialId = null;
+                          _materialNombre = '';
+                        });
+                      } else {
+                        _elegirMaterial(vidrios.firstWhere((m) => m.id == id));
+                      }
+                    },
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      key: const Key('elemento_nuevo_producto'),
+                      onPressed: _nuevoProducto,
+                      icon: const Icon(Iconos.agregar),
+                      label: const Text('¿No está? Agregar producto nuevo'),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('elemento_tipo'),
+                          controller: _tipo,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: const InputDecoration(labelText: 'Tipo de vidrio *'),
+                          validator: (v) => Validadores.requerido(v, 'El tipo'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 110,
+                        child: TextFormField(
+                          key: const Key('elemento_grosor'),
+                          controller: _grosor,
+                          keyboardType: decimal,
+                          decoration: const InputDecoration(labelText: 'Grosor *', suffixText: 'mm'),
+                          validator: (v) {
+                            final n = Numero.desdeTexto(v);
+                            return (n == null || n <= 0) ? 'Mayor que 0' : null;
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  // Mismo orden en toda la app: ANCHO × ALTO.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('elemento_ancho'),
+                          controller: _ancho,
+                          keyboardType: decimal,
+                          textInputAction: TextInputAction.next,
+                          onFieldSubmitted: (_) => _focoAlto.requestFocus(),
+                          decoration: const InputDecoration(labelText: 'Ancho *', suffixText: 'cm'),
+                          validator: (v) => Validadores.medida(v, campo: 'El ancho', maximoCm: maxCm),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('×', style: Theme.of(context).textTheme.titleMedium),
+                      ),
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('elemento_alto'),
+                          controller: _alto,
+                          focusNode: _focoAlto,
+                          keyboardType: decimal,
+                          textInputAction: TextInputAction.next,
+                          onFieldSubmitted: (_) => _focoCantidad.requestFocus(),
+                          decoration: const InputDecoration(labelText: 'Alto *', suffixText: 'cm'),
+                          validator: (v) => Validadores.medida(v, campo: 'El alto', maximoCm: maxCm),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      BotonIcono(
+                        tooltip: 'Una pieza menos',
+                        onPressed: () => _cambiarCantidad(-1),
+                        icono: Iconos.menos,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('elemento_cantidad'),
+                          controller: _cantidad,
+                          focusNode: _focoCantidad,
+                          textAlign: TextAlign.center,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Piezas *'),
+                          validator: (v) => Validadores.enteroPositivo(v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      BotonIcono(tooltip: 'Una pieza más', onPressed: () => _cambiarCantidad(1), icono: Iconos.mas),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: const Key('elemento_precio'),
+                    controller: _precio,
+                    keyboardType: decimal,
+                    decoration: InputDecoration(
+                      labelText: 'Precio por m² *',
+                      prefixText: r'$ ',
+                      helperText: _precioEspecial
+                          ? (_precioCatalogo == null
+                                ? 'Precio especial'
+                                : 'Precio especial (catálogo: '
+                                      '${Dinero.formatear(_precioCatalogo!)})')
+                          : 'Puedes cambiarlo solo para esta pieza',
+                    ),
+                    validator: (v) => Validadores.dinero(v, 'El precio'),
+                  ),
+                ],
               ),
-              validator: (v) => Validadores.dinero(v, 'El precio'),
             ),
-            const SizedBox(height: 34),
+            const SizedBox(height: 26),
             Seccion(
               titulo: 'Accesorios',
+              enHoja: true,
               accion: TextButton.icon(
                 onPressed: () => _agregarAccesorio(accesoriosCat),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(Iconos.mas),
                 label: const Text('Agregar'),
               ),
               child: _accesorios.isEmpty
-                  ? const Text('Sin accesorios')
+                  ? Text('Sin accesorios', style: TextStyle(color: Showroom.of(context).tenue))
                   : Column(
                       children: [
                         for (var k = 0; k < _accesorios.length; k++)
@@ -434,16 +439,17 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
                             ),
                             trailing: IconButton(
                               tooltip: 'Quitar ${_accesorios[k].nombre}',
-                              icon: const Icon(Icons.close_rounded),
+                              icon: const Icon(Iconos.cerrar),
                               onPressed: () => setState(() => _accesorios = [..._accesorios]..removeAt(k)),
                             ),
                           ),
                       ],
                     ),
             ),
-            const SizedBox(height: 34),
+            const SizedBox(height: 26),
             Seccion(
               titulo: 'Mano de obra',
+              enHoja: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -471,15 +477,15 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
               ),
             ),
             const SizedBox(height: 28),
-            Bloque(
+            Hoja(
               padding: EdgeInsets.zero,
               child: ExpansionTile(
                 shape: const Border(),
                 collapsedShape: const Border(),
-                tilePadding: const EdgeInsets.fromLTRB(20, 6, 16, 6),
-                title: const Text('Procesados (pulido y perforaciones)'),
+                tilePadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                title: Text('Procesados (pulido y perforaciones)', style: Theme.of(context).textTheme.titleMedium),
                 initiallyExpanded: _pulir || (_e?.perforaciones ?? 0) > 0,
-                childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 children: [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -527,9 +533,10 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Observaciones'),
             ),
-            const SizedBox(height: 34),
+            const SizedBox(height: 26),
             Seccion(
               titulo: 'Fotos de la medida',
+              enHoja: true,
               accion: Text('${_fotos.length} de 6', style: Theme.of(context).textTheme.bodySmall),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -548,7 +555,7 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
                 ],
               ),
             ),
-            const SizedBox(height: 34),
+            const SizedBox(height: 26),
             _Desglose(
               resultado: r,
               parametros: p,
@@ -563,10 +570,9 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
         claveValor: const Key('elemento_subtotal'),
         boton: PrimaryButton(
           key: const Key('elemento_guardar'),
-          enBarra: true,
           expandido: false,
           onPressed: _guardar,
-          icono: Icons.check_rounded,
+          icono: Iconos.listo,
           texto: _e == null ? 'Agregar' : 'Actualizar',
         ),
       ),
@@ -586,10 +592,17 @@ class _Desglose extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = resultado;
     if (r == null) {
-      return const Text('Escribe alto, ancho, piezas y precios válidos para ver el cálculo.');
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Text(
+          'Escribe alto, ancho, piezas y precios válidos para ver el cálculo.',
+          style: TextStyle(color: Showroom.of(context).tenue),
+        ),
+      );
     }
     return Seccion(
       titulo: 'Cálculo',
+      enHoja: true,
       child: Column(
         children: [
           FilaImporte('Área por pieza', Numero.area(r.areaPiezaM2)),
@@ -614,12 +627,7 @@ class _Desglose extends StatelessWidget {
           FilaImporte('Mano de obra', Dinero.formatear(r.manoObra)),
           FilaImporte('Subtotal', Dinero.formatear(r.subtotal), resaltar: true),
           for (final a in avisos)
-            Nota(
-              a,
-              tono: FachadaTheme.of(context).advertencia,
-              icono: Icons.warning_rounded,
-              margen: const EdgeInsets.only(top: 8),
-            ),
+            Nota(a, tono: Showroom.of(context).advertencia, icono: Iconos.aviso, margen: const EdgeInsets.only(top: 8)),
         ],
       ),
     );
@@ -692,17 +700,17 @@ class _SelectorAccesorioState extends ConsumerState<_SelectorAccesorio> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(22, 0, 22, MediaQuery.viewInsetsOf(context).bottom + 24),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.viewInsetsOf(context).bottom + 24),
       child: Form(
         key: _form,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Agregar accesorio', style: Theme.of(context).textTheme.headlineMedium),
+            const TituloSeccion('Agregar accesorio'),
             const SizedBox(height: 12),
             DropdownButtonFormField<Accesorio?>(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               initialValue: _sel,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Del catálogo'),
@@ -762,7 +770,7 @@ class _SelectorAccesorioState extends ConsumerState<_SelectorAccesorio> {
               ),
               if (_guardarEnCatalogo)
                 DropdownButtonFormField<String>(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(18),
                   initialValue: _categoria,
                   decoration: const InputDecoration(labelText: 'Categoría'),
                   items: [for (final c in CategoriasAccesorio.todas) DropdownMenuItem(value: c, child: Text(c))],
@@ -773,7 +781,7 @@ class _SelectorAccesorioState extends ConsumerState<_SelectorAccesorio> {
             PrimaryButton(
               cargando: _guardando,
               onPressed: _aceptar,
-              icono: Icons.add_rounded,
+              icono: Iconos.mas,
               texto: _guardando ? 'Guardando' : 'Agregar accesorio',
             ),
           ],

@@ -6,7 +6,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errores/fallo.dart';
-import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
+import '../../../core/theme/showroom.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/shimmer.dart';
 import '../domain/procesador_foto.dart';
@@ -80,13 +82,13 @@ class _FotosMedidaState extends ConsumerState<FotosMedida> {
 
   @override
   Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
+    final k = Showroom.of(context);
     final lleno = widget.fotos.length >= widget.maximo;
     Widget agregar(IconData icono, String texto, ImageSource origen, Key key) => Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
-        color: c.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
+        color: k.relleno,
+        borderRadius: BorderRadius.circular(AppTheme.radio),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: key,
@@ -97,8 +99,8 @@ class _FotosMedidaState extends ConsumerState<FotosMedida> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icono, color: c.onSurface, size: 26),
-                const SizedBox(height: 5),
+                Icon(icono, size: 22),
+                const SizedBox(height: 7),
                 Text(texto, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelMedium),
               ],
             ),
@@ -113,13 +115,13 @@ class _FotosMedidaState extends ConsumerState<FotosMedida> {
         scrollDirection: Axis.horizontal,
         children: [
           if (_editable && !lleno) ...[
-            agregar(Icons.photo_camera_rounded, 'Tomar foto', ImageSource.camera, const Key('foto_medida_camara')),
-            agregar(Icons.photo_library_rounded, 'Galería', ImageSource.gallery, const Key('foto_medida_galeria')),
+            agregar(Iconos.camara, 'Tomar foto', ImageSource.camera, const Key('foto_medida_camara')),
+            agregar(Iconos.galeria, 'Galería', ImageSource.gallery, const Key('foto_medida_galeria')),
           ],
           if (_procesando)
             const Padding(
               padding: EdgeInsets.only(right: 8),
-              child: Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: 20)),
+              child: Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: AppTheme.radio)),
             ),
           for (var i = 0; i < widget.fotos.length; i++)
             Padding(
@@ -139,13 +141,8 @@ class _FotosMedidaState extends ConsumerState<FotosMedida> {
                           child: Container(
                             width: 26,
                             height: 26,
-                            decoration: BoxDecoration(color: AppPalette.tinta, borderRadius: BorderRadius.circular(9)),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              size: 17,
-                              color: AppPalette.cal,
-                              semanticLabel: 'Quitar foto',
-                            ),
+                            decoration: BoxDecoration(color: k.accion, shape: BoxShape.circle),
+                            child: Icon(Iconos.cerrar, size: 15, color: k.sobreAccion, semanticLabel: 'Quitar foto'),
                           ),
                         ),
                       ),
@@ -155,7 +152,7 @@ class _FotosMedidaState extends ConsumerState<FotosMedida> {
             ),
           if (!_editable && widget.fotos.isEmpty)
             Center(
-              child: Text('Sin fotos', style: TextStyle(color: c.onSurfaceVariant)),
+              child: Text('Sin fotos', style: TextStyle(color: k.tenue)),
             ),
         ],
       ),
@@ -180,16 +177,16 @@ class _Miniatura extends ConsumerWidget {
         child: Hero(
           tag: 'foto_medida_$id',
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppTheme.radio),
             child: SizedBox(
               width: 84,
               height: 84,
               child: switch (mini) {
                 AsyncData(:final value?) => Image.memory(base64Decode(value), fit: BoxFit.cover, gaplessPlayback: true),
-                AsyncLoading() => const Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: 20)),
+                AsyncLoading() => const Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: AppTheme.radio)),
                 _ => ColoredBox(
                   color: c.surfaceContainerHighest,
-                  child: Icon(Icons.broken_image_rounded, color: c.onSurfaceVariant),
+                  child: Icon(Iconos.sinImagen, color: c.onSurfaceVariant),
                 ),
               },
             ),

@@ -2,20 +2,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calculos/calculadora_presupuesto.dart';
-import '../../../core/theme/app_palette.dart';
-import '../../../core/theme/fachada_theme.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/theme/iconos.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/importe_letra.dart';
 import '../../../core/widgets/barra_total.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/hoja.dart';
+import '../../../core/widgets/pieza.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import '../../catalogo/domain/catalogo.dart';
 import '../domain/presupuesto.dart';
 import 'borrador.dart';
-import 'casa_cotizacion.dart';
 import 'fotos_medida.dart';
+import 'tarjeta_cotizacion.dart';
 
 /// Lo que eligió el administrador en el resumen.
 enum DecisionResumen {
@@ -58,15 +61,15 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
     final r = b.resultado;
     final c = b.cliente ?? const <String, dynamic>{};
     final t = Theme.of(context).textTheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final catalogo = ref.watch(materialesActivosProvider).value ?? const <MaterialCatalogo>[];
     final distintos = preciosDistintosAlCatalogo(b.elementos, catalogo);
     final avisosPorPieza = [for (final e in b.elementos) CalculadoraPresupuesto.advertencias(e.calculo, p)];
     final totalAvisos = avisosPorPieza.fold<int>(0, (s, l) => s + l.length);
 
-    final casa = b.aPresupuesto(creadoPor: '');
-    final pintura = CasaCotizacion.pintura(casa);
-    Widget margen(Widget w, {double arriba = 32}) => Padding(padding: EdgeInsets.fromLTRB(20, arriba, 20, 0), child: w);
+    final armada = b.aPresupuesto(creadoPor: '');
+    Widget margen(Widget w, {double arriba = 28}) =>
+        Padding(padding: EdgeInsets.fromLTRB(AppTheme.margen, arriba, AppTheme.margen, 0), child: w);
 
     return Scaffold(
       appBar: AppBar(
@@ -84,20 +87,18 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: 6, bottom: 28),
         children: [
-          // Así va a quedar la casa en tu calle.
-          CasaEnCalle(
-            casa,
-            onTap: () => Navigator.of(context).pop(),
-            ultima: true,
-            titulo: '${c['nombre'] ?? 'Sin nombre'}',
-            etiqueta: 'Por enviar',
-            nota: Text(
-              '${c['telefono'] ?? ''}',
-              style: t.bodySmall?.copyWith(
-                color: pintura.tintaZoclo(Theme.of(context).brightness),
-                fontWeight: FontWeight.w600,
-              ),
+          // Así va a quedar en tu lista.
+          margen(
+            TarjetaCotizacion(
+              armada,
+              onTap: () => Navigator.of(context).pop(),
+              titulo: '${c['nombre'] ?? 'Sin nombre'}',
+              detalle: '${PiezasCotizacion.resumen(armada)}, ${c['telefono'] ?? ''}',
+              etiqueta: 'Por enviar',
+              tono: k.advertencia,
+              avance: 0.3,
             ),
+            arriba: 0,
           ),
           // Recordatorio si alguna pieza tiene avisos.
           if (totalAvisos > 0)
@@ -107,32 +108,36 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
                     ? 'Hay 1 aviso: revisa esa medida antes de enviar.'
                     : 'Hay $totalAvisos avisos: revisa esas medidas antes de enviar.',
                 tono: k.advertencia,
-                icono: Icons.warning_rounded,
+                icono: Iconos.aviso,
               ),
-              arriba: 16,
+              arriba: 12,
             ),
           if (b.fotosHoja.isNotEmpty)
             margen(
               Seccion(
                 titulo: 'Hoja de medidas del cliente',
+                enHoja: true,
                 child: FotosMedida(fotos: b.fotosHoja, titulo: 'Hoja de medidas del cliente'),
               ),
             ),
+          margen(const TituloSeccion('Pieza por pieza')),
           for (var i = 0; i < b.elementos.length && i < r.elementos.length; i++)
             margen(
+              arriba: i == 0 ? 10 : AppTheme.hueco,
               _PiezaRevisada(
                 numero: i + 1,
                 elemento: b.elementos[i],
                 resultado: r.elementos[i],
                 avisos: avisosPorPieza[i],
                 precioHoy: distintos[b.elementos[i].id],
-                pintura: pintura,
                 tipo: b.tipoTrabajo,
               ),
             ),
           margen(
             Seccion(
               titulo: 'Totales',
+              enHoja: true,
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -145,11 +150,10 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
                     FilaImporte('IVA ${Numero.corto(p.ivaPct)}%', Dinero.formatear(r.iva)),
                   ],
                   FilaImporte(p.aplicaIva ? 'Total con IVA' : 'Total', Dinero.formatear(r.total), resaltar: true),
-                  Text(ImporteLetra.desdeCentavos(r.total), style: t.bodySmall),
+                  Text(ImporteLetra.desdeCentavos(r.total), style: t.bodySmall?.copyWith(color: k.tenue)),
                 ],
               ),
             ),
-            arriba: 36,
           ),
           margen(
             Column(
@@ -158,7 +162,7 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
                 SecondaryButton(
                   key: const Key('resumen_corregir'),
                   onPressed: () => Navigator.of(context).pop(),
-                  icono: Icons.edit_rounded,
+                  icono: Iconos.editar,
                   texto: 'Corregir piezas',
                 ),
                 if (distintos.isNotEmpty) ...[
@@ -166,7 +170,7 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
                   SecondaryButton(
                     key: const Key('resumen_actualizar_precios'),
                     onPressed: () => Navigator.of(context).pop(DecisionResumen.actualizarPrecios),
-                    icono: Icons.sync_rounded,
+                    icono: Iconos.sincronizar,
                     texto: 'Usar los precios de hoy',
                   ),
                 ],
@@ -175,11 +179,11 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
                   'Reglas de cobro: ${p.resumenReglas()}.\n'
                   'Los precios quedan congelados en esta cotización: si después '
                   'cambias el catálogo, esta cotización no cambia.',
-                  style: t.bodySmall,
+                  style: t.bodySmall?.copyWith(color: k.tenue),
                 ),
               ],
             ),
-            arriba: 24,
+            arriba: 16,
           ),
         ],
       ),
@@ -188,10 +192,9 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
         valor: Dinero.formatear(r.total),
         boton: PrimaryButton(
           key: const Key('resumen_enviar'),
-          enBarra: true,
           expandido: false,
           onPressed: () => Navigator.of(context).pop(DecisionResumen.enviar),
-          icono: Icons.send_rounded,
+          icono: Iconos.enviar,
           texto: 'Enviar',
         ),
       ),
@@ -207,7 +210,6 @@ class _PiezaRevisada extends StatelessWidget {
     required this.resultado,
     required this.avisos,
     required this.precioHoy,
-    required this.pintura,
     required this.tipo,
   });
 
@@ -218,57 +220,64 @@ class _PiezaRevisada extends StatelessWidget {
 
   /// Precio del catálogo si ya es distinto al de la pieza.
   final int? precioHoy;
-  final Pintura pintura;
   final TipoTrabajo tipo;
 
   @override
   Widget build(BuildContext context) {
     final e = elemento, re = resultado;
     final t = Theme.of(context).textTheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final redondeada = re.altoCobrableCm != e.altoCm || re.anchoCobrableCm != e.anchoCm;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            MuroPieza(
-              pintura: pintura,
-              vanos: [CasaCotizacion.vano(e.anchoCm, e.altoCm, tipo, nombre: '${e.nombre} ${e.materialNombre}')],
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('$numero. ${e.nombre}', style: t.headlineSmall),
-                  const SizedBox(height: 2),
-                  Text(Dinero.formatear(re.subtotal), style: t.headlineMedium),
-                ],
+    return Hoja(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      canto: avisos.isEmpty ? null : k.advertencia.canto,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              MuestraPieza(
+                PiezasCotizacion.vano(e.anchoCm, e.altoCm, tipo, nombre: '${e.nombre} ${e.materialNombre}'),
+                luz: k.tinta,
+                ancho: 84,
+                alto: 78,
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$numero. ${e.nombre}', style: t.titleMedium),
+                    Text(Dinero.formatear(re.subtotal), style: t.headlineMedium),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          FilaImporte('Vidrio', e.descripcionMaterial),
+          FilaImporte('Medida (ancho × alto)', '${Numero.medida(e.anchoCm)} × ${Numero.medida(e.altoCm)} cm'),
+          if (redondeada)
+            FilaImporte(
+              'Se cobra como',
+              '${Numero.medida(re.anchoCobrableCm)} × ${Numero.medida(re.altoCobrableCm)} cm',
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        FilaImporte('Vidrio', e.descripcionMaterial),
-        FilaImporte('Medida (ancho × alto)', '${Numero.medida(e.anchoCm)} × ${Numero.medida(e.altoCm)} cm'),
-        if (redondeada)
-          FilaImporte('Se cobra como', '${Numero.medida(re.anchoCobrableCm)} × ${Numero.medida(re.altoCobrableCm)} cm'),
-        FilaImporte('m² cobrados por pieza', Numero.area(re.areaConDesperdicioPiezaM2)),
-        FilaImporte('Piezas', '${e.cantidad}'),
-        FilaImporte(
-          e.precioEspecial ? 'Precio por m² (especial)' : 'Precio por m² (congelado)',
-          Dinero.formatear(e.precioM2Centavos),
-        ),
-        if (precioHoy != null)
-          FilaImporte('Precio en catálogo hoy', Dinero.formatear(precioHoy!), color: k.advertencia.contenido),
-        FilaImporte('Importe del vidrio', Dinero.formatear(re.vidrio)),
-        if (re.procesados > 0) FilaImporte('Procesados', Dinero.formatear(re.procesados)),
-        if (re.accesorios > 0) FilaImporte('Accesorios', Dinero.formatear(re.accesorios)),
-        if (re.manoObra > 0) FilaImporte('Mano de obra', Dinero.formatear(re.manoObra)),
-        for (final a in avisos)
-          Nota(a, tono: k.advertencia, icono: Icons.warning_rounded, margen: const EdgeInsets.only(top: 8)),
-      ],
+          FilaImporte('m² cobrados por pieza', Numero.area(re.areaConDesperdicioPiezaM2)),
+          FilaImporte('Piezas', '${e.cantidad}'),
+          FilaImporte(
+            e.precioEspecial ? 'Precio por m² (especial)' : 'Precio por m² (congelado)',
+            Dinero.formatear(e.precioM2Centavos),
+          ),
+          if (precioHoy != null)
+            FilaImporte('Precio en catálogo hoy', Dinero.formatear(precioHoy!), color: k.advertencia.contenido),
+          FilaImporte('Importe del vidrio', Dinero.formatear(re.vidrio)),
+          if (re.procesados > 0) FilaImporte('Procesados', Dinero.formatear(re.procesados)),
+          if (re.accesorios > 0) FilaImporte('Accesorios', Dinero.formatear(re.accesorios)),
+          if (re.manoObra > 0) FilaImporte('Mano de obra', Dinero.formatear(re.manoObra)),
+          for (final a in avisos)
+            Nota(a, tono: k.advertencia, icono: Iconos.aviso, margen: const EdgeInsets.only(top: 8)),
+        ],
+      ),
     );
   }
 }

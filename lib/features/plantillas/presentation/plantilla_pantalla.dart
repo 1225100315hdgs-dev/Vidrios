@@ -3,38 +3,39 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/selector.dart';
-import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/barra_total.dart';
 import '../../../core/widgets/botones.dart';
-import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/preferencias/preferencias.dart';
-import '../../../core/theme/fachada_theme.dart';
-import '../../../core/widgets/bloque.dart';
-import '../../../core/widgets/fachada.dart';
+import '../../../core/theme/showroom.dart';
+import '../../../core/widgets/hoja.dart';
+import '../../../core/widgets/pieza.dart';
 import '../../catalogo/data/catalogo_repositorio.dart';
 import '../../catalogo/domain/catalogo.dart';
 import '../../catalogo/presentation/producto_rapido.dart';
 import '../../presupuestos/domain/presupuesto.dart';
-import '../../presupuestos/presentation/casa_cotizacion.dart';
+import '../../presupuestos/presentation/medida_visual.dart';
+import '../../presupuestos/presentation/tarjeta_cotizacion.dart';
 import '../domain/plantilla.dart';
-import '../../../core/widgets/portada.dart';
+import '../../../core/widgets/encabezado.dart';
 
-/// Pared de cada tipo de trabajo (solo interfaz).
-Pintura pinturaPlantilla(PlantillaTrabajo p) => switch (p.tipo) {
-  TipoTrabajo.ventanas => Pintura.bugambilia,
-  TipoTrabajo.canceles => Pintura.anil,
-  TipoTrabajo.puertas => Pintura.oxido,
-  TipoTrabajo.espejos => Pintura.cantera,
-  TipoTrabajo.divisiones => Pintura.nopal,
-  _ => Pintura.jacaranda,
-};
+/// La pieza de la plantilla con sus medidas: qué es y en cuántas hojas va.
+Vano vanoPlantilla(PlantillaTrabajo p, double ancho, double alto, {int hojas = 1}) {
+  final v = PiezasCotizacion.vano(ancho, alto, p.tipo);
+  return switch (v.tipo) {
+    TipoVano.ventana => Vano(ancho, alto, hojas: p.id.contains('corrediz') ? hojas.clamp(2, 4) : 1),
+    TipoVano.puerta => Vano(ancho, alto, hojas: hojas.clamp(1, 2), tipo: v.tipo),
+    _ => v,
+  };
+}
 
-/// Muro chico con la pieza típica de la plantilla.
+/// La pieza típica de la plantilla, con sus medidas de fábrica.
 class _MuestraPlantilla extends StatelessWidget {
   const _MuestraPlantilla(this.p);
   final PlantillaTrabajo p;
@@ -43,12 +44,11 @@ class _MuestraPlantilla extends StatelessWidget {
   Widget build(BuildContext context) {
     double medida(String clave, double sino) =>
         p.parametros.where((x) => x.clave == clave).firstOrNull?.defecto ?? sino;
-    return MuroPieza(
-      pintura: pinturaPlantilla(p),
-      estado: LuzVentana.encendida,
-      ancho: 78,
-      alto: 78,
-      vanos: [CasaCotizacion.vano(medida('ancho', 120), medida('alto', 100), p.tipo)],
+    return MuestraPieza(
+      vanoPlantilla(p, medida('ancho', 120), medida('alto', 100), hojas: medida('hojas', 1).round()),
+      luz: Showroom.of(context).tinta,
+      ancho: 88,
+      alto: 84,
     );
   }
 }
@@ -63,23 +63,27 @@ Future<List<ElementoPresupuesto>?> elegirPlantilla(BuildContext context, Paramet
     builder: (ctx) => SafeArea(
       child: ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+        padding: const EdgeInsets.fromLTRB(AppTheme.margen, 0, AppTheme.margen, 20),
         children: [
-          Text('Usar una plantilla', style: Theme.of(ctx).textTheme.headlineMedium),
-          const SizedBox(height: 6),
-          const Text('Escribe las medidas del hueco y la app calcula los cortes.'),
-          const SizedBox(height: 14),
+          const TituloSeccion('Usar una plantilla'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
+            child: Text(
+              'Escribe las medidas del hueco y la app calcula los cortes.',
+              style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Showroom.of(ctx).tenue),
+            ),
+          ),
           for (final pl in Plantillas.todas)
-            InkWell(
-              key: Key('plantilla_${pl.id}'),
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => Navigator.of(ctx).pop(pl),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Hoja(
+                key: Key('plantilla_${pl.id}'),
+                onTap: () => Navigator.of(ctx).pop(pl),
+                padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
                 child: Row(
                   children: [
                     _MuestraPlantilla(pl),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,12 +93,12 @@ Future<List<ElementoPresupuesto>?> elegirPlantilla(BuildContext context, Paramet
                             pl.descripcion,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(ctx).textTheme.bodySmall,
+                            style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Showroom.of(ctx).tenue),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded),
+                    Icon(Iconos.derecha, size: 18, color: Showroom.of(ctx).tenue),
                   ],
                 ),
               ),
@@ -358,14 +362,12 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
     final t = Theme.of(context).textTheme;
     return Row(
       children: [
-        const IconoAzulejo(Icons.copy_all_rounded),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('¿Cuántas iguales?', style: t.titleSmall),
-              Text('Multiplica vidrios y accesorios', style: t.bodySmall),
+              Text('Multiplica vidrios y accesorios', style: t.bodySmall?.copyWith(color: Showroom.of(context).tenue)),
             ],
           ),
         ),
@@ -373,22 +375,22 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
           key: const Key('plantilla_iguales_menos'),
           tooltip: 'Una menos',
           onPressed: _iguales > 1 ? () => setState(() => _iguales--) : null,
-          icono: Icons.remove_rounded,
+          icono: Iconos.menos,
         ),
         SizedBox(
-          width: 48,
+          width: 42,
           child: Text(
             '$_iguales',
             key: const Key('plantilla_iguales'),
             textAlign: TextAlign.center,
-            style: t.headlineMedium,
+            style: t.titleLarge,
           ),
         ),
         BotonIcono(
           key: const Key('plantilla_iguales_mas'),
           tooltip: 'Una más',
           onPressed: _iguales < 99 ? () => setState(() => _iguales++) : null,
-          icono: Icons.add_rounded,
+          icono: Iconos.mas,
         ),
       ],
     );
@@ -406,7 +408,6 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
         ? elementos.fold<int>(0, (s, e) => s + calc.calcularElemento(e.calculo, widget.parametros).subtotal)
         : null;
     final piezas = _piezasSeguras;
-    final esquema = Theme.of(context).colorScheme;
     final v = _v;
     final hojas = v['hojas']?.round() ?? piezas.fold<int>(0, (s, pz) => s + pz.cantidad).clamp(1, 6);
     final m2 = piezas.fold<double>(0, (s, pz) => s + pz.anchoCm * pz.altoCm / 10000 * pz.cantidad) * _iguales;
@@ -420,62 +421,43 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
       for (final prm in _p.parametros)
         if (_medidasHueco.contains(prm.clave)) prm,
     ];
-    final pintura = pinturaPlantilla(_p);
-    final b = Theme.of(context).brightness;
     final t = Theme.of(context).textTheme;
-    Widget margen(Widget w) => Padding(padding: const EdgeInsets.fromLTRB(20, 32, 20, 0), child: w);
+    final k = Showroom.of(context);
+    Widget margen(Widget w, {double arriba = 26}) =>
+        Padding(padding: EdgeInsets.fromLTRB(AppTheme.margen, arriba, AppTheme.margen, 0), child: w);
 
     return Scaffold(
-      appBar: BarraMuro(pintura: pintura),
+      appBar: AppBar(title: Text(_p.nombre)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 28),
         children: [
-          // El hueco a escala en su pared: cambia con cada medida.
-          ColoredBox(
-            color: pintura.muro(b),
-            child: SobreMuro(
-              fondo: pintura.muro(b),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 4, 22, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(_p.nombre, style: t.displaySmall?.copyWith(color: pintura.tinta(b))),
-                    const SizedBox(height: 6),
-                    Text(
-                      _p.descripcion,
-                      style: t.titleSmall?.copyWith(color: pintura.tinta(b), fontWeight: FontWeight.w500),
-                    ),
-                    const SizedBox(height: 14),
-                    VistaHueco(
-                      key: const Key('plantilla_vista'),
-                      anchoCm: v['ancho'],
-                      altoCm: v['alto'],
-                      hojas: hojas,
-                      corrediza: _p.id.contains('corrediz'),
-                    ),
-                  ],
-                ),
-              ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(_p.descripcion, style: t.bodyMedium?.copyWith(color: k.tenue)),
+          ),
+          // La pieza a escala: cambia con cada medida.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppTheme.margen),
+            child: VistaHueco(
+              key: const Key('plantilla_vista'),
+              anchoCm: v['ancho'],
+              altoCm: v['alto'],
+              hojas: hojas,
+              plantilla: _p,
             ),
           ),
-          ColoredBox(
-            color: pintura.zoclo(b),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 14, 22, 16),
-              child: Row(
-                children: [
-                  _DatoZoclo('$vidriosTotal', vidriosTotal == 1 ? 'vidrio' : 'vidrios', pintura.tintaZoclo(b)),
-                  _DatoZoclo(Numero.area(m2).replaceAll(' m²', ''), 'm²', pintura.tintaZoclo(b)),
-                  _DatoZoclo(subtotal == null ? '—' : Dinero.formatear(subtotal), 'subtotal', pintura.tintaZoclo(b)),
-                ],
-              ),
-            ),
+          margen(
+            arriba: 14,
+            HojaDatos([
+              Dato('$vidriosTotal', vidriosTotal == 1 ? 'Vidrio' : 'Vidrios'),
+              Dato(Numero.area(m2).replaceAll(' m²', ''), 'Metros²'),
+              Dato(subtotal == null ? '—' : Dinero.formatear(subtotal), 'Subtotal'),
+            ]),
           ),
           margen(
             Seccion(
               titulo: 'Medidas del hueco',
-              icono: Icons.straighten_rounded,
+              enHoja: true,
               child: Column(
                 children: [
                   if (hueco.length == 2)
@@ -500,7 +482,6 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
                         key: const Key('plantilla_holguras'),
                         tilePadding: EdgeInsets.zero,
                         childrenPadding: EdgeInsets.zero,
-                        leading: const IconoAzulejo(Icons.tune_rounded),
                         title: const Text('Holguras del marco'),
                         subtitle: Text(
                           [
@@ -532,22 +513,23 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
           margen(
             Seccion(
               titulo: 'Cortes de vidrio',
-              icono: Icons.content_cut_rounded,
+              enHoja: true,
               child: piezas.isEmpty
-                  ? Text('Revisa las medidas para ver los cortes.', style: TextStyle(color: esquema.error))
+                  ? Text('Revisa las medidas para ver los cortes.', style: TextStyle(color: k.peligro.contenido))
                   : Column(
                       children: [
                         for (final pz in piezas)
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const IconoAzulejo(Icons.straighten_rounded),
                             title: Text(pz.nombre),
-                            subtitle: Text(
-                              [
-                                if (pz.pulirCantos) 'canto pulido',
-                                if (pz.perforaciones > 0) '${pz.perforaciones} perforaciones c/u',
-                              ].join(', '),
-                            ),
+                            subtitle: !pz.pulirCantos && pz.perforaciones == 0
+                                ? null
+                                : Text(
+                                    [
+                                      if (pz.pulirCantos) 'canto pulido',
+                                      if (pz.perforaciones > 0) '${pz.perforaciones} perforaciones c/u',
+                                    ].join(', '),
+                                  ),
                             trailing: Text(
                               '${pz.cantidad * _iguales} × ${Numero.medida(pz.anchoCm)} × '
                               '${Numero.medida(pz.altoCm)} cm',
@@ -561,17 +543,17 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
           margen(
             Seccion(
               titulo: 'Vidrio y mano de obra',
-              icono: Icons.window_rounded,
+              enHoja: true,
               child: Column(
                 children: [
                   DropdownButtonFormField<String?>(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(18),
                     key: ValueKey('plantilla_material_${vidrios.length}_${_material?.id}'),
                     initialValue: vidrios.any((m) => m.id == _material?.id) ? _material?.id : null,
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Vidrio del catálogo',
-                      prefixIcon: Icon(Icons.window_rounded),
+                      prefixIcon: Icon(Iconos.ventana),
                     ),
                     items: [
                       const DropdownMenuItem<String?>(value: null, child: Text('Captura manual')),
@@ -605,7 +587,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
                           _precioM2.text = Dinero.aTextoPlano(r.material.precioCentavos);
                         });
                       },
-                      icon: const Icon(Icons.add_circle_rounded),
+                      icon: const Icon(Iconos.agregar),
                       label: const Text('¿No está? Agregar producto nuevo'),
                     ),
                   ),
@@ -639,7 +621,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
             margen(
               Seccion(
                 titulo: 'Accesorios',
-                icono: Icons.hardware_rounded,
+                enHoja: true,
                 child: Column(
                   children: [
                     if (catalogo.isEmpty)
@@ -654,7 +636,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: DropdownButtonFormField<String?>(
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(18),
                           key: ValueKey('rol_${rol.clave}_${catalogo.length}'),
                           initialValue: _accesorios[rol.clave]?.id,
                           isExpanded: true,
@@ -683,21 +665,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
               ),
             ),
           if (errores.isNotEmpty)
-            margen(
-              Bloque(
-                key: const Key('plantilla_errores'),
-                color: esquema.errorContainer,
-                child: Row(
-                  children: [
-                    Icon(Icons.info_rounded, color: esquema.onErrorContainer),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(errores.join('\n'), style: t.titleSmall?.copyWith(color: esquema.onErrorContainer)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            margen(Nota(errores.join('\n'), key: const Key('plantilla_errores'), tono: k.peligro)),
         ],
       ),
       bottomNavigationBar: BarraTotal(
@@ -706,7 +674,6 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
         claveValor: const Key('plantilla_subtotal'),
         boton: PrimaryButton(
           key: const Key('plantilla_agregar'),
-          enBarra: true,
           expandido: false,
           onPressed: errores.isEmpty
               ? () async {
@@ -715,7 +682,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
                   nav.pop(elementos);
                 }
               : null,
-          icono: Icons.add_rounded,
+          icono: Iconos.mas,
           texto:
               'Agregar ${elementos.length} '
               '${elementos.length == 1 ? 'pieza' : 'piezas'}',
@@ -725,176 +692,88 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
   }
 }
 
-/// Cifra en el guardapolvo con su unidad.
-class _DatoZoclo extends StatelessWidget {
-  const _DatoZoclo(this.valor, this.etiqueta, this.tinta);
-  final String valor;
-  final String etiqueta;
-  final Color tinta;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(valor, style: t.headlineSmall?.copyWith(color: tinta)),
-          ),
-          Text(etiqueta, style: t.bodySmall?.copyWith(color: tinta)),
-        ],
-      ),
-    );
-  }
-}
-
-/// El hueco dibujado a escala con sus hojas encendidas: flechas en las
-/// corredizas y cotas de ancho y alto, como en un plano.
+/// La pieza de la plantilla a escala, con sus cotas de ancho y alto como en un
+/// plano. En las corredizas, flechas de hacia dónde abre cada hoja.
 class VistaHueco extends StatelessWidget {
-  const VistaHueco({super.key, required this.anchoCm, required this.altoCm, this.hojas = 1, this.corrediza = false});
+  const VistaHueco({super.key, required this.anchoCm, required this.altoCm, required this.plantilla, this.hojas = 1});
 
   final double? anchoCm;
   final double? altoCm;
   final int hojas;
-  final bool corrediza;
+  final PlantillaTrabajo plantilla;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = Theme.of(context).colorScheme;
-    final k = FachadaTheme.of(context);
+    final k = Showroom.of(context);
     final valido = (anchoCm ?? 0) > 0 && (altoCm ?? 0) > 0;
+    final corrediza = plantilla.id.contains('corrediz') && hojas > 1;
     return Semantics(
       label: valido
           ? 'Hueco de ${Numero.medida(anchoCm!)} por ${Numero.medida(altoCm!)} centímetros, '
                 '$hojas ${hojas == 1 ? 'hoja' : 'hojas'}'
           : 'Escribe ancho y alto del hueco',
       child: SizedBox(
-        height: 232,
-        child: valido
-            ? CustomPaint(
-                painter: _PintorHueco(
-                  ancho: anchoCm!,
-                  alto: altoCm!,
-                  hojas: hojas.clamp(1, 6),
-                  corrediza: corrediza,
-                  marco: c.onSurface,
-                  luz: k.luz,
-                  flechas: k.sobreLuz,
-                  estilo: t.titleMedium ?? const TextStyle(fontSize: 16),
-                ),
+        height: 250,
+        child: !valido
+            ? Center(
+                child: Text('Escribe ancho y alto del hueco', style: t.bodyMedium?.copyWith(color: k.tenue)),
               )
-            : Center(
-                child: Text('Escribe ancho y alto del hueco', style: t.titleSmall?.copyWith(color: c.onSurface)),
+            : LayoutBuilder(
+                builder: (context, caja) {
+                  const izq = 56.0, arriba = 44.0, der = 48.0, abajo = 34.0;
+                  final w = caja.maxWidth - izq - der, h = caja.maxHeight - arriba - abajo;
+                  final pieza = vanoPlantilla(plantilla, anchoCm!, altoCm!, hojas: hojas);
+                  final v = Piezas3D.vista(pieza);
+                  final e = math.min(w / v.ancho, h / v.alto);
+                  final pw = math.max(16.0, v.ancho * e), ph = math.max(16.0, v.alto * e);
+                  final r = Rect.fromLTWH(izq + (w - pw) / 2, arriba + (h - ph), pw, ph);
+                  final medida = t.titleSmall;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned.fromRect(
+                        rect: r,
+                        child: PiezaAjustada(pieza, luz: k.vidrio),
+                      ),
+                      Positioned.fill(child: CustomPaint(painter: PintorCotas(r, k.contexto))),
+                      if (corrediza)
+                        for (var i = 0; i < hojas.clamp(1, 4); i++)
+                          Positioned(
+                            left: r.left + pw / hojas.clamp(1, 4) * i,
+                            width: pw / hojas.clamp(1, 4),
+                            top: r.top,
+                            height: ph,
+                            child: Center(
+                              child: Icon(
+                                i.isEven ? Iconos.adelante : Iconos.atras,
+                                size: 20,
+                                color: k.tinta.withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ),
+                      Positioned(
+                        left: r.left - 60,
+                        width: pw + 120,
+                        top: r.top - 36,
+                        child: Center(child: Text('${Numero.medida(anchoCm!)} cm', style: medida)),
+                      ),
+                      Positioned(
+                        left: r.left - 40,
+                        top: r.top - 60,
+                        height: ph + 120,
+                        child: Center(
+                          child: RotatedBox(
+                            quarterTurns: 3,
+                            child: Text('${Numero.medida(altoCm!)} cm', style: medida),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
       ),
     );
   }
-}
-
-class _PintorHueco extends CustomPainter {
-  _PintorHueco({
-    required this.ancho,
-    required this.alto,
-    required this.hojas,
-    required this.corrediza,
-    required this.marco,
-    required this.luz,
-    required this.flechas,
-    required this.estilo,
-  });
-
-  final double ancho;
-  final double alto;
-  final int hojas;
-  final bool corrediza;
-  final Color marco;
-  final Color luz;
-  final Color flechas;
-  final TextStyle estilo;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Espacio para las cotas: arriba y a la izquierda. La pieza se apoya
-    // abajo, en el guardapolvo.
-    const cota = 40.0;
-    final area = Size(size.width - cota * 1.4, size.height - cota);
-    final escala = math.min(area.width / ancho, area.height / alto);
-    final w = ancho * escala, h = alto * escala;
-    final r = Rect.fromLTWH(cota + (size.width - cota * 1.4 - w) / 2, size.height - h, w, h);
-
-    final tinta = Paint()..color = marco;
-    const g = 5.0;
-    canvas.drawRect(r, tinta);
-    final anchoHoja = (r.width - g * (hojas + 1)) / hojas;
-    if (anchoHoja > 0) {
-      for (var i = 0; i < hojas; i++) {
-        final hoja = Rect.fromLTRB(
-          r.left + g + i * (anchoHoja + g),
-          r.top + g,
-          r.left + g + i * (anchoHoja + g) + anchoHoja,
-          r.bottom - g,
-        );
-        canvas.drawRect(hoja, Paint()..color = luz);
-        if (corrediza && hojas > 1) _flecha(canvas, hoja.center, math.min(hoja.width * 0.42, 34), i.isEven);
-      }
-    }
-
-    // Cotas.
-    final linea = Paint()
-      ..color = marco
-      ..strokeWidth = 1.8;
-    final y = r.top - 11, x = r.left - 11;
-    canvas
-      ..drawLine(Offset(r.left, y), Offset(r.right, y), linea)
-      ..drawLine(Offset(r.left, y - 5), Offset(r.left, y + 5), linea)
-      ..drawLine(Offset(r.right, y - 5), Offset(r.right, y + 5), linea)
-      ..drawLine(Offset(x, r.top), Offset(x, r.bottom), linea)
-      ..drawLine(Offset(x - 5, r.top), Offset(x + 5, r.top), linea)
-      ..drawLine(Offset(x - 5, r.bottom), Offset(x + 5, r.bottom), linea);
-    _texto(canvas, '${Numero.medida(ancho)} cm', Offset(r.center.dx, y - 27));
-    canvas
-      ..save()
-      ..translate(x - 27, r.center.dy)
-      ..rotate(-math.pi / 2);
-    _texto(canvas, '${Numero.medida(alto)} cm', Offset.zero);
-    canvas.restore();
-  }
-
-  void _flecha(Canvas canvas, Offset centro, double largo, bool derecha) {
-    final p = Paint()
-      ..color = flechas
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final dir = derecha ? 1.0 : -1.0;
-    final a = centro.translate(-largo / 2 * dir, 0);
-    final b = centro.translate(largo / 2 * dir, 0);
-    canvas
-      ..drawLine(a, b, p)
-      ..drawLine(b, b.translate(-8 * dir, -7), p)
-      ..drawLine(b, b.translate(-8 * dir, 7), p);
-  }
-
-  void _texto(Canvas canvas, String s, Offset pos) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: s,
-        style: estilo.copyWith(color: marco),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, pos.translate(-tp.width / 2, 0));
-  }
-
-  @override
-  bool shouldRepaint(_PintorHueco old) =>
-      old.ancho != ancho ||
-      old.alto != alto ||
-      old.hojas != hojas ||
-      old.corrediza != corrediza ||
-      old.marco != marco ||
-      old.luz != luz;
 }
