@@ -55,7 +55,7 @@ class PresupuestosRepositorio {
   );
 
   /// Guarda un presupuesto NUEVO. El folio consecutivo se asigna con una
-  /// transacción sobre configuracion/contadores (dos empleados nunca reciben
+  /// transacción sobre configuracion/contadores (dos personas nunca reciben
   /// el mismo). Sin conexión, se guarda con un folio temporal "TMP-…" que se
   /// reemplaza con [asignarFoliosPendientes] al volver la red.
   Future<Presupuesto> crear(Presupuesto p, ConfiguracionNegocio config) async {
@@ -124,6 +124,9 @@ class PresupuestosRepositorio {
     for (final d in s.docs) {
       final contadores = _rutas.contadores(_n);
       await _rutas.db.runTransaction((tx) async {
+        // Pudo recibirlo ya desde otra parte: no se gasta otro número.
+        final actual = await tx.get(d.reference);
+        if (actual.data()?['folioTemporal'] != true) return;
         final c = await tx.get(contadores);
         final siguiente = ((c.data()?['presupuestos'] as num?)?.toInt() ?? 0) + 1;
         final fecha = Presupuesto.desdeMapa(d.id, d.data()).fecha;

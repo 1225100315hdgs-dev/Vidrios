@@ -180,7 +180,7 @@ class HistorialEstado extends ConsumerState<HistorialCotizaciones> {
       lastDate: DateTime(hoy.year + 1),
       initialDateRange: _rango,
     );
-    if (r != null) setState(() => _rango = r);
+    if (r != null && mounted) setState(() => _rango = r);
   }
 
   /// Fecha o cliente, en una hoja que sube desde abajo.
@@ -282,7 +282,7 @@ class HistorialEstado extends ConsumerState<HistorialCotizaciones> {
         ),
       ),
     );
-    if (r != null) setState(() => _cliente = (id: r.key, nombre: r.value));
+    if (r != null && mounted) setState(() => _cliente = (id: r.key, nombre: r.value));
   }
 
   Widget _chips(List<Presupuesto> todos) {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/theme/showroom.dart';
@@ -70,9 +71,12 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
       return;
     }
     setState(() => _guardando = true);
+    // Se toman antes: si regresa mientras se guarda, la firma no se pierde.
+    final repo = ref.read(firmaRepositorioProvider);
+    final nombre = _nombre.text;
     try {
       final png = await _png();
-      await ref.read(firmaRepositorioProvider).guardar(widget.presupuestoId, _nombre.text, png);
+      await repo.guardar(widget.presupuestoId, nombre, png);
       if (!mounted) return;
       Avisos.snack(context, 'Firma guardada.');
       context.pop();
@@ -85,10 +89,18 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
 
   @override
   Widget build(BuildContext context) {
-    final p = ref.watch(presupuestoProvider(widget.presupuestoId)).value;
+    final asincrono = ref.watch(presupuestoProvider(widget.presupuestoId));
+    final p = asincrono.value;
     if (p != null && !_iniciado) {
       _iniciado = true;
       _nombre.text = p.clienteNombre;
+    }
+    // La borraron, o no es de quien la abre: no hay nada que firmar.
+    if (p == null && !_iniciado && !asincrono.isLoading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Firma del cliente')),
+        body: const EstadoVacio(icono: Iconos.sinResultados, titulo: 'Esta cotización ya no está disponible'),
+      );
     }
     final t = Theme.of(context).textTheme;
     return Scaffold(
@@ -123,6 +135,7 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
                   const SizedBox(height: 18),
                   TextField(
                     controller: _nombre,
+                    inputFormatters: hasta(150),
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(labelText: 'Nombre de quien firma'),
                   ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/selector.dart';
 import '../../../core/widgets/barra_total.dart';
@@ -202,7 +203,7 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
       showDragHandle: true,
       builder: (_) => _SelectorAccesorio(catalogo: catalogo),
     );
-    if (linea != null) setState(() => _accesorios = [..._accesorios, linea]);
+    if (linea != null && mounted) setState(() => _accesorios = [..._accesorios, linea]);
   }
 
   void _guardar() {
@@ -249,6 +250,7 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
                   TextFormField(
                     key: const Key('elemento_nombre'),
                     controller: _nombre,
+                    inputFormatters: hasta(120),
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(
                       labelText: 'Nombre o descripción *',
@@ -318,6 +320,7 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
                         child: TextFormField(
                           key: const Key('elemento_tipo'),
                           controller: _tipo,
+                          inputFormatters: hasta(60),
                           textCapitalization: TextCapitalization.sentences,
                           decoration: const InputDecoration(labelText: 'Tipo de vidrio *'),
                           validator: (v) => Validadores.requerido(v, 'El tipo'),
@@ -529,6 +532,7 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _observaciones,
+              inputFormatters: hasta(500),
               maxLines: 2,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Observaciones'),
@@ -731,6 +735,7 @@ class _SelectorAccesorioState extends ConsumerState<_SelectorAccesorio> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _nombre,
+              inputFormatters: hasta(120),
               decoration: const InputDecoration(labelText: 'Nombre *'),
               validator: (v) => Validadores.requerido(v, 'El nombre'),
             ),
@@ -770,6 +775,7 @@ class _SelectorAccesorioState extends ConsumerState<_SelectorAccesorio> {
               ),
               if (_guardarEnCatalogo)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   borderRadius: BorderRadius.circular(18),
                   initialValue: _categoria,
                   decoration: const InputDecoration(labelText: 'Categoría'),

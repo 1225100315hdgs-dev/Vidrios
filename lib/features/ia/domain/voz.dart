@@ -39,7 +39,7 @@ class CotizacionVoz {
     if (datos is! Map) return const CotizacionVoz();
     final mapa = datos;
     String texto(String clave) => mapa[clave] is String ? (mapa[clave] as String).trim() : '';
-    final digitos = texto('telefono').replaceAll(RegExp(r'\D'), '');
+    final digitos = Validadores.telefono10(texto('telefono'));
     return CotizacionVoz(
       transcripcion: texto('transcripcion'),
       cliente: texto('cliente'),

@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/imagen.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/botones.dart';
+import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/primary_button.dart';
 
 /// Foto elegida para una herramienta, con su tamaño real en pixeles.
@@ -17,10 +19,10 @@ class FotoHerramienta {
 
   double get proporcion => ancho / alto;
 
-  /// Abre la cámara o la galería. Null si el usuario cancela o la imagen no
-  /// se puede leer.
-  static Future<FotoHerramienta?> elegir(ImageSource origen) async {
-    final x = await ImagePicker().pickImage(source: origen, maxWidth: 2048, imageQuality: 88);
+  /// Abre la cámara o la galería. Null si la persona cancela o si la imagen
+  /// no se puede leer (y se lo dice).
+  static Future<FotoHerramienta?> elegir(BuildContext context, ImageSource origen) async {
+    final x = await elegirImagen(context, origen, calidad: 88);
     if (x == null) return null;
     final bytes = await x.readAsBytes();
     try {
@@ -32,6 +34,7 @@ class FotoHerramienta {
       codec.dispose();
       return foto;
     } catch (_) {
+      if (context.mounted) Avisos.snack(context, 'No se pudo leer esa imagen. Prueba con otra.', error: true);
       return null;
     }
   }

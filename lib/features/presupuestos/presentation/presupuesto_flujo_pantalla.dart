@@ -7,8 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/imagen.dart';
+import '../../../core/utilidades/limites.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/importe.dart';
 import '../../../core/widgets/avance.dart';
 import '../../../core/widgets/encabezado.dart';
 import '../../../core/widgets/selector.dart';
@@ -163,6 +166,12 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
   bool _guardando = false;
   Timer? _autoguardado;
 
+  /// Lo que falta por guardar de un borrador que ya existe.
+  VoidCallback? _porGuardar;
+
+  /// Aviso con «Deshacer» de esta pantalla, para quitarlo al salir.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _avisoAbierto;
+
   // Cliente escrito a mano (si no se eligió uno guardado).
   final _nombreCliente = TextEditingController();
   final _telefonoCliente = TextEditingController();
@@ -229,9 +238,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
         WidgetsBinding.instance.addPostFrameCallback((_) => _ofrecerRecuperar(guardado));
       }
     }
-    _descuento.text = _b.tipoDescuento == TipoDescuento.porcentaje
-        ? Numero.paraCampo(_b.descuentoPct == 0 ? null : _b.descuentoPct)
-        : (_b.descuentoMontoCentavos == 0 ? '' : Dinero.aTextoPlano(_b.descuentoMontoCentavos));
+    _ponerDescuento();
     if (widget.existente == null) {
       _nombreCliente.text = widget.nombreClienteInicial ?? '';
       _telefonoCliente.text = widget.telefonoClienteInicial ?? '';
@@ -241,6 +248,12 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     }
     _nuevaFila();
     _ponerMedidasIniciales();
+  }
+
+  void _ponerDescuento() {
+    _descuento.text = _b.tipoDescuento == TipoDescuento.porcentaje
+        ? Numero.paraCampo(_b.descuentoPct == 0 ? null : _b.descuentoPct)
+        : (_b.descuentoMontoCentavos == 0 ? '' : Dinero.aTextoPlano(_b.descuentoMontoCentavos));
   }
 
   /// Escribe en las filas las medidas que llegaron (en cm) y cambia la
@@ -274,6 +287,11 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
   @override
   void dispose() {
     _autoguardado?.cancel();
+    // Si salió antes de que tocara guardar, se guarda ahora: el último cambio
+    // no se pierde.
+    _porGuardar?.call();
+    final aviso = _avisoAbierto;
+    if (aviso != null) WidgetsBinding.instance.addPostFrameCallback((_) => aviso.close());
     for (final c in [_nombreCliente, _telefonoCliente, _donde, _tipoManual, _precioRapido, _descuento]) {
       c.dispose();
     }
@@ -296,6 +314,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     if (!mounted) return;
     if (usar) {
       setState(() => _b = guardado);
+      _ponerDescuento();
     } else {
       await _local.borrar();
     }
@@ -306,15 +325,18 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     if (_b.presupuestoId == null) {
       _local.guardar(_b);
     } else {
-      // Borrador ya guardado: actualiza Firestore 1.5 s después del último cambio.
+      // Borrador ya guardado: actualiza Firestore 1.5 s después del último
+      // cambio (o al salir de la pantalla).
+      final repo = ref.read(presupuestosRepositorioProvider);
+      final uid = _sesion.uid ?? '';
+      final maximo = _maxDescuento;
+      _porGuardar = () {
+        _porGuardar = null;
+        if (nuevo.errores(maximo).isNotEmpty) return;
+        repo.actualizarBorrador(nuevo.aPresupuesto(creadoPor: uid)).catchError((Object _) {});
+      };
       _autoguardado?.cancel();
-      _autoguardado = Timer(const Duration(milliseconds: 1500), () {
-        if (_b.errores(_maxDescuento).isNotEmpty) return;
-        ref
-            .read(presupuestosRepositorioProvider)
-            .actualizarBorrador(_b.aPresupuesto(creadoPor: _sesion.uid ?? ''))
-            .catchError((Object _) {});
-      });
+      _autoguardado = Timer(const Duration(milliseconds: 1500), () => _porGuardar?.call());
     }
   }
 
@@ -322,7 +344,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
 
   /// Cliente guardado con el mismo teléfono que se está escribiendo.
   Cliente? _clienteConTelefono(List<Cliente> clientes) {
-    final tel = Validadores.soloDigitos(_telefonoCliente.text);
+    final tel = Validadores.telefono10(_telefonoCliente.text);
     if (tel.length != 10) return null;
     for (final c in clientes) {
       if (c.telefono == tel) return c;
@@ -337,7 +359,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
       showDragHandle: true,
       builder: (_) => const _SelectorCliente(),
     );
-    if (elegido != null) _cambiar(_b.copyWith(cliente: elegido.snapshot()));
+    if (elegido != null && mounted) _cambiar(_b.copyWith(cliente: elegido.snapshot()));
   }
 
   /// Si el cliente se escribió a mano, lo da de alta (o usa el que ya tiene
@@ -360,7 +382,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     final nuevo = Cliente(
       id: repo.nuevoId(),
       nombre: nombre,
-      telefono: Validadores.soloDigitos(_telefonoCliente.text),
+      telefono: Validadores.telefono10(_telefonoCliente.text),
       creadoPor: _sesion.uid ?? '',
       creadoEn: DateTime.now(),
     );
@@ -454,6 +476,12 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
   /// Foto a la hoja de medidas: Vidrín la lee (medidas, cliente, teléfono y
   /// vidrio) y agrega las piezas solo. La foto se guarda con la cotización.
   Future<void> _cotizarConFoto() async {
+    // Lo que ya está escrito a mano se agrega primero: la hoja llena las
+    // mismas filas y se perdería.
+    if (!_filasVacias) {
+      _agregarRapida(_soloVidrios(ref.read(materialesActivosProvider).value));
+      if (!_filasVacias) return; // Ya dijo qué medida corregir.
+    }
     final origen = await showModalBottomSheet<ImageSource>(
       context: context,
       showDragHandle: true,
@@ -477,7 +505,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
       ),
     );
     if (origen == null || !mounted) return;
-    final x = await ImagePicker().pickImage(source: origen, maxWidth: 2048, imageQuality: 88);
+    final x = await elegirImagen(context, origen, calidad: 88);
     if (x == null || !mounted) return;
     setState(() => _leyendoHoja = true);
     try {
@@ -599,48 +627,53 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     final form = GlobalKey<FormState>();
     final nuevo = await showDialog<int>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Precio por m² de ${e.nombre}'),
-        content: Form(
-          key: form,
-          child: TextFormField(
-            key: const Key('pieza_precio_m2'),
-            controller: control,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Precio por m²',
-              prefixText: r'$ ',
-              helperText: 'Solo cambia en esta cotización, no en el catálogo',
+      builder: (ctx) => ConCampos(
+        campos: [control],
+        child: AlertDialog(
+          scrollable: true,
+          title: Text('Precio por m² de ${e.nombre}'),
+          content: Form(
+            key: form,
+            child: TextFormField(
+              key: const Key('pieza_precio_m2'),
+              controller: control,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Precio por m²',
+                prefixText: r'$ ',
+                helperText: 'Solo cambia en esta cotización, no en el catálogo',
+              ),
+              validator: (v) => Validadores.dinero(v, 'El precio'),
             ),
-            validator: (v) => Validadores.dinero(v, 'El precio'),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState!.validate()) {
+                  Navigator.pop(ctx, Dinero.desdeTexto(control.text));
+                }
+              },
+              child: const Text('Cambiar'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) {
-                Navigator.pop(ctx, Dinero.desdeTexto(control.text));
-              }
-            },
-            child: const Text('Cambiar'),
-          ),
-        ],
       ),
     );
-    control.dispose();
     if (nuevo == null || nuevo == e.precioM2Centavos || !mounted) return;
     _cambiar(_b.copyWith(elementos: [..._b.elementos]..[i] = e.conPrecioM2(nuevo, especial: e.materialId != null)));
   }
 
   Future<void> _editarPieza(int i) async {
+    final parametros = _b.parametros;
+    final pieza = _b.elementos[i];
     final e = await Navigator.of(context).push<ElementoPresupuesto>(
       MaterialPageRoute(
-        builder: (_) => ElementoFormPantalla(parametros: _b.parametros, elemento: _b.elementos[i]),
+        builder: (_) => ElementoFormPantalla(parametros: parametros, elemento: pieza),
       ),
     );
-    if (e == null) return;
+    if (e == null || !mounted) return;
     _cambiar(_b.copyWith(elementos: [..._b.elementos]..[i] = e));
   }
 
@@ -673,15 +706,23 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
   void _avisoDeshacer(String mensaje, VoidCallback deshacer) {
     final m = ScaffoldMessenger.of(context);
     m.hideCurrentSnackBar();
-    m.showSnackBar(
+    final aviso = _avisoAbierto = m.showSnackBar(
       SnackBar(
         content: Text(mensaje),
         duration: const Duration(seconds: 5),
         // Con botón, Flutter deja el aviso fijo; aquí se quita solo.
         persist: false,
-        action: SnackBarAction(label: 'Deshacer', onPressed: deshacer),
+        action: SnackBarAction(
+          label: 'Deshacer',
+          onPressed: () {
+            if (mounted) deshacer();
+          },
+        ),
       ),
     );
+    aviso.closed.then((_) {
+      if (_avisoAbierto == aviso) _avisoAbierto = null;
+    });
   }
 
   /// Edición rápida: nombre, medidas y piezas sin salir de la cotización.
@@ -706,15 +747,14 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
   }
 
   Future<void> _piezaDetallada() async {
+    final parametros = _b.parametros;
+    final material = _material(_soloVidrios(ref.read(materialesActivosProvider).value));
     final e = await Navigator.of(context).push<ElementoPresupuesto>(
       MaterialPageRoute(
-        builder: (_) => ElementoFormPantalla(
-          parametros: _b.parametros,
-          materialInicial: _material(_soloVidrios(ref.read(materialesActivosProvider).value)),
-        ),
+        builder: (_) => ElementoFormPantalla(parametros: parametros, materialInicial: material),
       ),
     );
-    if (e != null) _cambiar(_b.copyWith(elementos: [..._b.elementos, e]));
+    if (e != null && mounted) _cambiar(_b.copyWith(elementos: [..._b.elementos, e]));
   }
 
   Future<void> _usarPlantilla() async {
@@ -735,6 +775,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     final r = await showDialog<CostoAdicional>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(actual == null ? 'Costo adicional' : 'Editar costo adicional'),
         content: Form(
           key: form,
@@ -743,6 +784,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
             children: [
               TextFormField(
                 controller: concepto,
+                inputFormatters: hasta(120),
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Concepto', hintText: 'Flete, instalación foránea…'),
                 validator: (v) => Validadores.requerido(v, 'El concepto'),
@@ -773,7 +815,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
         ],
       ),
     );
-    if (r == null) return;
+    if (r == null || !mounted) return;
     _cambiar(_b.copyWith(adicionales: indice == null ? [..._b.adicionales, r] : ([..._b.adicionales]..[indice] = r)));
   }
 
@@ -853,6 +895,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
   Future<void> _guardar({required bool vistaPrevia}) async {
     setState(() => _guardando = true);
     _autoguardado?.cancel();
+    _porGuardar = null;
     final repo = ref.read(presupuestosRepositorioProvider);
     final p = _b.aPresupuesto(creadoPor: _sesion.uid ?? '', creadoPorNombre: _sesion.nombre ?? '');
     try {
@@ -1080,6 +1123,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
           TextField(
             key: const Key('flujo_cliente_nombre'),
             controller: _nombreCliente,
+            inputFormatters: hasta(150),
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(labelText: 'Nombre', prefixIcon: Icon(Iconos.persona)),
@@ -1094,7 +1138,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
             decoration: InputDecoration(
               labelText: 'Teléfono (10 dígitos)',
               prefixIcon: const Icon(Iconos.telefono),
-              counterText: '${Validadores.soloDigitos(_telefonoCliente.text).length}/10',
+              counterText: '${Validadores.telefono10(_telefonoCliente.text).length}/10',
             ),
           ),
           if (mismo != null)
@@ -1153,6 +1197,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
                   child: TextField(
                     key: const Key('rapida_tipo'),
                     controller: _tipoManual,
+                    inputFormatters: hasta(60),
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(labelText: 'Tipo de vidrio'),
                   ),
@@ -1212,6 +1257,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
           TextField(
             key: const Key('rapida_donde'),
             controller: _donde,
+            inputFormatters: hasta(120),
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(labelText: 'Dónde va (opcional)', hintText: 'Ventanas de la recámara'),
           ),
@@ -1241,9 +1287,16 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
     final t = Theme.of(context).textTheme;
     final k = Showroom.of(context);
     final pieza = _piezaDeFila(f, vidrios, i + 1, 1);
-    final errores = f.vacia ? const <String>[] : CalculadoraPresupuesto.validarElemento(pieza.calculo, p);
+    // Sin precio todavía: se dice qué falta, no que «es negativo».
+    final errores = f.vacia
+        ? const <String>[]
+        : _precioEscrito == null
+        ? [if (i == 0) 'Escribe el precio por m² para ver el importe']
+        : CalculadoraPresupuesto.validarElemento(pieza.calculo, p);
     final avisos = f.vacia ? const <String>[] : CalculadoraPresupuesto.advertencias(pieza.calculo, p);
-    final res = errores.isEmpty && !f.vacia ? const CalculadoraPresupuesto().calcularElemento(pieza.calculo, p) : null;
+    final res = errores.isEmpty && !f.vacia && _precioEscrito != null
+        ? const CalculadoraPresupuesto().calcularElemento(pieza.calculo, p)
+        : null;
     // Solo la primera fila conserva las claves usadas en las pruebas.
     String clave(String nombre) => i == 0 ? nombre : '${nombre}_$i';
 
@@ -1747,7 +1800,7 @@ class _FilaPieza extends StatelessWidget {
                           children: [
                             Expanded(child: Text(e.nombre, style: t.titleMedium)),
                             const SizedBox(width: 8),
-                            Text(r == null ? '—' : Dinero.formatear(r.subtotal), style: t.titleMedium),
+                            ImporteFila(r == null ? '—' : Dinero.formatear(r.subtotal), estilo: t.titleMedium),
                             const SizedBox(width: 8),
                           ],
                         ),
@@ -1867,6 +1920,7 @@ class _EdicionRapidaState extends State<_EdicionRapida> {
             TextField(
               key: const Key('rapida_editar_nombre'),
               controller: _nombre,
+              inputFormatters: hasta(120),
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Dónde va (ventana, baño…)'),
             ),

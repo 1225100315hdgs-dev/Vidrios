@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/iconos.dart';
+import '../../../core/widgets/importe.dart';
 import '../../../core/widgets/acciones.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/diseno.dart';
@@ -104,7 +105,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
           ],
         ),
       );
-      if (motivo == null) return;
+      if (motivo == null || !context.mounted) return;
     } else if (nuevo == EstadoPresupuesto.cancelado) {
       if (!context.mounted) return;
       final ok = await Avisos.confirmar(
@@ -114,7 +115,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
         aceptar: 'Cancelar presupuesto',
         destructivo: true,
       );
-      if (!ok) return;
+      if (!ok || !context.mounted) return;
     }
     try {
       await ref.read(presupuestosRepositorioProvider).cambiarEstado(p, nuevo, motivo: motivo);
@@ -221,7 +222,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
           'con el total congelado de ${p.folio}.',
       aceptar: 'Convertir',
     );
-    if (!ok) return;
+    if (!ok || !context.mounted) return;
     try {
       await ref.read(presupuestosRepositorioProvider).convertirEnVenta(p);
       if (context.mounted) Avisos.snack(context, 'Venta registrada');
@@ -437,13 +438,13 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                                   BotonIcono(
                                     icono: Iconos.telefono,
                                     tooltip: 'Llamar',
-                                    onPressed: () => Contacto.llamar(p.clienteTelefono),
+                                    onPressed: () => Avisos.abrir(context, Contacto.llamar(p.clienteTelefono)),
                                   ),
                                   const SizedBox(width: 2),
                                   BotonIcono(
                                     icono: Iconos.mensaje,
                                     tooltip: 'WhatsApp',
-                                    onPressed: () => Contacto.whatsApp(p.clienteTelefono),
+                                    onPressed: () => Avisos.abrir(context, Contacto.whatsApp(p.clienteTelefono)),
                                   ),
                                 ],
                               ),
@@ -589,7 +590,10 @@ class _FilaElemento extends StatelessWidget {
                       children: [
                         Expanded(child: Text(e.nombre, style: t.titleSmall?.copyWith(fontSize: 15.5))),
                         const SizedBox(width: 10),
-                        Text(Dinero.formatear(resultado.subtotal), style: t.titleSmall?.copyWith(fontSize: 15.5)),
+                        ImporteFila(
+                          Dinero.formatear(resultado.subtotal),
+                          estilo: t.titleSmall?.copyWith(fontSize: 15.5),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 1),

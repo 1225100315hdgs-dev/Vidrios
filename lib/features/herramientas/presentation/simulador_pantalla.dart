@@ -65,7 +65,7 @@ class _SimuladorPantallaState extends State<SimuladorPantalla> {
   bool _compartiendo = false;
 
   Future<void> _elegir(ImageSource origen) async {
-    final f = await FotoHerramienta.elegir(origen);
+    final f = await FotoHerramienta.elegir(context, origen);
     if (!mounted || f == null) return;
     setState(() {
       _foto = f;

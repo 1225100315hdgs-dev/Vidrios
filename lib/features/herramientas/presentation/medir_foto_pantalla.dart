@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/dinero.dart';
 import '../../../core/theme/iconos.dart';
 import '../../../core/widgets/avance.dart';
 import '../../presupuestos/presentation/medida_visual.dart';
@@ -68,7 +69,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
         );
 
   Future<void> _elegirFoto(ImageSource origen) async {
-    final f = await FotoHerramienta.elegir(origen);
+    final f = await FotoHerramienta.elegir(context, origen);
     if (!mounted || f == null) return;
     setState(() {
       _foto = f;
@@ -77,7 +78,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
   }
 
   void _usarPersonalizada(String v) {
-    final cm = double.tryParse(v.replaceAll(',', '.'));
+    final cm = Numero.desdeTexto(v);
     if (cm != null && cm > 0) setState(() => _referencia = Referencia.personalizada(cm));
   }
 

@@ -57,93 +57,111 @@ class _MensajesState extends ConsumerState<MensajesRapidosPantalla> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) {
-          final t = Theme.of(ctx).textTheme;
-          final tel = _telefonoDestino.replaceAll(RegExp(r'\D'), '');
-          Future<void> mejorar(String tono) async {
-            setSheet(() => _mejorando = true);
-            try {
-              final nuevo = await ref.read(servicioIAProvider).texto(PromptsIA.mejorarMensaje(texto.text, tono: tono));
-              if (nuevo.isNotEmpty) texto.text = nuevo;
-            } catch (e) {
-              if (ctx.mounted) Avisos.snack(ctx, ErroresIA.mensaje(e), error: true);
-            } finally {
-              if (ctx.mounted) setSheet(() => _mejorando = false);
+      builder: (ctx) => ConCampos(
+        campos: [texto],
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) {
+            final t = Theme.of(ctx).textTheme;
+            final tel = _telefonoDestino.replaceAll(RegExp(r'\D'), '');
+            Future<void> mejorar(String tono) async {
+              setSheet(() => _mejorando = true);
+              try {
+                final nuevo = await ref
+                    .read(servicioIAProvider)
+                    .texto(PromptsIA.mejorarMensaje(texto.text, tono: tono));
+                // Si cerró la hoja mientras Vidrín escribía, ya no hay dónde ponerlo.
+                if (nuevo.isNotEmpty && ctx.mounted) texto.text = nuevo;
+              } catch (e) {
+                if (ctx.mounted) Avisos.snack(ctx, ErroresIA.mensaje(e), error: true);
+              } finally {
+                _mejorando = false;
+                if (ctx.mounted) setSheet(() {});
+              }
             }
-          }
 
-          return Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(p.titulo, style: t.titleLarge),
-                const SizedBox(height: 4),
-                Text(
-                  tel.length >= 10
-                      ? 'Para ${_nombreDestino.isEmpty ? tel : _nombreDestino}'
-                      : 'Sin teléfono: se puede compartir por otra app.',
-                  style: t.bodySmall?.copyWith(color: Showroom.of(ctx).tenue),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  key: const Key('mensaje_texto'),
-                  controller: texto,
-                  minLines: 4,
-                  maxLines: 10,
-                  decoration: const InputDecoration(labelText: 'Mensaje (puedes editarlo)'),
-                ),
-                const SizedBox(height: 14),
-                Row(
+            return Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    VidrinAvatar(
-                      tamano: 34,
-                      flotar: false,
-                      estado: _mejorando ? EstadoVidrin.pensando : EstadoVidrin.reposo,
+                    Text(p.titulo, style: t.titleLarge),
+                    const SizedBox(height: 4),
+                    Text(
+                      tel.length >= 10
+                          ? 'Para ${_nombreDestino.isEmpty ? tel : _nombreDestino}'
+                          : 'Sin teléfono: se puede compartir por otra app.',
+                      style: t.bodySmall?.copyWith(color: Showroom.of(ctx).tenue),
                     ),
-                    const SizedBox(width: 10),
-                    Text(_mejorando ? 'Vidrín lo está mejorando' : 'Que Vidrín lo mejore', style: t.titleSmall),
+                    const SizedBox(height: 14),
+                    TextField(
+                      key: const Key('mensaje_texto'),
+                      controller: texto,
+                      minLines: 4,
+                      maxLines: 10,
+                      decoration: const InputDecoration(labelText: 'Mensaje (puedes editarlo)'),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        VidrinAvatar(
+                          tamano: 34,
+                          flotar: false,
+                          estado: _mejorando ? EstadoVidrin.pensando : EstadoVidrin.reposo,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(_mejorando ? 'Vidrín lo está mejorando' : 'Que Vidrín lo mejore', style: t.titleSmall),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final tono in const ['Más amable', 'Más formal', 'Más corto'])
+                          ActionChip(
+                            label: Text(tono),
+                            onPressed: _mejorando ? null : () => mejorar(tono.toLowerCase()),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    PrimaryButton(
+                      key: const Key('mensaje_whatsapp'),
+                      texto: 'Enviar por WhatsApp',
+                      icono: Iconos.mensaje,
+                      onPressed: tel.length < 10
+                          ? null
+                          : () async {
+                              final ok = await Contacto.whatsApp(tel, mensaje: texto.text.trim());
+                              if (!ok && ctx.mounted) {
+                                Avisos.snack(ctx, 'No se pudo abrir WhatsApp.', error: true);
+                              } else if (ctx.mounted) {
+                                Navigator.pop(ctx);
+                              }
+                            },
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: () {
+                        final mensaje = texto.text.trim();
+                        if (mensaje.isEmpty) {
+                          Avisos.snack(ctx, 'Escribe el mensaje primero.', error: true);
+                          return;
+                        }
+                        SharePlus.instance.share(ShareParams(text: mensaje));
+                      },
+                      icon: const Icon(Iconos.compartir),
+                      label: const Text('Compartir por otra app'),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final tono in const ['Más amable', 'Más formal', 'Más corto'])
-                      ActionChip(label: Text(tono), onPressed: _mejorando ? null : () => mejorar(tono.toLowerCase())),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                PrimaryButton(
-                  key: const Key('mensaje_whatsapp'),
-                  texto: 'Enviar por WhatsApp',
-                  icono: Iconos.mensaje,
-                  onPressed: tel.length < 10
-                      ? null
-                      : () async {
-                          final ok = await Contacto.whatsApp(tel, mensaje: texto.text.trim());
-                          if (!ok && ctx.mounted) {
-                            Avisos.snack(ctx, 'No se pudo abrir WhatsApp.', error: true);
-                          } else if (ctx.mounted) {
-                            Navigator.pop(ctx);
-                          }
-                        },
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: () => SharePlus.instance.share(ShareParams(text: texto.text.trim())),
-                  icon: const Icon(Iconos.compartir),
-                  label: const Text('Compartir por otra app'),
-                ),
-              ],
-            ),
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
     );
-    texto.dispose();
   }
 
   @override

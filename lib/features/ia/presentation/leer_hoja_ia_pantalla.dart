@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/dinero.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/iconos.dart';
 import '../../presupuestos/domain/presupuesto.dart';
@@ -43,7 +44,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
   String? _error;
 
   Future<void> _elegir(ImageSource origen) async {
-    final f = await FotoHerramienta.elegir(origen);
+    final f = await FotoHerramienta.elegir(context, origen);
     if (!mounted || f == null) return;
     setState(() {
       _foto = f;
@@ -85,6 +86,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
     final r = await showDialog<MedidaLeida>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text('Medida ${i + 1} (cm)'),
         content: Row(
           children: [
@@ -119,8 +121,8 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           FilledButton(
             onPressed: () {
-              final a = double.tryParse(ancho.text.replaceAll(',', '.'));
-              final h = double.tryParse(alto.text.replaceAll(',', '.'));
+              final a = Numero.desdeTexto(ancho.text);
+              final h = Numero.desdeTexto(alto.text);
               final p = int.tryParse(piezas.text) ?? 1;
               if (a == null || h == null || a <= 0 || h <= 0) return;
               Navigator.pop(ctx, MedidaLeida(ancho: a, alto: h, piezas: p < 1 ? 1 : p, nota: m.nota));
@@ -131,7 +133,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
       ),
     );
     // Sin dispose: el cuadro aún los usa mientras se cierra.
-    if (r != null) setState(() => _medidas![i] = r);
+    if (r != null && mounted) setState(() => _medidas![i] = r);
   }
 
   @override
@@ -350,16 +352,19 @@ class _HojaEjemplo extends StatelessWidget {
                 border: Border.all(color: k.linea),
                 boxShadow: k.sombraHoja,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final x in const ['1.20 × 1.50', '90 × 60', '1.80 × 1.10'])
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 11),
-                      child: Text(x, style: t.titleSmall?.copyWith(fontStyle: FontStyle.italic)),
-                    ),
-                ],
+              // Es un dibujo de una hoja: su letra no crece con la del teléfono.
+              child: MediaQuery.withNoTextScaling(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final x in const ['1.20 × 1.50', '90 × 60', '1.80 × 1.10'])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 11),
+                        child: Text(x, style: t.titleSmall?.copyWith(fontStyle: FontStyle.italic)),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

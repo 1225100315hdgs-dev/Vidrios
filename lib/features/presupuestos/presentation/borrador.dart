@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/calculos/calculadora_presupuesto.dart';
+import '../../../core/utilidades/fechas.dart';
 import '../../configuracion/domain/configuracion_negocio.dart';
 import '../domain/presupuesto.dart';
 
@@ -65,7 +66,7 @@ class BorradorPresupuesto {
     presupuestoId: p.id.isEmpty ? null : p.id,
     folio: p.folio,
     fecha: p.fecha,
-    cliente: p.cliente,
+    cliente: _conDatos(p.cliente),
     tipoTrabajo: p.tipoTrabajo,
     descripcion: p.descripcion,
     elementos: p.elementos,
@@ -86,7 +87,7 @@ class BorradorPresupuesto {
   /// hoy): mismo cliente y piezas para cambiar el vidrio o las medidas.
   factory BorradorPresupuesto.copiaDe(Presupuesto p) => BorradorPresupuesto(
     fecha: DateTime.now(),
-    cliente: p.cliente,
+    cliente: _conDatos(p.cliente),
     tipoTrabajo: p.tipoTrabajo,
     descripcion: p.descripcion,
     elementos: p.elementos,
@@ -102,6 +103,11 @@ class BorradorPresupuesto {
     condiciones: p.condiciones,
     fotosHoja: p.fotosHoja,
   );
+
+  /// Una copia guardada antes de elegir cliente vuelve sin datos: es «sin
+  /// cliente», no un cliente vacío (se veía «null» y dejaba guardar así).
+  static Map<String, dynamic>? _conDatos(Map<String, dynamic> cliente) =>
+      Leer.texto(cliente['nombre']).trim().isEmpty ? null : cliente;
 
   bool get vacio => cliente == null && elementos.isEmpty && fotosHoja.isEmpty;
 

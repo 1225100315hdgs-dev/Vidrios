@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utilidades/imagen.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/iconos.dart';
@@ -42,7 +43,7 @@ class _FotosMedidaState extends ConsumerState<FotosMedida> {
   bool get _editable => widget.onCambio != null;
 
   Future<void> _agregar(ImageSource origen) async {
-    final x = await ImagePicker().pickImage(source: origen, maxWidth: 2048);
+    final x = await elegirImagen(context, origen);
     if (x == null || !mounted) return;
     setState(() => _procesando = true);
     try {
@@ -109,52 +110,56 @@ class _FotosMedidaState extends ConsumerState<FotosMedida> {
       ),
     );
 
-    return SizedBox(
-      height: 84,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          if (_editable && !lleno) ...[
-            agregar(Iconos.camara, 'Tomar foto', ImageSource.camera, const Key('foto_medida_camara')),
-            agregar(Iconos.galeria, 'Galería', ImageSource.gallery, const Key('foto_medida_galeria')),
-          ],
-          if (_procesando)
-            const Padding(
-              padding: EdgeInsets.only(right: 8),
-              child: Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: AppTheme.radio)),
-            ),
-          for (var i = 0; i < widget.fotos.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Stack(
-                children: [
-                  _Miniatura(id: widget.fotos[i], onTap: () => _ver(i)),
-                  if (_editable)
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _quitar(widget.fotos[i]),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 6, 6, 14),
-                          child: Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(color: k.accion, shape: BoxShape.circle),
-                            child: Icon(Iconos.cerrar, size: 15, color: k.sobreAccion, semanticLabel: 'Quitar foto'),
+    // Mosaicos de tamaño fijo: su letra crece solo hasta donde cabe.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.4,
+      child: SizedBox(
+        height: 84,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            if (_editable && !lleno) ...[
+              agregar(Iconos.camara, 'Tomar foto', ImageSource.camera, const Key('foto_medida_camara')),
+              agregar(Iconos.galeria, 'Galería', ImageSource.gallery, const Key('foto_medida_galeria')),
+            ],
+            if (_procesando)
+              const Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: Shimmer(child: SkeletonBox(ancho: 84, alto: 84, radio: AppTheme.radio)),
+              ),
+            for (var i = 0; i < widget.fotos.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Stack(
+                  children: [
+                    _Miniatura(id: widget.fotos[i], onTap: () => _ver(i)),
+                    if (_editable)
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _quitar(widget.fotos[i]),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 6, 6, 14),
+                            child: Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(color: k.accion, shape: BoxShape.circle),
+                              child: Icon(Iconos.cerrar, size: 15, color: k.sobreAccion, semanticLabel: 'Quitar foto'),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          if (!_editable && widget.fotos.isEmpty)
-            Center(
-              child: Text('Sin fotos', style: TextStyle(color: k.tenue)),
-            ),
-        ],
+            if (!_editable && widget.fotos.isEmpty)
+              Center(
+                child: Text('Sin fotos', style: TextStyle(color: k.tenue)),
+              ),
+          ],
+        ),
       ),
     );
   }
