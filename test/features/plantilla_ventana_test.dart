@@ -13,6 +13,10 @@ import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dar
 
 void main() {
   testWidgets('cotizar ventana corrediza: hojas con un toque, iguales y holguras recordadas', (tester) async {
+    // Pantalla alta, como un teléfono, para que todo quepa sin trucos de scroll.
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({'plantilla_ventana_corrediza_traslape': 6.0});
     final prefs = await SharedPreferences.getInstance();
     List<ElementoPresupuesto>? resultado;
@@ -57,17 +61,20 @@ void main() {
 
     // Tres hojas con un toque: (150 + 12) / 3 - 4 = 50.
     await tester.ensureVisible(find.byKey(const Key('plantilla_hojas_3')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('plantilla_hojas_3')));
     await tester.pumpAndSettle();
     expect(find.text('3 × 50.0 × 116.0 cm'), findsWidgets);
 
     // Dos ventanas iguales: el doble de vidrios.
     await tester.ensureVisible(find.byKey(const Key('plantilla_iguales_mas')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('plantilla_iguales_mas')));
     await tester.pumpAndSettle();
     expect(find.text('6 × 50.0 × 116.0 cm'), findsWidgets);
 
     await tester.ensureVisible(find.byKey(const Key('plantilla_precio')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('plantilla_precio')), '500');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('plantilla_agregar')));
