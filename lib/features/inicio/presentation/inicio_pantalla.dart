@@ -564,7 +564,7 @@ class _Mosaico extends StatelessWidget {
             if (alto) const Spacer(),
             NumeroAnimado(
               valor: numero,
-              formato: formato ?? (v) => '${v.round()}',
+              formato: formato ?? ((v) => '${v.round()}'),
               style: (alto ? t.displaySmall : t.headlineMedium)?.copyWith(
                 color: blanco,
                 fontWeight: FontWeight.w800,
