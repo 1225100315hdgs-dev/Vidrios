@@ -48,13 +48,14 @@ class TituloPestana extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(titulo,
-            style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+        Text(titulo, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         if (subtitulo != null && subtitulo!.isNotEmpty)
-          Text(subtitulo!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+          Text(
+            subtitulo!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+          ),
       ],
     );
   }
@@ -62,10 +63,13 @@ class TituloPestana extends StatelessWidget {
 
 /// Círculo con las iniciales (cliente, usuario) sobre el degradado de la app.
 class AvatarIniciales extends StatelessWidget {
-  const AvatarIniciales(this.nombre, {super.key, this.tamano = 44});
+  const AvatarIniciales(this.nombre, {super.key, this.tamano = 44, this.colores});
 
   final String nombre;
   final double tamano;
+
+  /// Degradado propio (por ejemplo, el color del estado de la cotización).
+  final List<Color>? colores;
 
   static String iniciales(String nombre) {
     final partes = nombre.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -83,19 +87,11 @@ class AvatarIniciales extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: k.encabezado,
-        ),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colores ?? k.encabezado),
       ),
       child: Text(
         iniciales(nombre),
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-          fontSize: tamano * 0.38,
-        ),
+        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: tamano * 0.38),
       ),
     );
   }
