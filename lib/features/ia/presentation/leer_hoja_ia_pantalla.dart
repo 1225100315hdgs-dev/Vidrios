@@ -14,6 +14,7 @@ import '../../herramientas/presentation/foto_herramienta.dart';
 import '../data/servicio_ia.dart';
 import '../domain/ia.dart';
 import 'vidrin_avatar.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Leer la hoja de medidas con IA: el cliente trae sus medidas en papel, se
 /// toma la foto y la IA las pasa a una lista que se revisa y se convierte en
@@ -139,6 +140,12 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
               child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
+                EncabezadoHero(
+                  icono: Icons.document_scanner_rounded,
+                  titulo: 'Leer hoja con IA',
+                  subtitulo: 'Toma foto a la hoja de medidas y Vidrín arma la lista para cotizar.',
+                ),
+                const SizedBox(height: 16),
                 if (_foto == null)
                   GlassCard(
                     padding: const EdgeInsets.all(20),

@@ -11,6 +11,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../domain/optimizador_cortes.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Plan de corte de una cotización: cuántas hojas de vidrio se necesitan y
 /// dónde va cada pieza, con el aprovechamiento de cada hoja.
@@ -68,6 +69,12 @@ class _OptimizadorState extends ConsumerState<OptimizadorPantalla> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 900),
                     child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
+                      EncabezadoHero(
+                        icono: Icons.content_cut_rounded,
+                        titulo: p == null ? 'Optimizar cortes' : 'Cortes ${p.folio}',
+                        subtitulo: 'Acomoda las piezas en las hojas para desperdiciar menos vidrio.',
+                      ),
+                      const SizedBox(height: 16),
                       GlassCard(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Text('Tamaño de la hoja (cm)', style: t.titleMedium),

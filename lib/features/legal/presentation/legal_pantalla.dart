@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/config/datos_legales.dart';
 import '../../auth/data/auth_repositorio.dart';
+import '../../../core/widgets/moderno.dart';
 
 enum DocumentoLegal { privacidad, terminos }
 
@@ -80,6 +81,12 @@ class LegalPantalla extends StatelessWidget {
       body: ListView(
         padding: Espacios.lista(context, const EdgeInsets.all(20)),
         children: [
+          EncabezadoHero(
+            icono: Icons.gavel_rounded,
+            titulo: esPrivacidad ? 'Aviso de privacidad' : 'Términos y condiciones',
+            subtitulo: 'Versión $versionDocumentosLegales · léelo con calma',
+          ),
+          const SizedBox(height: 16),
           if (!DatosLegales.completos) ...[
             Card(
               color: Theme.of(context).colorScheme.tertiaryContainer,

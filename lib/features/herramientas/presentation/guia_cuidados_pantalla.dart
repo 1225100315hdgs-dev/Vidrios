@@ -10,6 +10,7 @@ import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../domain/guia_cuidados.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Guía de cuidados: un tema por tipo de vidrio o aluminio. Cada tema se
 /// puede mandar al cliente, o la guía completa al entregar el trabajo.
@@ -31,7 +32,6 @@ class GuiaCuidadosPantalla extends ConsumerWidget {
     final negocio = ref.watch(configuracionActualProvider).nombre;
     final c = Theme.of(context).colorScheme;
     final k = CristalTheme.of(context);
-    final t = Theme.of(context).textTheme;
 
     void compartir(String texto, String asunto) =>
         SharePlus.instance.share(ShareParams(text: texto, subject: asunto));
@@ -47,9 +47,12 @@ class GuiaCuidadosPantalla extends ConsumerWidget {
               child: ListView(
                 padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
                 children: [
-                  Text('Mándala al cliente cuando entregues el trabajo: el vidrio dura '
-                      'más y te recomienda por el buen servicio.',
-                      style: t.bodyLarge),
+                  const EncabezadoHero(
+                    icono: Icons.cleaning_services_rounded,
+                    titulo: 'Guía de cuidados',
+                    subtitulo: 'Mándala al cliente cuando entregues el trabajo: el vidrio dura '
+                        'más y te recomienda por el buen servicio.',
+                  ),
                   const SizedBox(height: 14),
                   for (var i = 0; i < GuiaCuidados.temas.length; i++)
                     EntradaEscalonada(

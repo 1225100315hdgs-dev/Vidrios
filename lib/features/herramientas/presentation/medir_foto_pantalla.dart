@@ -14,6 +14,7 @@ import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../domain/medicion_foto.dart';
 import 'foto_herramienta.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Medición con la cámara ("realidad aumentada" simulada): se toma una foto
 /// con un objeto de tamaño conocido pegado a la pared o al marco, se marca
@@ -149,6 +150,12 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
         child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
+          EncabezadoHero(
+            icono: Icons.straighten_rounded,
+            titulo: 'Medir con foto',
+            subtitulo: 'Medidas aproximadas usando un objeto de referencia.',
+          ),
+          const SizedBox(height: 16),
           GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Cómo tomar la foto', style: t.titleMedium),

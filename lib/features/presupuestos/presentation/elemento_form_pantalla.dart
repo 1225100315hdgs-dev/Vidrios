@@ -18,6 +18,7 @@ import '../../catalogo/presentation/producto_rapido.dart';
 import '../domain/presupuesto.dart';
 import 'fotos_medida.dart';
 import 'medida_visual.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Captura de un elemento con cálculo en tiempo real. Devuelve el
 /// ElementoPresupuesto con Navigator.pop.
@@ -237,6 +238,12 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
         child: ListView(
           padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 16, 16, 140)),
           children: [
+            EncabezadoHero(
+              icono: Icons.tune_rounded,
+              titulo: _e == null ? 'Pieza con detalles' : 'Editar pieza',
+              subtitulo: 'Medidas, vidrio, mano de obra, accesorios y fotos.',
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               key: const Key('elemento_nombre'),
               controller: _nombre,

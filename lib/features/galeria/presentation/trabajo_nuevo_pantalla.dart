@@ -12,6 +12,7 @@ import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/galeria_repositorio.dart';
 import '../domain/trabajo.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Alta de un trabajo: título, cliente opcional y dos fotos (antes y
 /// después). Las fotos se comprimen en otro hilo antes de guardarlas.
@@ -155,6 +156,12 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
         child: ListView(
           padding: Espacios.lista(context, const EdgeInsets.all(16)),
           children: [
+            EncabezadoHero(
+              icono: Icons.add_a_photo_rounded,
+              titulo: 'Nuevo trabajo',
+              subtitulo: 'Sube una foto de antes y otra de después para presumirlo.',
+            ),
+            const SizedBox(height: 16),
             Row(children: [
               _foto('antes', 'Antes', _antes),
               const SizedBox(width: 12),

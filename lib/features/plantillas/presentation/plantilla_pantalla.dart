@@ -12,6 +12,7 @@ import '../../catalogo/domain/catalogo.dart';
 import '../../catalogo/presentation/producto_rapido.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../domain/plantilla.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Icono de cada plantilla (solo interfaz).
 IconData iconoPlantilla(PlantillaTrabajo p) => switch (p.tipo) {
@@ -235,6 +236,12 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
       body: ListView(
         padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 120)),
         children: [
+          EncabezadoHero(
+            icono: Icons.auto_awesome_motion_rounded,
+            titulo: _p.nombre,
+            subtitulo: _p.descripcion,
+          ),
+          const SizedBox(height: 16),
           Seccion(
             titulo: 'Medidas',
             icono: Icons.straighten_rounded,

@@ -10,6 +10,7 @@ import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
 import '../data/clientes_repositorio.dart';
 import '../domain/cliente.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Alta y edición de cliente con detección de duplicados por teléfono.
 /// Si se abre con [rapido] = true (desde el presupuesto), solo pide nombre y
@@ -139,6 +140,12 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
               child: ListView(
                 padding: Espacios.lista(context, const EdgeInsets.all(16)),
                 children: [
+                  EncabezadoHero(
+                    icono: Icons.person_add_alt_1_rounded,
+                    titulo: edicion ? 'Editar cliente' : 'Nuevo cliente',
+                    subtitulo: 'Los campos con * son obligatorios.',
+                  ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     key: const Key('cliente_nombre'),
                     controller: _nombre,

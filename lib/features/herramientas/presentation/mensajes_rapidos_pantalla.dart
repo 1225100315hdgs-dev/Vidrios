@@ -14,6 +14,7 @@ import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../ia/data/servicio_ia.dart';
 import '../../ia/domain/ia.dart';
 import '../domain/mensajes_rapidos.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Mensajes rápidos por WhatsApp: se elige el cliente (o se escribe un
 /// teléfono), luego la plantilla; el texto se puede ajustar antes de enviar.
@@ -167,6 +168,12 @@ class _MensajesState extends ConsumerState<MensajesRapidosPantalla> {
               child: ListView(
                 padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
                 children: [
+                  EncabezadoHero(
+                    icono: Icons.quickreply_rounded,
+                    titulo: 'Mensajes rápidos',
+                    subtitulo: 'Plantillas de WhatsApp listas para mandar: medidas, seguimiento y avisos.',
+                  ),
+                  const SizedBox(height: 16),
                   GlassCard(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Text('¿A quién?', style: t.titleMedium),

@@ -13,6 +13,7 @@ import '../../clientes/data/clientes_repositorio.dart';
 import '../../clientes/domain/cliente.dart';
 import '../data/visitas_repositorio.dart';
 import '../domain/visita.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Agendar o editar una visita técnica.
 class VisitaFormPantalla extends ConsumerStatefulWidget {
@@ -139,6 +140,12 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
               child: Form(
                 key: _form,
                 child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
+                  EncabezadoHero(
+                    icono: Icons.event_available_rounded,
+                    titulo: editando ? 'Editar visita' : 'Agendar visita',
+                    subtitulo: 'Te recordamos una hora antes y la confirmas por WhatsApp.',
+                  ),
+                  const SizedBox(height: 16),
                   GlassCard(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Text('Cliente', style: t.titleMedium),

@@ -9,6 +9,7 @@ import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
 import '../data/catalogo_repositorio.dart';
 import '../domain/catalogo.dart';
+import '../../../core/widgets/moderno.dart';
 
 /// Alta y edición de material (solo administrador; la ruta está protegida).
 class MaterialFormPantalla extends ConsumerStatefulWidget {
@@ -138,6 +139,12 @@ class _MaterialFormState extends ConsumerState<MaterialFormPantalla> {
               child: ListView(
                 padding: Espacios.lista(context, const EdgeInsets.all(16)),
                 children: [
+                  EncabezadoHero(
+                    icono: Icons.window_rounded,
+                    titulo: _nuevo ? 'Nuevo material' : 'Editar material',
+                    subtitulo: 'Precio, grosor y medidas de la hoja.',
+                  ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _nombre,
                     textCapitalization: TextCapitalization.sentences,
@@ -382,6 +389,12 @@ class _AccesorioFormState extends ConsumerState<AccesorioFormPantalla> {
               child: ListView(
                 padding: Espacios.lista(context, const EdgeInsets.all(16)),
                 children: [
+                  EncabezadoHero(
+                    icono: Icons.hardware_rounded,
+                    titulo: _nuevo ? 'Nuevo accesorio' : 'Editar accesorio',
+                    subtitulo: 'Herrajes, perfiles y lo que se cobra por pieza.',
+                  ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _nombre,
                     textCapitalization: TextCapitalization.sentences,
