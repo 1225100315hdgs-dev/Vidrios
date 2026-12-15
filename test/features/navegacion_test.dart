@@ -147,8 +147,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('rapida_agregar')));
     await tester.pumpAndSettle();
-    expect(find.text('Pieza 2'), findsOneWidget);
-    expect(find.text('Pieza 3'), findsOneWidget);
+    // Se agregaron las dos medidas de un jalón (la lista puede no tener ya
+    // en pantalla la tercera pieza, por eso se revisa el aviso).
+    expect(find.text('2 piezas agregadas'), findsOneWidget);
+    expect(find.text('Pieza 2', skipOffstage: false), findsOneWidget);
     // La hoja de medidas del cliente se puede fotografiar.
     expect(find.byKey(const Key('flujo_fotos_hoja')), findsOneWidget);
   });
