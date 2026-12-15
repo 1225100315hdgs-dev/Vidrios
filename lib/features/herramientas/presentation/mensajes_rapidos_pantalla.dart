@@ -1,0 +1,289 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../core/utilidades/contacto.dart';
+import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/fondo_cristal.dart';
+import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/primary_button.dart';
+import '../../clientes/data/clientes_repositorio.dart';
+import '../../clientes/domain/cliente.dart';
+import '../../configuracion/data/configuracion_repositorio.dart';
+import '../../ia/data/servicio_ia.dart';
+import '../../ia/domain/ia.dart';
+import '../domain/mensajes_rapidos.dart';
+
+/// Mensajes rápidos por WhatsApp: se elige el cliente (o se escribe un
+/// teléfono), luego la plantilla; el texto se puede ajustar antes de enviar.
+class MensajesRapidosPantalla extends ConsumerStatefulWidget {
+  const MensajesRapidosPantalla({super.key, this.clienteId});
+
+  /// Cliente ya elegido (al abrir desde su ficha).
+  final String? clienteId;
+
+  @override
+  ConsumerState<MensajesRapidosPantalla> createState() => _MensajesState();
+}
+
+class _MensajesState extends ConsumerState<MensajesRapidosPantalla> {
+  Cliente? _cliente;
+  bool _clienteIniciado = false;
+  final _telefono = TextEditingController();
+  final _nombre = TextEditingController();
+  String? _categoria;
+  bool _mejorando = false;
+
+  @override
+  void dispose() {
+    _telefono.dispose();
+    _nombre.dispose();
+    super.dispose();
+  }
+
+  String get _nombreDestino => _cliente?.nombre ?? _nombre.text.trim();
+  String get _telefonoDestino => _cliente?.telefono ?? _telefono.text.trim();
+
+  Future<void> _abrir(PlantillaMensaje p) async {
+    final negocio = ref.read(configuracionActualProvider).nombre;
+    final texto = TextEditingController(
+        text: p.rellenar(cliente: _nombreDestino, negocio: negocio));
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
+        final t = Theme.of(ctx).textTheme;
+        final tel = _telefonoDestino.replaceAll(RegExp(r'\D'), '');
+        Future<void> mejorar(String tono) async {
+          setSheet(() => _mejorando = true);
+          try {
+            final nuevo = await ref
+                .read(servicioIAProvider)
+                .texto(PromptsIA.mejorarMensaje(texto.text, tono: tono));
+            if (nuevo.isNotEmpty) texto.text = nuevo;
+          } catch (e) {
+            if (ctx.mounted) Avisos.snack(ctx, ErroresIA.mensaje(e), error: true);
+          } finally {
+            if (ctx.mounted) setSheet(() => _mejorando = false);
+          }
+        }
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(p.titulo, style: t.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              tel.length >= 10
+                  ? 'Para ${_nombreDestino.isEmpty ? tel : _nombreDestino}'
+                  : 'Sin teléfono: se puede compartir por otra app.',
+              style: t.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('mensaje_texto'),
+              controller: texto,
+              minLines: 4,
+              maxLines: 10,
+              decoration: const InputDecoration(labelText: 'Mensaje (puedes editarlo)'),
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Icon(Icons.auto_awesome_rounded, size: 18, color: Theme.of(ctx).colorScheme.primary),
+              const SizedBox(width: 6),
+              Text('Mejorar con Vidrín:', style: t.labelLarge),
+              if (_mejorando) ...[
+                const SizedBox(width: 10),
+                const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              ],
+            ]),
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, children: [
+              for (final tono in const ['Más amable', 'Más formal', 'Más corto'])
+                ActionChip(
+                  label: Text(tono),
+                  onPressed: _mejorando ? null : () => mejorar(tono.toLowerCase()),
+                ),
+            ]),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              key: const Key('mensaje_whatsapp'),
+              texto: 'Enviar por WhatsApp',
+              icono: Icons.chat_rounded,
+              onPressed: tel.length < 10
+                  ? null
+                  : () async {
+                      final ok = await Contacto.whatsApp(tel, mensaje: texto.text.trim());
+                      if (!ok && ctx.mounted) {
+                        Avisos.snack(ctx, 'No se pudo abrir WhatsApp.', error: true);
+                      } else if (ctx.mounted) {
+                        Navigator.pop(ctx);
+                      }
+                    },
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () =>
+                  SharePlus.instance.share(ShareParams(text: texto.text.trim())),
+              icon: const Icon(Icons.share_rounded),
+              label: const Text('Compartir por otra app'),
+            ),
+          ]),
+        );
+      }),
+    );
+    texto.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clientes = ref.watch(clientesProvider).value ?? const <Cliente>[];
+    if (!_clienteIniciado && widget.clienteId != null && clientes.isNotEmpty) {
+      _clienteIniciado = true;
+      for (final c in clientes) {
+        if (c.id == widget.clienteId) _cliente = c;
+      }
+    }
+    final activos = clientes.where((c) => !c.archivado).toList()
+      ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    final negocio = ref.watch(configuracionActualProvider).nombre;
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final lista = MensajesRapidos.plantillas
+        .where((p) => _categoria == null || p.categoria == _categoria)
+        .toList();
+
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(title: const Text('Mensajes rápidos')),
+      body: FondoCristal(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                children: [
+                  GlassCard(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('¿A quién?', style: t.titleMedium),
+                      const SizedBox(height: 10),
+                      Autocomplete<Cliente>(
+                        key: const Key('mensaje_cliente'),
+                        initialValue: TextEditingValue(text: _cliente?.nombre ?? ''),
+                        displayStringForOption: (c) => c.nombre,
+                        optionsBuilder: (v) {
+                          final q = v.text.trim().toLowerCase();
+                          if (q.isEmpty) return activos.take(8);
+                          return activos.where((c) =>
+                              c.nombre.toLowerCase().contains(q) || c.telefono.contains(q));
+                        },
+                        onSelected: (c) => setState(() => _cliente = c),
+                        fieldViewBuilder: (context, ctrl, foco, enviar) => TextField(
+                          controller: ctrl,
+                          focusNode: foco,
+                          decoration: InputDecoration(
+                            labelText: 'Cliente guardado',
+                            prefixIcon: const Icon(Icons.person_search_rounded),
+                            suffixIcon: _cliente == null
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Quitar',
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: () {
+                                      ctrl.clear();
+                                      setState(() => _cliente = null);
+                                    },
+                                  ),
+                          ),
+                          onChanged: (_) {
+                            if (_cliente != null) setState(() => _cliente = null);
+                          },
+                        ),
+                      ),
+                      if (_cliente == null) ...[
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _nombre,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: const InputDecoration(labelText: 'O escribe nombre'),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              key: const Key('mensaje_telefono'),
+                              controller: _telefono,
+                              keyboardType: TextInputType.phone,
+                              decoration: const InputDecoration(labelText: 'Teléfono (10 dígitos)'),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ),
+                        ]),
+                      ] else ...[
+                        const SizedBox(height: 8),
+                        Text('WhatsApp: ${_cliente!.telefono}',
+                            style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                      ],
+                    ]),
+                  ),
+                  const SizedBox(height: 14),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: const Text('Todos'),
+                          selected: _categoria == null,
+                          onSelected: (_) => setState(() => _categoria = null),
+                        ),
+                      ),
+                      for (final cat in MensajesRapidos.categorias)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(cat),
+                            selected: _categoria == cat,
+                            onSelected: (_) => setState(() => _categoria = cat),
+                          ),
+                        ),
+                    ]),
+                  ),
+                  const SizedBox(height: 10),
+                  for (final p in lista)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: GlassCard(
+                        key: Key('plantilla_${p.id}'),
+                        onTap: () => _abrir(p),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Expanded(child: Text(p.titulo, style: t.titleMedium)),
+                            Text(p.categoria,
+                                style: t.labelMedium?.copyWith(color: cs.primary)),
+                          ]),
+                          const SizedBox(height: 6),
+                          Text(
+                            p.rellenar(cliente: _nombreDestino, negocio: negocio),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                          ),
+                        ]),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
