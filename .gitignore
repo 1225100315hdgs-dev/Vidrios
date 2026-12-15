@@ -61,3 +61,5 @@ android/key.properties
 
 # Registro local del script de compilacion
 tool/registro.txt
+tool/pruebas.txt
+tool/compilacion.txt

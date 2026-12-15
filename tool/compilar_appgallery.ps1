@@ -138,10 +138,17 @@ $t = $t -replace 'applicationId = "[^"]+"', "applicationId = `"$appId`""
 Set-Content $g $t -NoNewline
 
 Paso 7 'Pruebas y compilación'
-flutter test
-if ($LASTEXITCODE -ne 0) { Write-Host 'Fallaron pruebas: copia el error y pégalo en el chat.' -ForegroundColor Red; exit 1 }
-flutter build apk --release
-if ($LASTEXITCODE -ne 0) { Write-Host 'Falló la compilación: copia el error y pégalo en el chat.' -ForegroundColor Red; exit 1 }
+# La salida completa queda en tool\pruebas.txt y tool\compilacion.txt.
+$ErrorActionPreference = 'Continue'
+cmd /c "flutter test --no-pub -r expanded > tool\pruebas.txt 2>&1"
+$codigo = $LASTEXITCODE
+Get-Content tool\pruebas.txt -Tail 15
+if ($codigo -ne 0) { Write-Host 'Fallaron pruebas: el detalle está en tool\pruebas.txt' -ForegroundColor Red; exit 1 }
+cmd /c "flutter build apk --release > tool\compilacion.txt 2>&1"
+$codigo = $LASTEXITCODE
+Get-Content tool\compilacion.txt -Tail 15
+if ($codigo -ne 0) { Write-Host 'Falló la compilación: el detalle está en tool\compilacion.txt' -ForegroundColor Red; exit 1 }
+$ErrorActionPreference = 'Stop'
 
 Paso 8 'Listo'
 $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*(.+)$').Matches[0].Groups[1].Value.Trim()

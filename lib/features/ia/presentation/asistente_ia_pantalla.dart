@@ -66,11 +66,11 @@ class _AsistenteIAState extends ConsumerState<AsistenteIAPantalla> {
         ],
       ),
       body: FondoCristal(
-        child: const SafeArea(
+        child: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 760),
-              child: ChatVidrin(),
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: const ChatVidrin(),
             ),
           ),
         ),
