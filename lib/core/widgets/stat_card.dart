@@ -63,14 +63,14 @@ class StatCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(9),
+            padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               color: t.fondo,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icono, color: t.contenido, size: 22),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -88,7 +88,7 @@ class StatCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(titulo,
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: texto.bodySmall?.copyWith(color: c.onSurfaceVariant)),
           if (detalle != null)

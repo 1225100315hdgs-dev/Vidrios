@@ -66,7 +66,12 @@ class GlassCard extends StatelessWidget {
               ),
             ),
           ),
-          Padding(padding: padding, child: child),
+          // Material transparente: las filas (ListTile) e InkWell de adentro
+          // pintan su resaltado sobre el vidrio y no debajo de él.
+          Padding(
+            padding: padding,
+            child: Material(type: MaterialType.transparency, child: child),
+          ),
           // Borde de cristal: más brillante arriba a la izquierda (donde
           // "pega la luz") y casi invisible abajo a la derecha.
           Positioned.fill(

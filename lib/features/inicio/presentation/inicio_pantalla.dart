@@ -217,7 +217,7 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 1.2,
+                  childAspectRatio: 1.1,
                   children: [
                     StatCard(
                       titulo: 'Cotizaciones del mes',
