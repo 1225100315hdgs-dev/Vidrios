@@ -1,0 +1,414 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../core/errores/fallo.dart';
+import '../../../core/router/rutas.dart';
+import '../../../core/sesion/sesion.dart';
+import '../../../core/utilidades/contacto.dart';
+import '../../../core/utilidades/dinero.dart';
+import '../../../core/utilidades/fechas.dart';
+import '../../../core/widgets/comunes.dart';
+import '../../configuracion/data/configuracion_repositorio.dart';
+import '../../portal/presentation/con_cliente_card.dart';
+import '../../trabajo/presentation/linea_trabajo.dart';
+import '../data/presupuestos_repositorio.dart';
+import '../domain/lista_corte.dart';
+import '../domain/presupuesto.dart';
+import '../domain/venta.dart';
+import 'estado_chip.dart';
+import 'fotos_medida.dart';
+
+final _presupuestoProvider = StreamProvider.autoDispose.family<Presupuesto?, String>(
+    (ref, id) => ref.watch(presupuestosRepositorioProvider).observar(id));
+final _ventaProvider = StreamProvider.autoDispose.family<Venta?, String>(
+    (ref, id) => ref.watch(presupuestosRepositorioProvider).ventaDe(id));
+
+class PresupuestoDetallePantalla extends ConsumerWidget {
+  const PresupuestoDetallePantalla({super.key, required this.presupuestoId});
+  final String presupuestoId;
+
+  Future<void> _cambiarEstado(BuildContext context, WidgetRef ref, Presupuesto p) async {
+    final sesion = ref.read(sesionActualProvider);
+    final opciones = p.estado.siguientes
+        .where((e) => p.estado != EstadoPresupuesto.aceptado || sesion.esAdmin)
+        .toList();
+    if (opciones.isEmpty) {
+      Avisos.snack(context, 'Este presupuesto ya no cambia de estado.');
+      return;
+    }
+    final nuevo = await showModalBottomSheet<EstadoPresupuesto>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final e in opciones)
+            ListTile(
+              leading: EstadoChip(e),
+              title: Text(switch (e) {
+                EstadoPresupuesto.borrador => 'Regresar a borrador para editarlo',
+                EstadoPresupuesto.pendiente => 'Finalizar (pendiente de enviar)',
+                EstadoPresupuesto.enviado => 'Marcar como enviado al cliente',
+                EstadoPresupuesto.aceptado => 'El cliente lo aceptó',
+                EstadoPresupuesto.rechazado => 'El cliente lo rechazó',
+                EstadoPresupuesto.cancelado => 'Cancelar',
+                EstadoPresupuesto.vencido => 'Vencido',
+              }),
+              onTap: () => Navigator.pop(ctx, e),
+            ),
+        ]),
+      ),
+    );
+    if (nuevo == null || !context.mounted) return;
+
+    MotivoRechazo? motivo;
+    if (nuevo == EstadoPresupuesto.rechazado) {
+      motivo = await showDialog<MotivoRechazo>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: const Text('¿Por qué lo rechazó?'),
+          children: [
+            for (final m in MotivoRechazo.values)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, m),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(m.etiqueta),
+                ),
+              ),
+          ],
+        ),
+      );
+      if (motivo == null) return;
+    } else if (nuevo == EstadoPresupuesto.cancelado) {
+      if (!context.mounted) return;
+      final ok = await Avisos.confirmar(context,
+          titulo: 'Cancelar presupuesto',
+          mensaje: '¿Cancelar ${p.folio}? No se puede deshacer.',
+          aceptar: 'Cancelar presupuesto',
+          destructivo: true);
+      if (!ok) return;
+    }
+    try {
+      await ref
+          .read(presupuestosRepositorioProvider)
+          .cambiarEstado(p, nuevo, motivo: motivo);
+      if (context.mounted) Avisos.snack(context, 'Estado: ${nuevo.etiqueta}');
+    } catch (e) {
+      if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
+    }
+  }
+
+  /// Muestra la lista de corte y permite mandarla al taller (WhatsApp, etc.).
+  Future<void> _listaCorte(BuildContext context, Presupuesto p) async {
+    final texto = ListaCorte.texto(p);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Lista de corte', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints:
+                  BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.55),
+              child: SingleChildScrollView(
+                child: SelectableText(texto,
+                    style: const TextStyle(fontFamily: 'monospace', height: 1.4)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              key: const Key('lista_corte_compartir'),
+              onPressed: () => SharePlus.instance
+                  .share(ShareParams(text: texto, subject: 'Lista de corte ${p.folio}')),
+              icon: const Icon(Icons.send_rounded),
+              label: const Text('Mandar al taller'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _duplicar(BuildContext context, WidgetRef ref, Presupuesto p) async {
+    try {
+      final copia = await ref
+          .read(presupuestosRepositorioProvider)
+          .duplicar(p, ref.read(configuracionActualProvider));
+      if (!context.mounted) return;
+      Avisos.snack(context, 'Se creó ${copia.folio}');
+      context.pushReplacement(Rutas.presupuesto(copia.id));
+    } catch (e) {
+      if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
+    }
+  }
+
+  Future<void> _convertir(BuildContext context, WidgetRef ref, Presupuesto p) async {
+    final ok = await Avisos.confirmar(context,
+        titulo: 'Convertir en venta',
+        mensaje: 'Se registrará una venta por ${Dinero.formatear(p.totalCentavos)} '
+            'con el total congelado de ${p.folio}.',
+        aceptar: 'Convertir');
+    if (!ok) return;
+    try {
+      await ref.read(presupuestosRepositorioProvider).convertirEnVenta(p);
+      if (context.mounted) Avisos.snack(context, 'Venta registrada');
+    } catch (e) {
+      if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sesion = ref.watch(sesionActualProvider);
+    return ref.watch(_presupuestoProvider(presupuestoId)).when(
+          loading: () => Scaffold(appBar: AppBar(), body: const ListaEsqueleto()),
+          error: (e, _) => Scaffold(
+              appBar: AppBar(),
+              body: EstadoVacio(icono: Icons.error_outline, titulo: Fallo.mensajeDe(e))),
+          data: (p) {
+            if (p == null) {
+              return Scaffold(
+                  appBar: AppBar(),
+                  body: const EstadoVacio(
+                      icono: Icons.search_off, titulo: 'El presupuesto no existe'));
+            }
+            final r = p.resultado;
+            final efectivo = p.estadoEfectivo();
+            final puedeEditar = p.estado == EstadoPresupuesto.borrador &&
+                (sesion.esAdmin || p.creadoPor == sesion.uid);
+            final venta = ref.watch(_ventaProvider(p.id)).value;
+
+            return Scaffold(
+              appBar: AppBar(
+                title: Text(p.folio),
+                actions: [
+                  if (puedeEditar)
+                    IconButton(
+                      tooltip: 'Editar',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => context.push(Rutas.presupuestoEditar(p.id)),
+                    ),
+                  IconButton(
+                    tooltip: 'Duplicar',
+                    icon: const Icon(Icons.copy_all_outlined),
+                    onPressed: () => _duplicar(context, ref, p),
+                  ),
+                  IconButton(
+                    key: const Key('detalle_optimizar'),
+                    tooltip: 'Optimizar cortes (hojas de vidrio)',
+                    icon: const Icon(Icons.grid_view_rounded),
+                    onPressed: () => context.push(Rutas.cortes(p.id)),
+                  ),
+                  IconButton(
+                    key: const Key('detalle_lista_corte'),
+                    tooltip: 'Lista de corte para el taller',
+                    icon: const Icon(Icons.content_cut_rounded),
+                    onPressed: () => _listaCorte(context, p),
+                  ),
+                  IconButton(
+                    tooltip: 'Vista previa y PDF',
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    onPressed: () => context.push(Rutas.vistaPrevia(p.id)),
+                  ),
+                ],
+              ),
+              body: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (p.folioTemporal)
+                    Card(
+                      color: Theme.of(context).colorScheme.tertiaryContainer,
+                      child: const ListTile(
+                        leading: Icon(Icons.cloud_upload_outlined),
+                        title: Text('Folio temporal'),
+                        subtitle: Text('Se guardó sin conexión. El folio '
+                            'definitivo se asigna al reconectar.'),
+                      ),
+                    ),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Expanded(
+                            child: Text(Dinero.formatear(p.totalCentavos),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(fontWeight: FontWeight.bold)),
+                          ),
+                          EstadoChip(efectivo),
+                        ]),
+                        const SizedBox(height: 8),
+                        FilaImporte('Fecha', Fechas.corta(p.fecha)),
+                        FilaImporte('Vigente hasta', Fechas.corta(p.vigenteHasta),
+                            color: efectivo == EstadoPresupuesto.vencido
+                                ? Theme.of(context).colorScheme.error
+                                : null),
+                        FilaImporte('Trabajo', p.tipoTrabajo.etiqueta),
+                        FilaImporte('Elaboró', p.creadoPorNombre),
+                        if (p.motivoRechazo != null)
+                          FilaImporte('Motivo de rechazo', p.motivoRechazo!.etiqueta),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => _cambiarEstado(context, ref, p),
+                            icon: const Icon(Icons.swap_horiz),
+                            label: const Text('Cambiar estado'),
+                          ),
+                        ),
+                        if (p.estado == EstadoPresupuesto.aceptado) ...[
+                          const SizedBox(height: 8),
+                          if (venta == null)
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () => _convertir(context, ref, p),
+                                icon: const Icon(Icons.point_of_sale_outlined),
+                                label: const Text('Convertir en venta'),
+                              ),
+                            )
+                          else
+                            FilaImporte('Venta',
+                                '${venta.estado.etiqueta} · ${Dinero.formatear(venta.totalCentavos)}'),
+                        ],
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SeguimientoTrabajo(presupuesto: p),
+                  const SizedBox(height: 12),
+                  ConClienteCard(presupuesto: p),
+                  const SizedBox(height: 12),
+                  Seccion(
+                    titulo: 'Cliente',
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(p.clienteNombre,
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(p.clienteTelefono),
+                      if (p.descripcion.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(p.descripcion),
+                      ],
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, children: [
+                        OutlinedButton.icon(
+                          onPressed: () => Contacto.llamar(p.clienteTelefono),
+                          icon: const Icon(Icons.call_outlined),
+                          label: const Text('Llamar'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => Contacto.whatsApp(p.clienteTelefono),
+                          icon: const Icon(Icons.chat_outlined),
+                          label: const Text('WhatsApp'),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                  if (p.fotosHoja.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Seccion(
+                      titulo: 'Hoja de medidas del cliente',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Medidas que entregó el cliente el ${Fechas.corta(p.fecha)}. '
+                            'Toca una foto para mostrarla en grande.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 8),
+                          FotosMedida(
+                            key: const Key('detalle_fotos_hoja'),
+                            fotos: p.fotosHoja,
+                            titulo: 'Hoja de medidas del cliente',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Seccion(
+                    titulo: 'Elementos',
+                    child: Column(children: [
+                      for (var i = 0; i < p.elementos.length && i < r.elementos.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('${i + 1}. ${p.elementos[i].nombre}',
+                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                            Text(
+                              '${p.elementos[i].descripcionMaterial} · '
+                              '${Numero.corto(p.elementos[i].anchoCm)} × ${Numero.corto(p.elementos[i].altoCm)} cm · '
+                              '${p.elementos[i].cantidad} pza · ${Dinero.formatear(p.elementos[i].precioM2Centavos)}/m²'
+                              '${p.elementos[i].precioEspecial ? ' (precio especial)' : ''}',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+                            ),
+                            FilaImporte(Numero.area(r.elementos[i].areaTotalM2),
+                                Dinero.formatear(r.elementos[i].subtotal)),
+                            if (p.elementos[i].fotos.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              FotosMedida(fotos: p.elementos[i].fotos),
+                            ],
+                          ]),
+                        ),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  Seccion(
+                    titulo: 'Totales',
+                    child: Column(children: [
+                      FilaImporte('Suma de elementos', Dinero.formatear(r.sumaElementos)),
+                      for (final a in p.adicionales)
+                        FilaImporte(a.concepto, Dinero.formatear(a.montoCentavos)),
+                      if (r.margen > 0) FilaImporte('Cargo adicional', Dinero.formatear(r.margen)),
+                      if (r.descuento > 0)
+                        FilaImporte('Descuento', '− ${Dinero.formatear(r.descuento)}'),
+                      if (p.parametros.aplicaIva) ...[
+                        FilaImporte('Base', Dinero.formatear(r.baseGravable)),
+                        FilaImporte('IVA ${Numero.corto(p.parametros.ivaPct)}%',
+                            Dinero.formatear(r.iva)),
+                      ],
+                      const Divider(),
+                      FilaImporte('Total', Dinero.formatear(r.total), resaltar: true),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Los precios son una copia guardada al cotizar: no cambian '
+                        'si se actualiza el catálogo.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  Seccion(
+                    titulo: 'Historial de estados',
+                    child: Column(children: [
+                      for (final h in p.historial.reversed)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: EstadoChip(h.estado),
+                          title: Text(Fechas.conHora(h.fecha)),
+                          subtitle: Text(
+                              '${h.usuarioNombre}${h.motivo != null ? ' · ${h.motivo}' : ''}'),
+                        ),
+                    ]),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+  }
+}
