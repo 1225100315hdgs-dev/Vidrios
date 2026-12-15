@@ -20,7 +20,7 @@ val hayLlave = rootProject.file("key.properties").exists()
 
 android {
     namespace = "com.tunegocio.vidrio_presupuestos"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // flutter_local_notifications y androidx.core 1.19 lo piden
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

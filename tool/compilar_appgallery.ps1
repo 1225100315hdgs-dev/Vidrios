@@ -132,6 +132,7 @@ val propiedadesLlave = Properties().apply {
   $t = $t -replace '(?m)^\s*buildTypes \{', $firma
   $t = $t -replace 'signingConfig = signingConfigs\.getByName\("debug"\)', 'signingConfig = signingConfigs.getByName("release")'
 }
+$t = $t -replace 'compileSdk = [^\r\n]+', 'compileSdk = 37'
 $t = $t -replace 'minSdk = [^\r\n]+', 'minSdk = 24'
 $t = $t -replace 'targetSdk = [^\r\n]+', 'targetSdk = 36'
 $t = $t -replace 'applicationId = "[^"]+"', "applicationId = `"$appId`""
