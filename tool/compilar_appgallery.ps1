@@ -23,12 +23,24 @@ function Falta($cmd, $ayuda) {
 }
 
 Paso 1 'Herramientas'
-Falta flutter 'Instala Flutter: https://docs.flutter.dev/get-started/install/windows'
-Falta keytool 'Viene con Android Studio (jbr\bin). Agrega esa carpeta al PATH.'
-Falta firebase 'Instala Firebase CLI: npm install -g firebase-tools  y luego  firebase login'
-if (-not (Get-Command flutterfire -ErrorAction SilentlyContinue)) {
-  dart pub global activate flutterfire_cli
+if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
+  foreach ($c in @('C:\flutter\bin', 'C:\src\flutter\bin', "$HOME\flutter\bin",
+                   "$HOME\dev\flutter\bin", "$env:LOCALAPPDATA\flutter\bin")) {
+    if (Test-Path (Join-Path $c 'flutter.bat')) { $env:Path = "$c;$env:Path"; break }
+  }
 }
+Falta flutter 'Instala Flutter: https://docs.flutter.dev/get-started/install/windows'
+if (-not (Get-Command keytool -ErrorAction SilentlyContinue)) {
+  # keytool viene con Android Studio; se busca en las rutas de siempre.
+  foreach ($c in @("$env:ProgramFiles\Android\Android Studio\jbr\bin",
+                   "$env:LOCALAPPDATA\Programs\Android Studio\jbr\bin",
+                   "$env:ProgramFiles\Android\Android Studio\jre\bin")) {
+    if (Test-Path (Join-Path $c 'keytool.exe')) { $env:Path = "$c;$env:Path"; break }
+  }
+}
+Falta keytool 'Viene con Android Studio (jbr\bin). Agrega esa carpeta al PATH.'
+# Firebase CLI es opcional: solo se usa al final para publicar el sitio.
+$hayFirebase = [bool](Get-Command firebase -ErrorAction SilentlyContinue)
 
 # Debe ser el mismo paquete registrado en Firebase (android/app/google-services.json);
 # si no coincide, la compilación falla con "No matching client found".
@@ -60,7 +72,10 @@ dart run flutter_launcher_icons
 dart run flutter_native_splash:create
 
 Paso 4 'Firebase'
-if ((Get-Content 'lib\firebase_options.dart' -Raw) -match 'UnsupportedError') {
+if (-not (Test-Path 'lib\firebase_options.dart')) {
+  if (-not (Get-Command flutterfire -ErrorAction SilentlyContinue)) {
+    dart pub global activate flutterfire_cli
+  }
   flutterfire configure --platforms=android --android-package-name=$appId
 }
 
@@ -134,3 +149,18 @@ $destino = Join-Path ([Environment]::GetFolderPath('Desktop')) "VidrioPresupuest
 Copy-Item 'build\app\outputs\flutter-apk\app-release.apk' $destino -Force
 Write-Host "APK firmado: $destino" -ForegroundColor Green
 Write-Host 'Súbelo en AppGallery Connect > tu app > Información de la versión > Paquete de software.'
+
+Paso 9 'Huella SHA-256 (para Firebase App Check)'
+$props = Get-Content 'android\key.properties' | ConvertFrom-StringData
+$huella = keytool -list -v -keystore $props.storeFile -alias $props.keyAlias -storepass $props.storePassword |
+  Select-String 'SHA256:' | Select-Object -First 1
+Write-Host "HUELLA $huella"
+
+Paso 10 'Sitio web (aviso de privacidad y portal)'
+if ($hayFirebase) {
+  firebase deploy --only hosting,firestore --project vidrio-presupuestos-hdgs
+  if ($LASTEXITCODE -ne 0) { Write-Host 'No se pudo publicar. Corre: firebase login' -ForegroundColor Yellow }
+} else {
+  Write-Host 'Sin Firebase CLI: el sitio se publica después (npm install -g firebase-tools).' -ForegroundColor Yellow
+}
+Write-Host "`nTERMINADO" -ForegroundColor Green

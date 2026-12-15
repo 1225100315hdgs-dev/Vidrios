@@ -58,3 +58,6 @@ android/key.properties
 # Paquetes compilados (se adjuntan al Release de GitHub, no al código)
 *.apk
 *.aab
+
+# Registro local del script de compilacion
+tool/registro.txt
