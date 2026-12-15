@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tu cotización</title>
+<style>
+  :root {
+    --azul: #4FC3F7; --turquesa: #26C6DA; --ambar: #FFB300; --sobre-ambar: #2B1D00;
+    --texto: #0b2447; --suave: #5b6b7f; --vidrio: rgba(255,255,255,.72); --borde: rgba(255,255,255,.9);
+    --fondo1: #e6f7fe; --fondo2: #f7fbff; --exito: #15803d; --peligro: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --texto: #e7eef7; --suave: #a7b4c4; --vidrio: rgba(22,32,46,.7); --borde: rgba(255,255,255,.12);
+      --fondo1: #0b1622; --fondo2: #101c2a; --exito: #4ade80; --peligro: #f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto);
+    background: linear-gradient(160deg, var(--fondo1), var(--fondo2)); min-height: 100vh; }
+  body::before, body::after { content: ""; position: fixed; border-radius: 50%; filter: blur(60px); z-index: -1; }
+  body::before { width: 320px; height: 320px; background: rgba(79,195,247,.35); top: -80px; left: -80px; }
+  body::after { width: 280px; height: 280px; background: rgba(38,198,218,.28); bottom: -60px; right: -60px; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+  .tarjeta { background: var(--vidrio); border: 1px solid var(--borde); border-radius: 20px; padding: 18px;
+    margin-bottom: 14px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 10px 24px rgba(0,0,0,.06); }
+  .encabezado { background: linear-gradient(135deg, #0288d1, #00838f); color: #fff; border: none; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; } h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .suave { color: var(--suave); font-size: .92rem; } .encabezado .suave { color: rgba(255,255,255,.88); }
+  .total { font-size: 2rem; font-weight: 800; margin: 8px 0 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+  td { padding: 8px 0; border-bottom: 1px solid rgba(127,127,127,.18); vertical-align: top; }
+  td.importe { text-align: right; white-space: nowrap; font-weight: 600; }
+  .fila { display: flex; justify-content: space-between; padding: 4px 0; }
+  .boton { display: block; width: 100%; border: 0; border-radius: 16px; padding: 15px; font-size: 1.02rem;
+    font-weight: 700; cursor: pointer; margin-top: 10px; text-align: center; text-decoration: none; }
+  .accion { background: linear-gradient(90deg, var(--ambar), #FF8F00); color: var(--sobre-ambar); }
+  .secundario { background: transparent; color: var(--texto); border: 1.5px solid rgba(127,127,127,.4); }
+  .boton:disabled { opacity: .5; cursor: default; }
+  textarea { width: 100%; border-radius: 12px; border: 1px solid rgba(127,127,127,.35); padding: 10px;
+    font: inherit; background: transparent; color: inherit; margin-top: 8px; }
+  .linea { list-style: none; padding: 0; margin: 0; }
+  .linea li { display: flex; gap: 12px; align-items: flex-start; padding-bottom: 14px; position: relative; }
+  .linea li:not(:last-child)::after { content: ""; position: absolute; left: 15px; top: 32px; bottom: 2px;
+    width: 3px; border-radius: 2px; background: rgba(127,127,127,.25); }
+  .linea li.hecho:not(:last-child)::after { background: linear-gradient(var(--azul), var(--turquesa)); }
+  .punto { width: 32px; height: 32px; border-radius: 50%; flex: 0 0 32px; display: grid; place-items: center;
+    background: rgba(127,127,127,.18); font-size: 15px; }
+  .hecho .punto { background: linear-gradient(135deg, var(--azul), var(--turquesa)); color: #fff; }
+  .actual .punto { animation: pulso 1.6s infinite; }
+  @keyframes pulso { 0% { box-shadow: 0 0 0 0 rgba(79,195,247,.55); } 100% { box-shadow: 0 0 0 14px rgba(79,195,247,0); } }
+  @media (prefers-reduced-motion: reduce) { .actual .punto { animation: none; } }
+  .aviso { border-radius: 14px; padding: 12px; font-weight: 600; }
+  .ok { background: rgba(22,163,74,.14); color: var(--exito); }
+  .mal { background: rgba(220,38,38,.12); color: var(--peligro); }
+  .cargando { text-align: center; padding: 60px 0; color: var(--suave); }
+  footer { text-align: center; font-size: .8rem; color: var(--suave); margin-top: 18px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main id="app"><p class="cargando">Cargando tu cotización…</p></main>
+<script src="portal-config.js"></script>
+<script type="module">
+  // Portal del cliente de Vidrio Presupuestos. Lee publicos/{token} de
+  // Firestore (solo lectura de ESE documento) y permite responder una vez.
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import { getFirestore, doc, getDoc, updateDoc, serverTimestamp }
+    from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-lite.js';
+
+  const app$ = document.getElementById('app');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dinero = (c) => (Number(c || 0) / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+  const fecha = (t) => t && t.toDate ? t.toDate().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const error = (m) => { app$.innerHTML = `<div class="tarjeta"><h2>No se pudo abrir</h2><p class="suave">${esc(m)}</p></div>`; };
+
+  const ETAPAS = [
+    ['cotizado', 'Cotizado', '📝'], ['aprobado', 'Aprobado', '👍'], ['corte', 'En corte', '✂️'],
+    ['instalacion', 'En instalación', '🛠️'], ['terminado', 'Terminado', '✅'],
+  ];
+
+  const token = new URLSearchParams(location.search).get('t') || '';
+  const cfg = window.PORTAL_CONFIG || {};
+  if (!/^[A-Za-z0-9]{24}$/.test(token)) {
+    error('El enlace está incompleto. Pide a la vidriería que te lo envíe de nuevo.');
+  } else if (!cfg.apiKey || cfg.apiKey.startsWith('PEGA')) {
+    error('El portal todavía no está configurado (portal-config.js).');
+  } else {
+    const db = getFirestore(initializeApp(cfg));
+    const ref = doc(db, 'publicos', token);
+    const cargar = async () => {
+      try {
+        const s = await getDoc(ref);
+        if (!s.exists()) return error('Este enlace ya no está activo. Pide uno nuevo a la vidriería.');
+        pintar(s.data());
+      } catch (e) {
+        error('Revisa tu conexión a internet e inténtalo de nuevo.');
+      }
+    };
+
+    const responder = async (respuesta) => {
+      const comentario = (document.getElementById('comentario')?.value || '').slice(0, 500);
+      if (respuesta === 'rechazada' && !confirm('¿Seguro que no quieres continuar con esta cotización?')) return;
+      document.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      try {
+        await updateDoc(ref, { respuesta, respondidoEn: serverTimestamp(), comentario });
+        await cargar();
+      } catch (e) {
+        alert('No se pudo enviar tu respuesta. Inténtalo de nuevo.');
+        document.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      }
+    };
+
+    const pintar = (d) => {
+      const negocio = d.negocio || {};
+      document.title = `Cotización ${d.folio} · ${negocio.nombre || ''}`;
+      const vence = d.vigenteHasta && d.vigenteHasta.toDate ? d.vigenteHasta.toDate() : null;
+      const vencida = vence && vence < new Date() && d.estado !== 'aceptado';
+      const aprobado = d.estado === 'aceptado' || d.respuesta === 'aceptada';
+      const etapaActual = aprobado ? Math.max(1, ETAPAS.findIndex((e) => e[0] === d.etapa)) : 0;
+      const tel = String(negocio.telefono || '').replace(/\D/g, '');
+      const wa = tel.length === 10 ? `https://wa.me/52${tel}` : (tel ? `https://wa.me/${tel}` : '');
+
+      const partidas = (d.partidas || []).map((p) => `
+        <tr><td>${esc(p.descripcion)}<br><span class="suave">${esc(p.medidas)} · ${esc(p.cantidad)} pza</span></td>
+        <td class="importe">${p.importeCentavos ? dinero(p.importeCentavos) : ''}</td></tr>`).join('');
+
+      let respuesta = '';
+      if (d.respuesta === 'aceptada') {
+        respuesta = `<div class="aviso ok">¡Gracias! Aprobaste esta cotización${d.respondidoEn ? ' el ' + fecha(d.respondidoEn) : ''}. Te contactaremos para el siguiente paso.</div>`;
+      } else if (d.respuesta === 'rechazada') {
+        respuesta = `<div class="aviso mal">Nos dijiste que no continuarás con esta cotización. Si cambias de opinión, escríbenos.</div>`;
+      } else if (vencida) {
+        respuesta = `<div class="aviso mal">Esta cotización venció el ${fecha(d.vigenteHasta)}. Pide una actualizada.</div>`;
+      } else if (!['cancelado', 'rechazado', 'borrador'].includes(d.estado)) {
+        respuesta = `
+          <h2>¿Te parece bien?</h2>
+          <textarea id="comentario" rows="2" maxlength="500" placeholder="Comentario (opcional): fecha preferida, dudas…"></textarea>
+          <button class="boton accion" id="aprobar">Aprobar cotización</button>
+          <button class="boton secundario" id="rechazar">No por ahora</button>`;
+      }
+
+      const pago = d.anticipoCentavos > 0 && /^https:\/\//.test(d.ligaPago || "")
+        ? `<div class="tarjeta"><h2>Anticipo</h2><p class="suave">Para iniciar tu trabajo: ${dinero(d.anticipoCentavos)}</p>
+           <a class="boton accion" href="${esc(d.ligaPago)}" target="_blank" rel="noopener">Pagar anticipo</a></div>` : '';
+
+      app$.innerHTML = `
+        <div class="tarjeta encabezado">
+          <div class="suave">${esc(negocio.nombre)}</div>
+          <h1>Cotización ${esc(d.folio)}</h1>
+          <div class="suave">Para ${esc(d.clienteNombre)} · ${fecha(d.fecha)}</div>
+          <div class="total">${dinero(d.totalCentavos)}</div>
+          <div class="suave">${vence ? 'Vigente hasta el ' + fecha(d.vigenteHasta) : ''}</div>
+        </div>
+        <div class="tarjeta">${respuesta || '<h2>Tu trabajo</h2>'}
+          ${aprobado ? `<ul class="linea" style="margin-top:12px">${ETAPAS.map((e, i) => `
+            <li class="${i <= etapaActual ? 'hecho' : ''} ${i === etapaActual ? 'actual' : ''}">
+              <span class="punto">${i <= etapaActual ? e[2] : ''}</span>
+              <div><strong>${e[1]}</strong></div></li>`).join('')}</ul>` : ''}
+        </div>
+        ${pago}
+        <div class="tarjeta">
+          <h2>Detalle</h2>
+          ${d.descripcion ? `<p class="suave">${esc(d.descripcion)}</p>` : ''}
+          <table>${partidas}</table>
+          ${d.subtotalCentavos ? `<div class="fila"><span>Subtotal</span><span>${dinero(d.subtotalCentavos)}</span></div>` : ''}
+          ${d.ivaCentavos ? `<div class="fila"><span>IVA</span><span>${dinero(d.ivaCentavos)}</span></div>` : ''}
+          <div class="fila"><strong>Total</strong><strong>${dinero(d.totalCentavos)}</strong></div>
+        </div>
+        ${wa ? `<a class="boton secundario" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a>` : ''}
+        <footer>Página privada: solo quien tiene el enlace puede verla.<br>
+          <a href="privacidad.html">Aviso de privacidad</a></footer>`;
+
+      document.getElementById('aprobar')?.addEventListener('click', () => responder('aceptada'));
+      document.getElementById('rechazar')?.addEventListener('click', () => responder('rechazada'));
+    };
+
+    cargar();
+  }
+</script>
+</body>
+</html>
