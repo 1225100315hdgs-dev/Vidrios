@@ -1,0 +1,109 @@
+import 'package:intl/intl.dart';
+
+/// Monedas disponibles en Ajustes. Los importes siempre se guardan en
+/// centavos; la moneda solo cambia cómo se muestran y el importe con letra.
+enum Moneda {
+  mxn('MXN', r'$', 'PESO', 'PESOS', 'M.N.', 'Peso mexicano'),
+  usd('USD', r'US$', 'DÓLAR', 'DÓLARES', 'USD', 'Dólar estadounidense');
+
+  const Moneda(this.codigo, this.simbolo, this.singular, this.plural,
+      this.sufijo, this.nombre);
+
+  final String codigo;
+  final String simbolo;
+  final String singular;
+  final String plural;
+  final String sufijo;
+  final String nombre;
+
+  static Moneda desdeCodigo(String? c) =>
+      Moneda.values.firstWhere((m) => m.codigo == c, orElse: () => Moneda.mxn);
+}
+
+/// Todo el dinero de la app se maneja en CENTAVOS (int), nunca en double.
+/// Solo se convierte a pesos con decimales al mostrarlo.
+class Dinero {
+  Dinero._();
+
+  static Moneda _actual = Moneda.mxn;
+  static NumberFormat _formato = _crear(Moneda.mxn);
+
+  static NumberFormat _crear(Moneda m) =>
+      NumberFormat.currency(locale: 'es_MX', symbol: m.simbolo, decimalDigits: 2);
+
+  /// Moneda con la que se muestran los importes (la fija la configuración
+  /// del negocio al cargar; ver app.dart).
+  static Moneda get moneda => _actual;
+  static set moneda(Moneda m) {
+    if (m == _actual) return;
+    _actual = m;
+    _formato = _crear(m);
+  }
+
+  /// 144803 -> "$1,448.03"
+  static String formatear(int centavos) => _formato.format(centavos / 100);
+
+  /// 144803 -> "1448.03" (para campos de texto y CSV).
+  static String aTextoPlano(int centavos) {
+    final signo = centavos < 0 ? '-' : '';
+    final abs = centavos.abs();
+    return '$signo${abs ~/ 100}.${(abs % 100).toString().padLeft(2, '0')}';
+  }
+
+  /// Redondea "medio hacia arriba" a centavo entero un importe calculado.
+  /// Tolera errores binarios (p. ej. 199.72999999 -> 19973 si debía ser .5).
+  static int redondear(double centavos) {
+    if (centavos >= 0) return (centavos + 1e-7).round();
+    return -((-centavos) + 1e-7).round();
+  }
+
+  /// Convierte lo que el usuario escribe ("1,250.50", "1250,5", "$300") a
+  /// centavos. Devuelve null si no es un número válido o tiene más de dos
+  /// decimales.
+  static int? desdeTexto(String? texto) {
+    if (texto == null) return null;
+    var t = texto.trim().replaceAll(' ', '').replaceAll(r'$', '');
+    if (t.isEmpty) return null;
+    if (t.contains(',') && t.contains('.')) {
+      t = t.replaceAll(',', '');
+    } else if (t.contains(',')) {
+      t = t.replaceAll(',', '.');
+    }
+    final m = RegExp(r'^(-?)(\d+)(?:\.(\d{1,2}))?$').firstMatch(t);
+    if (m == null) return null;
+    final enteros = int.parse(m.group(2)!);
+    final dec = (m.group(3) ?? '').padRight(2, '0');
+    final valor = enteros * 100 + (dec.isEmpty ? 0 : int.parse(dec));
+    return m.group(1) == '-' ? -valor : valor;
+  }
+}
+
+/// Números decimales que NO son dinero (medidas, porcentajes, áreas).
+class Numero {
+  Numero._();
+
+  static double? desdeTexto(String? texto) {
+    if (texto == null) return null;
+    var t = texto.trim().replaceAll(' ', '').replaceAll('%', '');
+    if (t.isEmpty) return null;
+    if (t.contains(',') && t.contains('.')) {
+      t = t.replaceAll(',', '');
+    } else if (t.contains(',')) {
+      t = t.replaceAll(',', '.');
+    }
+    return double.tryParse(t);
+  }
+
+  static final NumberFormat _corto = NumberFormat('#,##0.##', 'es_MX');
+  static final NumberFormat _area = NumberFormat('#,##0.0000', 'es_MX');
+
+  static String corto(num v) => _corto.format(v);
+  static String area(num v) => '${_area.format(v)} m²';
+
+  /// Muestra un número sin ".0" para rellenar campos de texto.
+  static String paraCampo(num? v) {
+    if (v == null) return '';
+    if (v == v.roundToDouble()) return v.toInt().toString();
+    return v.toString();
+  }
+}
