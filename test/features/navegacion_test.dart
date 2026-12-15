@@ -116,6 +116,8 @@ void main() {
     expect(find.byKey(const Key('rapida_ancho')), findsOneWidget);
     expect(find.byKey(const Key('rapida_alto')), findsOneWidget);
     expect(find.byKey(const Key('flujo_revisar')), findsOneWidget);
+    // La hoja de medidas del cliente se puede fotografiar (está arriba).
+    expect(find.byKey(const Key('flujo_fotos_hoja')), findsOneWidget);
     // Sin catálogo se cotiza con precio escrito a mano.
     expect(find.byKey(const Key('rapida_precio')), findsOneWidget);
 
@@ -151,8 +153,6 @@ void main() {
     // en pantalla la tercera pieza, por eso se revisa el aviso).
     expect(find.text('2 piezas agregadas'), findsOneWidget);
     expect(find.text('Pieza 2', skipOffstage: false), findsOneWidget);
-    // La hoja de medidas del cliente se puede fotografiar.
-    expect(find.byKey(const Key('flujo_fotos_hoja')), findsOneWidget);
   });
 
   testWidgets('el botón sol/luna alterna el tema', (tester) async {
