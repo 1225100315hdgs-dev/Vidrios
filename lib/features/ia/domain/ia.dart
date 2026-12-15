@@ -248,6 +248,11 @@ class ErroresIA {
         t.contains('rate limit')) {
       return 'Se alcanzó el límite gratuito de la IA por ahora. Intenta en unos minutos.';
     }
+    if (t.contains('app check') || t.contains('appcheck') || t.contains('app-check') ||
+        t.contains('attestation') || t.contains('integrity')) {
+      return 'Vidrín no pudo verificar este teléfono. Necesita los servicios de '
+          'Google actualizados (algunos teléfonos Huawei no los tienen).';
+    }
     if (t.contains('not been used') || t.contains('disabled') || t.contains('permission') ||
         t.contains('api key') || t.contains('firebasevertexai') || t.contains('firebaseml') ||
         t.contains('403')) {

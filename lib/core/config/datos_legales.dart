@@ -11,7 +11,7 @@ class DatosLegales {
 
   /// Dirección pública del aviso (Firebase Hosting), p. ej.
   /// https://tu-proyecto.web.app/privacidad.html
-  static const urlPrivacidad = 'https://vidreria.web.app/privacidad.html';
+  static const urlPrivacidad = 'https://vidrio-presupuestos-hdgs.web.app/privacidad.html';
 
   static bool get completos => ![
         responsable,

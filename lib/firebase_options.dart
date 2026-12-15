@@ -53,10 +53,10 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyA1V7BijaZkl-4X-Kpzpx4X9r6iJ2AmYGQ',
-    appId: '1:541563033574:android:17baf3c593d0be8b88e827',
-    messagingSenderId: '541563033574',
-    projectId: 'vidreria',
-    storageBucket: 'vidreria.firebasestorage.app',
+    apiKey: 'AIzaSyBZhn909uiUZ6sQAFFaZkNn69_GP7CU7bM',
+    appId: '1:821839030985:android:83f7c6127b0635a8f7bb18',
+    messagingSenderId: '821839030985',
+    projectId: 'vidrio-presupuestos-hdgs',
+    storageBucket: 'vidrio-presupuestos-hdgs.firebasestorage.app',
   );
 }

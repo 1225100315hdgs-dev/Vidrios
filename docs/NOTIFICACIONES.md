@@ -28,7 +28,7 @@ Cada teléfono con la app se suscribe a dos temas:
 
 **Enviar una push (gratis, plan Spark):**
 
-1. Consola de Firebase > proyecto **vidreria** > **Messaging** (Interactuar >
+1. Consola de Firebase > proyecto **vidrio-presupuestos-hdgs** > **Messaging** (Interactuar >
    Messaging) > **Nueva campaña** > **Notificaciones**.
 2. Escribe título y texto > **Siguiente**.
 3. Destino: **Tema** y escribe `todos` (o `negocio_<id>`).

@@ -9,7 +9,7 @@ proveedor **Gemini Developer API**:
 - Paquete: `firebase_ai: 5.3.0`. Modelo: `gemini-flash-latest` (el Flash vigente); si no existe en el proyecto, usa `gemini-2.5-flash`.
 
 ## Activarla (una sola vez)
-1. Entra a https://console.firebase.google.com › proyecto **vidreria**.
+1. Entra a https://console.firebase.google.com › proyecto **vidrio-presupuestos-hdgs**.
 2. Menú **AI Logic** (en "Compilación" o "AI") › **Comenzar**.
 3. Elige **Gemini Developer API** (no requiere facturación) y confirma. Firebase activa las APIs y crea la clave.
 4. En PowerShell, dentro del proyecto: `flutter pub get` y `flutter run`.

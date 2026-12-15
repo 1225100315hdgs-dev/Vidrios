@@ -85,6 +85,8 @@ void main() {
       expect(ErroresIA.mensaje(Exception('SocketException: Failed host lookup')), contains('internet'));
       expect(ErroresIA.mensaje(Exception('Firebase AI Logic API has not been used in project')),
           contains('AI Logic'));
+      expect(ErroresIA.mensaje(Exception('Firebase App Check token is invalid')),
+          contains('verificar este teléfono'));
       expect(ErroresIA.mensaje(Exception('algo raro')), 'La IA no respondió. Intenta de nuevo.');
     });
   });

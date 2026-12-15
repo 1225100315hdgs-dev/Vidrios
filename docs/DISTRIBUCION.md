@@ -10,7 +10,7 @@ tienda están en [APPGALLERY.md](APPGALLERY.md). El código vive en GitHub
 | Huawei AppGallery | **Ruta principal** — [APPGALLERY.md](APPGALLERY.md) |
 | GitHub (código) | Repositorio con README, commits por módulo y colaboradores |
 | GitHub Releases (APK) | Alternativa para testers mientras AppGallery revisa |
-| Firebase App Distribution | Posible: el proyecto Firebase `vidreria` ya tiene la app Android registrada |
+| Firebase App Distribution | Posible: el proyecto Firebase `vidrio-presupuestos-hdgs` ya tiene la app Android registrada |
 | Firebase Hosting | Se usa para las páginas legales (`public/`), no para la app |
 | Flutter Web / GitHub Pages | No aplica: la app usa cámara, notificaciones y caché sin conexión de Android |
 | Google Play / App Store | Con costo; no se usan |
@@ -87,7 +87,7 @@ Con el APK de prueba (mientras AppGallery revisa):
 ```
 
 ## 6. Firebase App Distribution (alternativa para testers)
-1. Firebase Console › proyecto **vidreria** › App Distribution › Comenzar.
+1. Firebase Console › proyecto **vidrio-presupuestos-hdgs** › App Distribution › Comenzar.
 2. Sube el APK firmado.
 3. Agrega testers por correo o crea un grupo "pruebas".
 4. Cada tester recibe un correo con la invitación y el enlace de descarga.

@@ -11,7 +11,7 @@
 | Firma del cliente en la app | Detalle › Con el cliente › Firma de conformidad; sale en el PDF |
 
 ### Para activar el portal del cliente (una sola vez)
-1. Firebase Console › proyecto **vidreria** › Configuración del proyecto › Tus apps › **Agregar app › Web** (nombre "Portal", sin Hosting).
+1. Firebase Console › proyecto **vidrio-presupuestos-hdgs** › Configuración del proyecto › Tus apps › **Agregar app › Web** (nombre "Portal", sin Hosting).
 2. Copia `apiKey` y `appId` en `public/portal-config.js`.
 3. Publica reglas y páginas: `firebase deploy --only firestore,hosting`.
 4. En la app, abre una cotización › **Enviar enlace**.

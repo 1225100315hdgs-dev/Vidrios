@@ -1,8 +1,10 @@
 import 'dart:io' show Platform;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 
 import '../../firebase_options.dart';
 import '../config/entorno.dart';
@@ -16,6 +18,25 @@ class FirebaseInicializador {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
+    }
+
+    // App Check: Firebase lo exige para usar Gemini (Vidrín). En la versión
+    // publicada usa Play Integrity; con `flutter run` usa el proveedor de
+    // depuración. Si falla (por ejemplo, un teléfono sin servicios de Google)
+    // la app sigue funcionando; solo Vidrín no podrá responder.
+    if (!kIsWeb && !Entorno.usarEmulador) {
+      try {
+        await FirebaseAppCheck.instance.activate(
+          providerAndroid: kDebugMode
+              ? AndroidDebugProvider(
+                  debugToken: Entorno.tokenDepuracionAppCheck.isEmpty
+                      ? null
+                      : Entorno.tokenDepuracionAppCheck)
+              : const AndroidPlayIntegrityProvider(),
+        );
+      } catch (_) {
+        // Sin App Check: la IA mostrará un mensaje claro al intentar usarla.
+      }
     }
 
     // Caché local de Firestore: permite consultar y capturar sin internet;

@@ -69,7 +69,7 @@ class Portal {
   /// Dirección base del portal, en el mismo sitio que el aviso de privacidad.
   static String get urlBase {
     final aviso = Uri.tryParse(DatosLegales.urlPrivacidad);
-    if (aviso == null || !aviso.hasAuthority) return 'https://vidreria.web.app/c.html';
+    if (aviso == null || !aviso.hasAuthority) return 'https://vidrio-presupuestos-hdgs.web.app/c.html';
     return aviso.replace(path: '/c.html', query: null).toString();
   }
 

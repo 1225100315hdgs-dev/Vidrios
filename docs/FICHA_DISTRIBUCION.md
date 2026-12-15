@@ -13,8 +13,8 @@ Unidad IV. Describe **solo funciones que la app ya tiene**.
 | Precio | Gratis, sin anuncios ni compras dentro de la app |
 | Clasificación de contenido | Apta para todo público: sin violencia, sin contenido para adultos, sin compras |
 | Idioma | Español (México) |
-| Política de privacidad | https://vidreria.web.app/privacidad.html |
-| Eliminar cuenta | En la app: Más › Mi cuenta › Eliminar mi cuenta · Web: https://vidreria.web.app/eliminar-cuenta.html |
+| Política de privacidad | https://vidrio-presupuestos-hdgs.web.app/privacidad.html |
+| Eliminar cuenta | En la app: Más › Mi cuenta › Eliminar mi cuenta · Web: https://vidrio-presupuestos-hdgs.web.app/eliminar-cuenta.html |
 | Contacto | 1225100315.hdgs@gmail.com · 418 126 5614 |
 
 ## Descripción corta (80 caracteres o menos)

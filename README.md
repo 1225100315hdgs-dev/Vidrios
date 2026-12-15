@@ -123,7 +123,7 @@ flutter pub get
 flutter test
 flutter run
 ```
-La configuración de Firebase del proyecto `vidreria` ya está incluida
+La configuración de Firebase del proyecto `vidrio-presupuestos-hdgs` ya está incluida
 (`lib/firebase_options.dart` y `android/app/google-services.json`).
 Para publicar reglas, índices y las páginas legales:
 ```bash
@@ -192,7 +192,7 @@ con usuarios están en [docs/PRUEBAS_USUARIOS.md](docs/PRUEBAS_USUARIOS.md).
 | Paso | Estado |
 |---|---|
 | Cuenta de desarrollador y verificación de identidad | En revisión |
-| Aviso de privacidad publicado (`vidreria.web.app/privacidad.html`) | Listo para `firebase deploy --only hosting` |
+| Aviso de privacidad publicado (`vidrio-presupuestos-hdgs.web.app/privacidad.html`) | Listo para `firebase deploy --only hosting` |
 | APK firmado | Con `tool\compilar_appgallery.ps1` |
 | Ficha (descripciones, capturas, privacidad) | [docs/FICHA_DISTRIBUCION.md](docs/FICHA_DISTRIBUCION.md) |
 | Envío a revisión | Pendiente |
@@ -206,7 +206,7 @@ Guía completa: [docs/APPGALLERY.md](docs/APPGALLERY.md).
   `firestore.rules` (cada negocio solo ve lo suyo).
 - La app no usa ubicación, no lee los contactos del teléfono y no tiene
   anuncios. El usuario puede eliminar su cuenta desde la app.
-- Aviso de privacidad: https://vidreria.web.app/privacidad.html
+- Aviso de privacidad: https://vidrio-presupuestos-hdgs.web.app/privacidad.html
 
 ## Equipo y contribuciones
 Proyecto individual.

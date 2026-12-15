@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "541563033574",
-    "project_id": "vidreria",
-    "storage_bucket": "vidreria.firebasestorage.app"
+    "project_number": "821839030985",
+    "project_id": "vidrio-presupuestos-hdgs",
+    "storage_bucket": "vidrio-presupuestos-hdgs.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:541563033574:android:17baf3c593d0be8b88e827",
+        "mobilesdk_app_id": "1:821839030985:android:83f7c6127b0635a8f7bb18",
         "android_client_info": {
           "package_name": "com.tunegocio.vidrio_presupuestos"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyA1V7BijaZkl-4X-Kpzpx4X9r6iJ2AmYGQ"
+          "current_key": "AIzaSyBZhn909uiUZ6sQAFFaZkNn69_GP7CU7bM"
         }
       ],
       "services": {

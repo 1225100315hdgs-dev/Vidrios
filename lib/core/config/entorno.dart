@@ -12,6 +12,13 @@ class Entorno {
   static const String hostEmulador =
       String.fromEnvironment('EMULATOR_HOST', defaultValue: '');
 
+  /// Token de depuración de App Check para pruebas con `flutter run`
+  /// (`--dart-define=APPCHECK_DEBUG_TOKEN=...`). Debe estar registrado en
+  /// Firebase › App Check › Apps › Administrar tokens de depuración.
+  /// Vacío: el SDK genera uno y lo imprime en la consola.
+  static const String tokenDepuracionAppCheck =
+      String.fromEnvironment('APPCHECK_DEBUG_TOKEN', defaultValue: '');
+
   /// Duración mínima del Splash para que no parpadee en equipos rápidos.
   static const Duration duracionMinimaSplash = Duration(milliseconds: 1200);
 }
