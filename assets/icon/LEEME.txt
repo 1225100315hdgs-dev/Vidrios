@@ -1,0 +1,7 @@
+Íconos generados (ventana de dos hojas con sello ámbar):
+  icon.png             1024x1024, ícono completo
+  icon_background.png  capa de fondo (Android 8+)
+  icon_foreground.png  capa del dibujo, dentro de la zona segura
+  icon_monochrome.png  ícono temático (Android 13+)
+Para aplicarlos:  dart run flutter_launcher_icons
+El ícono de 216x216 para AppGallery está en docs/appgallery/.

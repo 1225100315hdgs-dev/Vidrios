@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "541563033574",
+    "project_id": "vidreria",
+    "storage_bucket": "vidreria.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:541563033574:android:17baf3c593d0be8b88e827",
+        "android_client_info": {
+          "package_name": "com.tunegocio.vidrio_presupuestos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA1V7BijaZkl-4X-Kpzpx4X9r6iJ2AmYGQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

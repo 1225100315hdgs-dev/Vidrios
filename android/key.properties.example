@@ -1,0 +1,6 @@
+# Copia este archivo como android/key.properties y llena tus datos.
+# NUNCA subas key.properties ni el .jks a GitHub.
+storePassword=TU_CONTRASENA_DEL_ALMACEN
+keyPassword=TU_CONTRASENA_DE_LA_LLAVE
+keyAlias=vidrio
+storeFile=/ruta/completa/a/vidrio-release.jks

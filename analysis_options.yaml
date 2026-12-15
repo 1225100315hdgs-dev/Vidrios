@@ -1,0 +1,18 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # El código nuevo usa package:material_ui; cualquier import heredado de
+    # package:flutter/material.dart debe aparecer como advertencia.
+    deprecated_member_use: warning
+  exclude:
+    - build/**
+    - android/**
+
+linter:
+  rules:
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    avoid_print: true
+    use_build_context_synchronously: true
+    always_declare_return_types: true

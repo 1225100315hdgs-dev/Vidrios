@@ -1,0 +1,16 @@
+# Splash nativo: lo que se ve desde que se toca el ícono hasta el primer
+# frame de Flutter. Azul cristal oscuro (#0369A1), el inicio del degradado del Splash de Flutter, para que no
+# aparezca una pantalla blanca.
+# Comando:  dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#0369A1"
+  image: assets/icon/icon_foreground.png
+
+  # Android 12+ usa su propia API de splash (ícono centrado en círculo).
+  android_12:
+    color: "#0369A1"
+    image: assets/icon/icon_foreground.png
+
+  android: true
+  ios: true
+  web: false

@@ -1,0 +1,87 @@
+name: vidrio_presupuestos
+description: "Vidrio Presupuestos - presupuestos rápidos para vidrierías."
+publish_to: 'none'
+
+# versionName+versionCode. Sube el número después del + en cada envío a tienda.
+version: 1.0.0+1
+
+environment:
+  # material_ui 1.13.0 exige Dart 3.13 (Flutter 3.47 o superior).
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+# Versiones exactas verificadas en pub.dev (diciembre de 2026).
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Widgets Material 3 (desde Flutter 3.50 package:flutter/material.dart está
+  # deprecado). Incluye las traducciones de Material al español.
+  material_ui: 1.13.0
+
+  # Estado y navegación con rutas protegidas.
+  flutter_riverpod: 3.5.0
+  go_router: 18.2.0
+
+  # Firebase: núcleo, cuentas y base de datos con caché sin conexión.
+  firebase_core: 5.2.0
+  firebase_auth: 7.1.0
+  cloud_firestore: 7.2.0
+
+  # Notificaciones: push de Firebase Cloud Messaging (gratis en plan Spark,
+  # se envían desde la consola) y recordatorios locales programados en el
+  # teléfono (seguimiento y "vence mañana"), con su zona horaria.
+  firebase_messaging: 17.0.1
+  # IA: Gemini por Firebase AI Logic (Gemini Developer API, plan Spark).
+  firebase_ai: 5.3.0
+  flutter_local_notifications: 23.1.0
+  timezone: 0.11.2
+
+  # Preferencias locales: tema y borrador del presupuesto en curso.
+  shared_preferences: 2.5.6
+
+  # Formato de moneda y fechas en es_MX. Única excepción a la versión exacta:
+  # Flutter fija intl a través de flutter_localizations y una versión exacta
+  # distinta a la del SDK rompería la resolución de dependencias.
+  intl: ^0.20.2
+
+  # Logotipo del negocio desde el selector de fotos del sistema (sin permisos
+  # de almacenamiento). Se reduce y se guarda en Firestore (plan gratuito).
+  image_picker: 1.2.4
+
+  # Llamar, abrir WhatsApp y abrir la dirección en mapas (intent geo:).
+  url_launcher: 6.3.3
+
+  # PDF del presupuesto: generar (pdf), vista previa, imprimir (printing)
+  # y compartir por WhatsApp o correo con mensaje prellenado (share_plus).
+  pdf: 3.13.1
+  printing: 5.15.1
+  share_plus: 13.3.1
+
+  # Tipografía Poppins (usa los .ttf de assets/google_fonts/ si están; si no,
+  # los descarga una vez y los guarda), gráfica de ventas del inicio y
+  # compresión de fotos de la galería y de las medidas (JPEG en Dart puro,
+  # para guardarlas en Firestore sin Cloud Storage).
+  google_fonts: 8.2.0
+  fl_chart: 1.2.0
+  image: 4.13.1
+
+  # Firestore en memoria: lo usan las pruebas y el "modo demostración"
+  # (probar la app sin cuenta ni consola de Firebase; solo en modo debug).
+  fake_cloud_firestore: 4.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+
+  # Herramientas de generación (no se incluyen en la app).
+  flutter_launcher_icons: 0.14.4
+  flutter_native_splash: 2.4.8
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/
+    - assets/fonts/
+    - assets/google_fonts/
