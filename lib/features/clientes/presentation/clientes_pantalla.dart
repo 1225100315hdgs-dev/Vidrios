@@ -1,0 +1,136 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/router/rutas.dart';
+import '../../../core/widgets/botones.dart';
+import '../../../core/widgets/animaciones.dart';
+import '../../../core/widgets/comunes.dart';
+import '../../../core/widgets/glass_card.dart';
+import '../data/clientes_repositorio.dart';
+import '../domain/cliente.dart';
+
+final _incluirArchivadosProvider =
+    StreamProvider.family<List<Cliente>, bool>((ref, incluir) => ref
+        .watch(clientesRepositorioProvider)
+        .clientes(incluirArchivados: incluir));
+
+/// Pestaña "Clientes" dentro de Cotizaciones: búsqueda por nombre o
+/// teléfono y opción de ver archivados.
+class ClientesPantalla extends ConsumerStatefulWidget {
+  const ClientesPantalla({super.key});
+
+  @override
+  ConsumerState<ClientesPantalla> createState() => _ClientesPantallaState();
+}
+
+class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
+  String _consulta = '';
+  bool _archivados = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final asincrono = ref.watch(_incluirArchivadosProvider(_archivados));
+    final esquema = Theme.of(context).colorScheme;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 72),
+        child: BotonFlotante(
+          heroTag: 'fab_cliente',
+          onPressed: () => context.push(Rutas.clienteNuevo),
+          icono: Icons.person_add_alt_1_rounded,
+          texto: 'Nuevo cliente',
+        ),
+      ),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                onChanged: (v) => setState(() => _consulta = v),
+                decoration: const InputDecoration(
+                  hintText: 'Buscar por nombre o teléfono',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: _archivados ? 'Ocultar archivados' : 'Ver archivados',
+              icon: Icon(_archivados
+                  ? Icons.inventory_2_rounded
+                  : Icons.inventory_2_outlined),
+              onPressed: () => setState(() => _archivados = !_archivados),
+            ),
+          ]),
+        ),
+        Expanded(
+          child: asincrono.when(
+            loading: () => const ListaEsqueleto(),
+            error: (e, _) => EstadoVacio(
+                icono: Icons.cloud_off_rounded,
+                titulo: 'No se pudieron cargar los clientes',
+                mensaje: '$e'),
+            data: (todos) {
+              final lista = todos.where((c) => c.coincide(_consulta)).toList();
+              if (lista.isEmpty) {
+                return EstadoVacio(
+                  icono: Icons.people_alt_rounded,
+                  titulo: _consulta.isEmpty
+                      ? 'Aún no tienes clientes'
+                      : 'Sin resultados para "$_consulta"',
+                  mensaje: _consulta.isEmpty
+                      ? 'Registra al primero o agrégalo al hacer una cotización.'
+                      : null,
+                  accion: FilledButton.icon(
+                    onPressed: () => context.push(Rutas.clienteNuevo),
+                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                    label: const Text('Registrar cliente'),
+                  ),
+                );
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 168),
+                itemCount: lista.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, i) {
+                  final c = lista[i];
+                  return EntradaEscalonada(
+                    indice: i,
+                    child: GlassCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      onTap: () => context.push(Rutas.cliente(c.id)),
+                      child: Row(children: [
+                        CircleAvatar(
+                          backgroundColor: esquema.primaryContainer,
+                          foregroundColor: esquema.onPrimaryContainer,
+                          child: Text(c.iniciales),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(c.nombre, style: Theme.of(context).textTheme.titleSmall),
+                              Text(
+                                  c.archivado
+                                      ? '${c.telefonoFormateado} · Archivado'
+                                      : c.telefonoFormateado,
+                                  style: TextStyle(color: esquema.onSurfaceVariant)),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, color: esquema.onSurfaceVariant),
+                      ]),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
