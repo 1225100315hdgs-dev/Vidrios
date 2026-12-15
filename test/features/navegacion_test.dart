@@ -127,6 +127,7 @@ void main() {
     // Se ve cómo se cobra antes de agregar la pieza.
     expect(find.byKey(const Key('rapida_explicacion')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('rapida_agregar')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('rapida_agregar')));
     await tester.pumpAndSettle();
     expect(find.text('Pieza 1'), findsOneWidget);
@@ -135,6 +136,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('rapida_ancho')), '60');
     await tester.enterText(find.byKey(const Key('rapida_alto')), '40');
     await tester.ensureVisible(find.byKey(const Key('rapida_otra_medida')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('rapida_otra_medida')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('rapida_ancho_1')), '80');
@@ -142,6 +144,7 @@ void main() {
     await tester.pump();
     expect(find.text('Agregar 2 medidas'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('rapida_agregar')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('rapida_agregar')));
     await tester.pumpAndSettle();
     expect(find.text('Pieza 2'), findsOneWidget);
