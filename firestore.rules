@@ -1,0 +1,513 @@
+rules_version = '2';
+
+// =====================================================================
+//  VIDRIO PRESUPUESTOS 2.0 — Reglas de seguridad de Cloud Firestore
+//  Multi-negocio: cada vidriería solo ve lo que hay en negocios/{suId}/.
+//  Las validaciones de la app se repiten aquí: el servidor no confía en
+//  la interfaz.
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ----------------------------- Utilidades -----------------------------
+    function autenticado() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function verificado() { return autenticado() && request.auth.token.email_verified == true; }
+
+    function rutaMiembro(u) { return /databases/$(database)/documents/miembros/$(u); }
+    function rutaNegocio(n) { return /databases/$(database)/documents/negocios/$(n); }
+    function rutaPerfil(n, u) { return /databases/$(database)/documents/negocios/$(n)/usuarios/$(u); }
+
+    // Pertenece al negocio n, con correo verificado y cuenta activa.
+    function activoEn(n) {
+      return verificado()
+        && exists(rutaMiembro(uid()))
+        && get(rutaMiembro(uid())).data.negocioId == n
+        && exists(rutaPerfil(n, uid()))
+        && get(rutaPerfil(n, uid())).data.activo == true;
+    }
+    function adminEn(n) { return activoEn(n) && get(rutaPerfil(n, uid())).data.rol == 'admin'; }
+    function eliminando(n) { return get(rutaNegocio(n)).data.eliminando == true; }
+
+    function texto(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function textoOpc(v, max) { return v is string && v.size() <= max; }
+    function centavos(v) { return v is int && v >= 0; }
+    function noNeg(v) { return v is number && v >= 0; }
+    function soloCambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // ------------------------------ Negocios ------------------------------
+    match /negocios/{n} {
+      allow get: if activoEn(n) || (autenticado() && resource.data.duenoUid == uid());
+      // Registro: el dueño crea su negocio y su membresía en la misma operación.
+      allow create: if autenticado()
+        && request.resource.data.duenoUid == uid()
+        && texto(request.resource.data.nombre, 150)
+        && request.resource.data.eliminando == false
+        && !exists(rutaMiembro(uid()))
+        && getAfter(rutaMiembro(uid())).data.negocioId == n;
+      allow update: if adminEn(n)
+        && (soloCambia(['nombre']) && texto(request.resource.data.nombre, 150)
+            || (soloCambia(['eliminando']) && resource.data.duenoUid == uid()));
+      allow delete: if autenticado() && resource.data.duenoUid == uid()
+        && resource.data.eliminando == true;
+
+      // ---------------------------- Usuarios ------------------------------
+      match /usuarios/{u} {
+        // Cada quien lee su perfil (aun inactivo, para saber su estado).
+        allow get: if (autenticado() && u == uid()) || adminEn(n);
+        allow list: if adminEn(n);
+        // Alta propia al registrarse o al usar una invitación: el rol debe
+        // ser el mismo que quedó en miembros/{uid}.
+        allow create: if autenticado() && u == uid()
+          && getAfter(rutaMiembro(uid())).data.negocioId == n
+          && request.resource.data.rol == getAfter(rutaMiembro(uid())).data.rol
+          && request.resource.data.activo == true
+          && texto(request.resource.data.nombre, 120)
+          && request.resource.data.aceptoLegalesVersion is string;
+        allow update: if
+          // El admin cambia rol y estado de OTROS usuarios.
+          (adminEn(n) && u != uid() && soloCambia(['rol', 'activo'])
+            && request.resource.data.rol in ['admin', 'empleado']
+            && request.resource.data.activo is bool)
+          // Cada quien cambia solo su nombre.
+          || (activoEn(n) && u == uid() && soloCambia(['nombre'])
+            && texto(request.resource.data.nombre, 120));
+        allow delete: if (autenticado() && u == uid())
+          || (adminEn(n) && eliminando(n));
+      }
+
+      // ---------------------------- Clientes ------------------------------
+      match /clientes/{id} {
+        function clienteValido() {
+          let d = request.resource.data;
+          return texto(d.nombre, 150)
+            && d.telefono is string && d.telefono.matches('^[0-9]{10}$')
+            && textoOpc(d.correo, 200) && textoOpc(d.direccion, 300)
+            && textoOpc(d.rfc, 13) && textoOpc(d.notas, 1000)
+            && d.archivado is bool;
+        }
+        allow read: if activoEn(n);
+        allow create: if activoEn(n) && clienteValido()
+          && request.resource.data.creadoPor == uid();
+        // El empleado no puede archivar ni desarchivar (borrar es del admin).
+        allow update: if activoEn(n) && clienteValido()
+          && (adminEn(n) || request.resource.data.archivado == resource.data.archivado);
+        allow delete: if adminEn(n);
+      }
+
+      // --------------------------- Catálogo -------------------------------
+      match /materiales/{id} {
+        allow read: if activoEn(n);
+        allow create, update: if adminEn(n)
+          && texto(request.resource.data.nombre, 120)
+          && centavos(request.resource.data.precioCentavos)
+          && noNeg(request.resource.data.grosorMm)
+          && request.resource.data.activo is bool;
+        allow delete: if adminEn(n) && eliminando(n);
+
+        // Costo de compra: solo el administrador lo lee o escribe.
+        match /privado/{doc} {
+          allow read, write: if adminEn(n);
+        }
+        match /historialPrecios/{h} {
+          allow read: if adminEn(n);
+          allow create: if adminEn(n) && request.resource.data.usuarioId == uid();
+          allow update: if false;
+          allow delete: if adminEn(n) && eliminando(n);
+        }
+      }
+
+      match /accesorios/{id} {
+        allow read: if activoEn(n);
+        allow create, update: if adminEn(n)
+          && texto(request.resource.data.nombre, 120)
+          && centavos(request.resource.data.precioCentavos)
+          && request.resource.data.activo is bool;
+        allow delete: if adminEn(n) && eliminando(n);
+      }
+
+      // ------------------------- Configuración ----------------------------
+      match /configuracion/negocio {
+        function configValida() {
+          let d = request.resource.data;
+          return texto(d.nombre, 150)
+            && d.aplicaIva is bool && noNeg(d.ivaPct) && d.ivaPct <= 100
+            && noNeg(d.descuentoMaximoEmpleadoPct) && d.descuentoMaximoEmpleadoPct <= 100
+            && d.vigenciaDias is int && d.vigenciaDias >= 1
+            && noNeg(d.desperdicioPct) && d.desperdicioPct <= 100
+            && noNeg(d.areaMinimaM2) && noNeg(d.margenPct)
+            && d.medidaMaximaCm is number && d.medidaMaximaCm > 0
+            && (d.logoBase64 == null || (d.logoBase64 is string && d.logoBase64.size() <= 280000))
+            && (!('moneda' in d) || d.moneda in ['MXN', 'USD']);
+        }
+        allow read: if activoEn(n);
+        // Al registrarse, el dueño crea la configuración inicial.
+        allow create: if configValida()
+          && autenticado() && getAfter(rutaNegocio(n)).data.duenoUid == uid();
+        allow update: if adminEn(n) && configValida();
+        allow delete: if adminEn(n) && eliminando(n);
+      }
+
+      // Contador de folios: solo avanza de uno en uno.
+      match /configuracion/contadores {
+        allow read: if activoEn(n);
+        allow create: if activoEn(n) && request.resource.data.presupuestos == 1;
+        allow update: if activoEn(n)
+          && request.resource.data.presupuestos == resource.data.presupuestos + 1;
+        allow delete: if adminEn(n) && eliminando(n);
+      }
+
+      // --------------------------- Presupuestos ---------------------------
+      match /presupuestos/{id} {
+        function estados() {
+          return ['borrador', 'pendiente', 'enviado', 'aceptado', 'rechazado', 'cancelado'];
+        }
+        function presupuestoValido() {
+          let d = request.resource.data;
+          return d.folio is string && d.fecha is timestamp
+            && texto(d.clienteId, 100) && d.cliente is map && d.negocio is map
+            && d.elementos is list && d.elementos.size() > 0 && d.elementos.size() <= 100
+            && d.elementos[0].altoCm > 0 && d.elementos[0].anchoCm > 0
+            && d.elementos[0].cantidad is int && d.elementos[0].cantidad >= 1
+            && d.parametros is map && d.parametros.medidaMaximaCm > 0
+            && d.elementos[0].altoCm <= d.parametros.medidaMaximaCm
+            && d.elementos[0].anchoCm <= d.parametros.medidaMaximaCm
+            && d.tipoDescuento in ['porcentaje', 'monto']
+            && noNeg(d.descuentoPct) && d.descuentoPct <= 100
+            && centavos(d.descuentoMontoCentavos)
+            && centavos(d.totalCentavos)
+            && d.vigenciaDias is int && d.vigenciaDias >= 1
+            && d.estado in estados();
+        }
+        // El folio debe salir del contador incrementado en la misma
+        // transacción, o ser temporal ("TMP-") si se creó sin conexión.
+        function folioValido() {
+          let d = request.resource.data;
+          return (d.folioTemporal == true && d.folio.matches('^TMP-[A-Z0-9]{6}$'))
+            || (d.folioTemporal == false
+                && d.numeroFolio == getAfter(/databases/$(database)/documents/negocios/$(n)/configuracion/contadores).data.presupuestos
+                && d.folio.matches('^[A-Z]{1,5}-[0-9]{4}-0*' + string(d.numeroFolio) + '$'));
+        }
+        function transicion(a, b) {
+          return b in {
+            'borrador': ['pendiente', 'cancelado'],
+            'pendiente': ['enviado', 'aceptado', 'rechazado', 'cancelado', 'borrador'],
+            'enviado': ['aceptado', 'rechazado', 'cancelado'],
+            'aceptado': ['cancelado'],
+            'rechazado': [],
+            'cancelado': []
+          }[a];
+        }
+
+        allow read: if activoEn(n);
+        allow create: if activoEn(n) && presupuestoValido()
+          && request.resource.data.estado == 'borrador'
+          && request.resource.data.creadoPor == uid()
+          && folioValido();
+        allow update: if activoEn(n) && (
+          // 1) Contenido: solo en BORRADOR, por su autor o el administrador.
+          (resource.data.estado == 'borrador'
+            && request.resource.data.estado == 'borrador'
+            && (resource.data.creadoPor == uid() || adminEn(n))
+            && presupuestoValido()
+            && request.resource.data.folio == resource.data.folio
+            && request.resource.data.creadoPor == resource.data.creadoPor)
+          // 2) Estado: transición válida; cancelar un aceptado es del admin;
+          //    rechazar exige motivo.
+          || (soloCambia(['estado', 'historial', 'actualizadoEn', 'motivoRechazo'])
+            && transicion(resource.data.estado, request.resource.data.estado)
+            && (resource.data.estado != 'aceptado' || adminEn(n))
+            && (request.resource.data.estado != 'rechazado'
+                || request.resource.data.motivoRechazo in ['precio', 'tiempo', 'competencia', 'otro']))
+          // 3) Folio definitivo para un presupuesto creado sin conexión.
+          || (resource.data.folioTemporal == true
+            && soloCambia(['folio', 'numeroFolio', 'folioTemporal'])
+            && folioValido())
+        );
+        allow delete: if adminEn(n) && eliminando(n);
+      }
+
+      // ------------------------------ Ventas ------------------------------
+      match /ventas/{id} {
+        function presupuesto() {
+          return get(/databases/$(database)/documents/negocios/$(n)/presupuestos/$(id)).data;
+        }
+        allow read: if activoEn(n);
+        allow create: if activoEn(n)
+          && presupuesto().estado == 'aceptado'
+          && request.resource.data.presupuestoId == id
+          && request.resource.data.totalCentavos == presupuesto().totalCentavos
+          && request.resource.data.pagadoCentavos == 0
+          && request.resource.data.estado == 'registrada'
+          && request.resource.data.registradoPor == uid();
+        allow update: if adminEn(n)
+          && soloCambia(['estado', 'canceladaEn'])
+          && request.resource.data.estado == 'cancelada';
+        allow delete: if adminEn(n) && eliminando(n);
+      }
+
+      // ------------------------ Galería de trabajos -----------------------
+      // Miniaturas en el documento y fotos completas en fotos/{antes|despues}.
+      // Sin Cloud Storage (plan gratuito): se limita el tamaño del Base64.
+      match /trabajos/{id} {
+        allow read: if activoEn(n);
+        allow create: if activoEn(n)
+          && request.resource.data.creadoPor == uid()
+          && texto(request.resource.data.titulo, 120)
+          && textoOpc(request.resource.data.descripcion, 1000)
+          && textoOpc(request.resource.data.clienteNombre, 150)
+          && request.resource.data.fecha == request.time
+          && request.resource.data.miniAntes is string
+          && request.resource.data.miniAntes.size() <= 60000
+          && request.resource.data.miniDespues is string
+          && request.resource.data.miniDespues.size() <= 60000;
+        allow update: if false;
+        allow delete: if adminEn(n) || (activoEn(n) && resource.data.creadoPor == uid());
+
+        match /fotos/{cual} {
+          allow read: if activoEn(n);
+          allow create: if activoEn(n) && cual in ['antes', 'despues']
+            && request.resource.data.creadoPor == uid()
+            && request.resource.data.base64 is string
+            && request.resource.data.base64.size() <= 650000;
+          allow update: if false;
+          allow delete: if adminEn(n) || (activoEn(n) && resource.data.creadoPor == uid());
+        }
+      }
+
+      // ------------------------ Fotos de las medidas ----------------------
+      // Se ligan a las piezas por id (elementos[].fotos). Miniatura en el
+      // documento y foto completa en completa/foto.
+      match /fotosMedidas/{id} {
+        allow read: if activoEn(n);
+        allow create: if activoEn(n)
+          && request.resource.data.creadoPor == uid()
+          && request.resource.data.fecha == request.time
+          && request.resource.data.miniatura is string
+          && request.resource.data.miniatura.size() <= 60000;
+        allow update: if false;
+        allow delete: if adminEn(n) || (activoEn(n) && resource.data.creadoPor == uid());
+
+        match /completa/{doc} {
+          allow read: if activoEn(n);
+          allow create: if activoEn(n) && doc == 'foto'
+            && request.resource.data.creadoPor == uid()
+            && request.resource.data.base64 is string
+            && request.resource.data.base64.size() <= 650000;
+          allow update: if false;
+          allow delete: if adminEn(n) || (activoEn(n) && resource.data.creadoPor == uid());
+        }
+      }
+
+      // ------------------- Seguimiento del trabajo -----------------------
+      // Etapa de un trabajo aprobado: negocios/{n}/seguimiento/{presupuestoId}.
+      match /seguimiento/{id} {
+        function aprobado() {
+          return get(/databases/$(database)/documents/negocios/$(n)/presupuestos/$(id)).data.estado == 'aceptado';
+        }
+        function seguimientoValido() {
+          let d = request.resource.data;
+          return d.presupuestoId == id
+            && d.etapa in ['aprobado', 'corte', 'instalacion', 'terminado']
+            && d.historial is list && d.historial.size() <= 50
+            && textoOpc(d.folio, 40) && textoOpc(d.clienteNombre, 150)
+            && d.actualizadoEn == request.time
+            && d.actualizadoPor == uid();
+        }
+        allow read: if activoEn(n);
+        allow create, update: if activoEn(n) && seguimientoValido() && aprobado();
+        allow delete: if adminEn(n);
+      }
+
+      // --------------------- Agenda de visitas técnicas -------------------
+      match /visitas/{id} {
+        function visitaValida() {
+          let d = request.resource.data;
+          return texto(d.clienteNombre, 150) && textoOpc(d.clienteId, 100)
+            && d.telefono is string && (d.telefono == '' || d.telefono.matches('^[0-9]{10}$'))
+            && textoOpc(d.direccion, 300) && textoOpc(d.notas, 1000)
+            && d.fecha is timestamp
+            && d.duracionMin is int && d.duracionMin >= 15 && d.duracionMin <= 480
+            && d.estado in ['programada', 'realizada', 'cancelada'];
+        }
+        allow read: if activoEn(n);
+        allow create: if activoEn(n) && visitaValida()
+          && request.resource.data.creadoPor == uid();
+        allow update: if activoEn(n) && visitaValida()
+          && request.resource.data.creadoPor == resource.data.creadoPor;
+        allow delete: if adminEn(n) || (activoEn(n) && resource.data.creadoPor == uid());
+      }
+
+      // -------------------------- Programa de puntos ----------------------
+      // Movimientos (no se editan). Las compras usan el id "compra_{presupuesto}"
+      // para que una cotización se acredite una sola vez, por el monto exacto.
+      match /puntos/{id} {
+        function presupuestoDe(pid) {
+          return get(/databases/$(database)/documents/negocios/$(n)/presupuestos/$(pid)).data;
+        }
+        function movimientoValido() {
+          let d = request.resource.data;
+          return texto(d.clienteId, 100) && textoOpc(d.clienteNombre, 150)
+            && d.puntos is int && d.puntos != 0 && d.puntos >= -1000000 && d.puntos <= 1000000
+            && d.tipo in ['compra', 'recomendacion', 'canje', 'ajuste']
+            && textoOpc(d.descripcion, 300) && textoOpc(d.presupuestoId, 100)
+            && d.fecha == request.time
+            && d.creadoPor == uid();
+        }
+        function compraValida() {
+          let d = request.resource.data;
+          return id == 'compra_' + d.presupuestoId
+            && presupuestoDe(d.presupuestoId).estado == 'aceptado'
+            && presupuestoDe(d.presupuestoId).cliente.id == d.clienteId
+            && d.puntos == math.floor(presupuestoDe(d.presupuestoId).totalCentavos / 2000);
+        }
+        allow read: if activoEn(n);
+        allow create: if activoEn(n) && movimientoValido() && (
+          (request.resource.data.tipo == 'compra' && compraValida())
+          || (request.resource.data.tipo == 'recomendacion'
+              && request.resource.data.puntos > 0 && request.resource.data.puntos <= 1000)
+          || (request.resource.data.tipo == 'canje' && adminEn(n)
+              && request.resource.data.puntos < 0)
+          || (request.resource.data.tipo == 'ajuste' && adminEn(n))
+        );
+        allow update: if false;
+        allow delete: if adminEn(n);
+      }
+
+      // ----------------------------- Inventario ---------------------------
+      // Todos pueden ver y ajustar existencias; altas, bajas y datos, el admin.
+      match /inventario/{id} {
+        function articuloValido() {
+          let d = request.resource.data;
+          return texto(d.nombre, 120)
+            && d.categoria in ['vidrio', 'aluminio', 'herraje', 'insumo']
+            && texto(d.unidad, 20) && noNeg(d.minimo) && d.cantidad is number
+            && textoOpc(d.notas, 500) && d.actualizadoEn == request.time;
+        }
+        allow read: if activoEn(n);
+        allow create: if adminEn(n) && articuloValido();
+        allow update: if articuloValido() && (adminEn(n)
+          || (activoEn(n) && soloCambia(['cantidad', 'actualizadoEn'])));
+        allow delete: if adminEn(n);
+      }
+
+      // ------------------------ Firma del cliente -------------------------
+      // negocios/{n}/firmas/{presupuestoId}: imagen PNG en Base64.
+      match /firmas/{id} {
+        allow read: if activoEn(n);
+        allow create: if activoEn(n)
+          && texto(request.resource.data.nombre, 150)
+          && request.resource.data.base64 is string
+          && request.resource.data.base64.size() <= 300000
+          && request.resource.data.fecha == request.time
+          && request.resource.data.creadoPor == uid();
+        allow update: if false;
+        allow delete: if adminEn(n);
+      }
+
+      // ----------------------------- Bitácora -----------------------------
+      // Solo se agregan entradas; nadie las edita. Se borran únicamente al
+      // eliminar el negocio completo.
+      match /bitacora/{id} {
+        allow read: if adminEn(n);
+        allow create: if activoEn(n)
+          && request.resource.data.usuarioId == uid()
+          && request.resource.data.fecha == request.time
+          && texto(request.resource.data.accion, 40);
+        allow update: if false;
+        allow delete: if adminEn(n) && eliminando(n);
+      }
+    }
+
+    // ------------------------------ Miembros ------------------------------
+    // Índice rápido: a qué negocio pertenece cada usuario y con qué rol.
+    match /miembros/{u} {
+      allow get: if autenticado() && u == uid();
+      allow list: if autenticado()
+        && resource.data.negocioId == get(rutaMiembro(uid())).data.negocioId
+        && adminEn(resource.data.negocioId);
+      allow create: if autenticado() && u == uid() && !exists(rutaMiembro(u)) && (
+        // Dueño que registra su negocio.
+        (request.resource.data.rol == 'admin'
+          && !request.resource.data.keys().hasAny(['codigo'])
+          && !exists(rutaNegocio(request.resource.data.negocioId))
+          && getAfter(rutaNegocio(request.resource.data.negocioId)).data.duenoUid == uid())
+        // Empleado con invitación vigente que se marca como usada en la misma operación.
+        || (request.resource.data.codigo is string
+          && get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.usado == false
+          && get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.vence > request.time
+          && get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.negocioId == request.resource.data.negocioId
+          && get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.rol == request.resource.data.rol
+          && getAfter(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.usadoPor == uid())
+      );
+      // El admin actualiza el rol de un miembro de SU negocio.
+      allow update: if adminEn(resource.data.negocioId) && u != uid()
+        && soloCambia(['rol']) && request.resource.data.rol in ['admin', 'empleado'];
+      allow delete: if (autenticado() && u == uid())
+        || (adminEn(resource.data.negocioId) && eliminando(resource.data.negocioId));
+    }
+
+    // ---------------------------- Invitaciones ----------------------------
+    match /invitaciones/{codigo} {
+      // Quien tiene el código lo puede leer (con sesión); no se pueden listar
+      // salvo el administrador de ese negocio.
+      allow get: if autenticado();
+      allow list: if adminEn(resource.data.negocioId);
+      allow create: if adminEn(request.resource.data.negocioId)
+        && codigo.matches('^[A-Z2-9]{6}$')
+        && request.resource.data.usado == false
+        && request.resource.data.rol in ['admin', 'empleado']
+        && request.resource.data.vence is timestamp
+        && request.resource.data.vence > request.time;
+      // Usarla: solo una vez, antes de que venza, por quien se une.
+      allow update: if autenticado()
+        && resource.data.usado == false
+        && resource.data.vence > request.time
+        && soloCambia(['usado', 'usadoPor', 'usadoEn'])
+        && request.resource.data.usado == true
+        && request.resource.data.usadoPor == uid()
+        && getAfter(rutaMiembro(uid())).data.negocioId == resource.data.negocioId;
+      allow delete: if adminEn(resource.data.negocioId);
+    }
+
+    // Todo lo demás está prohibido.
+    // ------------------------- Portal del cliente -------------------------
+    // publicos/{token}: copia pública de una cotización para la página
+    // c.html. Cualquiera con el enlace la puede LEER (no listar); el cliente
+    // solo puede responder una vez (aprobar o rechazar).
+    match /publicos/{token} {
+      function publicoValido() {
+        let d = request.resource.data;
+        return token.matches('^[A-Za-z0-9]{24}$')
+          && texto(d.negocioId, 100) && texto(d.presupuestoId, 100)
+          && texto(d.folio, 40) && texto(d.clienteNombre, 150)
+          && d.partidas is list && d.partidas.size() <= 100
+          && d.totalCentavos is int
+          && d.respuesta in ['pendiente', 'aceptada', 'rechazada']
+          && d.actualizadoEn == request.time;
+      }
+      allow get: if true;
+      allow list: if activoEn(resource.data.negocioId);
+      allow create: if activoEn(request.resource.data.negocioId) && publicoValido()
+        && request.resource.data.respuesta == 'pendiente';
+      allow update: if
+        (activoEn(resource.data.negocioId) && publicoValido()
+          && request.resource.data.negocioId == resource.data.negocioId
+          && request.resource.data.presupuestoId == resource.data.presupuestoId
+          && request.resource.data.respuesta == resource.data.respuesta)
+        || (resource.data.respuesta == 'pendiente'
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['respuesta', 'respondidoEn', 'comentario'])
+          && request.resource.data.respuesta in ['aceptada', 'rechazada']
+          && request.resource.data.respondidoEn == request.time
+          && textoOpc(request.resource.data.get('comentario', ''), 500));
+      allow delete: if activoEn(resource.data.negocioId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
