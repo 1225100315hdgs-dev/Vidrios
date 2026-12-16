@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -77,7 +78,13 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Catálogo'),
+        toolbarHeight: 68,
+        title: TituloPestana('Catálogo',
+            subtitulo: switch (ref.watch(_todosMaterialesProvider).value?.length) {
+              null || 0 => 'Tus vidrios, espejos y accesorios',
+              1 => '1 producto',
+              final n => '$n productos',
+            }),
         actions: const [ThemeToggleButton(), SizedBox(width: 4)],
       ),
       floatingActionButton: esAdmin

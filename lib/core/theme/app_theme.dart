@@ -50,9 +50,10 @@ class AppTheme {
     final oscuro = c.brightness == Brightness.dark;
     final forma =
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(radio));
+    // Campos llenos con borde muy suave (más moderno que el contorno marcado).
     final bordeCampo = OutlineInputBorder(
       borderRadius: BorderRadius.circular(radio),
-      borderSide: BorderSide(color: c.outlineVariant),
+      borderSide: BorderSide(color: c.outlineVariant.withValues(alpha: 0.45)),
     );
     const tamanoMinimo = Size(64, alturaMinimaTactil);
 
@@ -117,7 +118,9 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: oscuro ? c.surfaceContainerHigh : c.surfaceContainerLowest,
+        fillColor: oscuro
+            ? c.surfaceContainerHigh.withValues(alpha: 0.7)
+            : c.surfaceContainerLowest,
         border: bordeCampo,
         enabledBorder: bordeCampo,
         focusedBorder:
@@ -221,8 +224,9 @@ class AppTheme {
         horizontalTitleGap: 12,
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radioChico)),
-        side: BorderSide(color: c.outlineVariant),
+        shape: const StadiumBorder(),
+        side: BorderSide(color: c.outlineVariant.withValues(alpha: 0.6)),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         backgroundColor: cristal.vidrio,
         selectedColor: c.primaryContainer,
         labelStyle: TextStyle(
@@ -233,7 +237,8 @@ class AppTheme {
           minimumSize: const Size(48, 48),
           selectedBackgroundColor: c.primaryContainer,
           selectedForegroundColor: c.onPrimaryContainer,
-          shape: forma,
+          side: BorderSide(color: c.outlineVariant.withValues(alpha: 0.6)),
+          shape: const StadiumBorder(),
         ),
       ),
       dialogTheme: DialogThemeData(

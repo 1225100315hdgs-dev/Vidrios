@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
@@ -83,12 +84,12 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const ListTile(
-            leading: Icon(Icons.celebration_rounded),
+            leading: const IconoTintado(Icons.celebration_rounded),
             title: Text('¡Trabajo terminado!'),
             subtitle: Text('Cierra con buen servicio:'),
           ),
           ListTile(
-            leading: const Icon(Icons.cleaning_services_rounded),
+            leading: const IconoTintado(Icons.cleaning_services_rounded),
             title: const Text('Mandar guía de cuidados'),
             onTap: () {
               Navigator.pop(ctx);
@@ -97,7 +98,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
           ),
           if (p.clienteId.isNotEmpty)
             ListTile(
-              leading: const Icon(Icons.stars_rounded),
+              leading: const IconoTintado(Icons.stars_rounded),
               title: const Text('Acreditar puntos al cliente'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -105,7 +106,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
               },
             ),
           ListTile(
-            leading: const Icon(Icons.add_a_photo_rounded),
+            leading: const IconoTintado(Icons.add_a_photo_rounded),
             title: const Text('Agregar a la galería (antes y después)'),
             onTap: () {
               Navigator.pop(ctx);

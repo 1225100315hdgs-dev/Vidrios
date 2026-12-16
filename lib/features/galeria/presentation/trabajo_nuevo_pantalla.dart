@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/validadores.dart';
@@ -67,12 +68,12 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_rounded),
+            leading: const IconoTintado(Icons.photo_camera_rounded),
             title: const Text('Tomar foto'),
             onTap: () => Navigator.pop(ctx, ImageSource.camera),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_rounded),
+            leading: const IconoTintado(Icons.photo_library_rounded),
             title: const Text('Elegir de la galería'),
             onTap: () => Navigator.pop(ctx, ImageSource.gallery),
           ),

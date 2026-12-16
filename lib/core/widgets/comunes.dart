@@ -158,36 +158,33 @@ class Seccion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 18,
-                margin: const EdgeInsets.only(right: 8),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [c.primary, c.tertiary],
-                  ),
-                  borderRadius: BorderRadius.circular(2),
+    final t = Theme.of(context).textTheme;
+    // Etiqueta pequeña en mayúsculas arriba de la tarjeta (estilo moderno de
+    // ajustes); la tarjeta lleva solo el contenido.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 0, 4, 8),
+          child: Row(children: [
+            Expanded(
+              child: Text(
+                titulo.toUpperCase(),
+                style: t.labelMedium?.copyWith(
+                  color: c.onSurfaceVariant,
+                  letterSpacing: 1.1,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              Expanded(
-                child: Text(titulo, style: Theme.of(context).textTheme.titleMedium),
-              ),
-              ?accion,
-            ],
-          ),
-          const SizedBox(height: 8),
-          child,
-        ],
-      ),
+            ),
+            ?accion,
+          ]),
+        ),
+        GlassCard(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: child,
+        ),
+      ],
     );
   }
 }

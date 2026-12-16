@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/widgets/botones.dart';
@@ -103,11 +104,7 @@ class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       onTap: () => context.push(Rutas.cliente(c.id)),
                       child: Row(children: [
-                        CircleAvatar(
-                          backgroundColor: esquema.primaryContainer,
-                          foregroundColor: esquema.onPrimaryContainer,
-                          child: Text(c.iniciales),
-                        ),
+                        AvatarIniciales(c.nombre),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

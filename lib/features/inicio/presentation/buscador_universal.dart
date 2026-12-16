@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/theme/cristal_theme.dart';
@@ -273,7 +274,7 @@ class _BuscadorState extends ConsumerState<_Buscador> {
                               titulo(q.trim().isEmpty ? 'Recientes' : 'Cotizaciones'),
                               for (final p in cotizaciones)
                                 ListTile(
-                                  leading: const Icon(Icons.request_quote_rounded),
+                                  leading: const IconoTintado(Icons.request_quote_rounded),
                                   title: Text('${p.folio} · ${p.clienteNombre}',
                                       maxLines: 1, overflow: TextOverflow.ellipsis),
                                   subtitle: Text(

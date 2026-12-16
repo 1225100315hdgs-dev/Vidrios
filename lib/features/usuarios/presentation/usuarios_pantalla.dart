@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
@@ -157,7 +158,7 @@ class UsuariosPantalla extends ConsumerWidget {
               Text('Invitaciones sin usar', style: Theme.of(context).textTheme.titleMedium),
               for (final i in invitaciones)
                 ListTile(
-                  leading: const Icon(Icons.vpn_key_outlined),
+                  leading: const IconoTintado(Icons.vpn_key_outlined),
                   title: Text(i.codigo, style: const TextStyle(letterSpacing: 3)),
                   subtitle: Text(i.vigente()
                       ? '${i.rol.etiqueta}${(i.clienteNombre ?? '').isEmpty ? '' : ': ${i.clienteNombre}'}'

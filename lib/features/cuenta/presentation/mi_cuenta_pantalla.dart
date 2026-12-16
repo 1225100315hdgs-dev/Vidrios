@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/demo/modo_demo.dart';
 import '../../../core/errores/fallo.dart';
@@ -79,24 +80,24 @@ class _MiCuentaState extends ConsumerState<MiCuentaPantalla> {
             ),
             const SizedBox(height: 8),
             ListTile(
-              leading: const Icon(Icons.email_outlined),
+              leading: const IconoTintado(Icons.email_outlined),
               title: const Text('Correo'),
               subtitle: Text(s.correo ?? ''),
             ),
             ListTile(
-              leading: const Icon(Icons.badge_outlined),
+              leading: const IconoTintado(Icons.badge_outlined),
               title: const Text('Rol'),
               subtitle: Text('${s.rol?.etiqueta ?? ''} en $negocio'),
             ),
             const Divider(),
             ListTile(
-              leading: const Icon(Icons.privacy_tip_outlined),
+              leading: const IconoTintado(Icons.privacy_tip_outlined),
               title: const Text('Aviso de privacidad'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(Rutas.privacidad),
             ),
             ListTile(
-              leading: const Icon(Icons.gavel_outlined),
+              leading: const IconoTintado(Icons.gavel_outlined),
               title: const Text('Términos y condiciones'),
               subtitle: const Text('Aceptados versión $versionDocumentosLegales'),
               trailing: const Icon(Icons.chevron_right),
@@ -104,7 +105,7 @@ class _MiCuentaState extends ConsumerState<MiCuentaPantalla> {
             ),
             const Divider(),
             ListTile(
-              leading: const Icon(Icons.logout),
+              leading: const IconoTintado(Icons.logout),
               title: const Text('Cerrar sesión'),
               onTap: () async {
                 final ok = await Avisos.confirmar(context,

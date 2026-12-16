@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -221,7 +222,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                     Card(
                       color: Theme.of(context).colorScheme.tertiaryContainer,
                       child: const ListTile(
-                        leading: Icon(Icons.cloud_upload_outlined),
+                        leading: const IconoTintado(Icons.cloud_upload_outlined),
                         title: Text('Folio temporal'),
                         subtitle: Text('Se guardó sin conexión. El folio '
                             'definitivo se asigna al reconectar.'),

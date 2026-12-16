@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/demo/modo_demo.dart';
 import '../../../core/errores/fallo.dart';
@@ -30,11 +31,6 @@ import '../../configuracion/domain/configuracion_negocio.dart';
 class MasPantalla extends ConsumerWidget {
   const MasPantalla({super.key});
 
-  static String _inicial(String texto) {
-    final t = texto.trim();
-    return t.isEmpty ? '?' : t.substring(0, 1).toUpperCase();
-  }
-
   Future<void> _guardar(BuildContext context, WidgetRef ref,
       ConfiguracionNegocio actual, ConfiguracionNegocio nueva) async {
     try {
@@ -57,11 +53,7 @@ class MasPantalla extends ConsumerWidget {
     Widget opcion(IconData icono, String titulo, String sub, VoidCallback onTap) =>
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          leading: CircleAvatar(
-            backgroundColor: c.primaryContainer,
-            foregroundColor: c.onPrimaryContainer,
-            child: Icon(icono),
-          ),
+          leading: IconoTintado(icono),
           title: Text(titulo, style: t.titleSmall),
           subtitle: Text(sub),
           trailing: const Icon(Icons.chevron_right_rounded),
@@ -71,7 +63,8 @@ class MasPantalla extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Ajustes'),
+        toolbarHeight: 68,
+        title: TituloPestana('Ajustes', subtitulo: config.nombre),
         actions: const [ThemeToggleButton(), SizedBox(width: 4)],
       ),
       body: ListView(
@@ -81,15 +74,7 @@ class MasPantalla extends ConsumerWidget {
             desenfocar: true,
             onTap: () => context.push(Rutas.cuenta),
             child: Row(children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: c.primary,
-                foregroundColor: c.onPrimary,
-                child: Text(
-                  _inicial(s.nombre ?? s.correo ?? ''),
-                  style: t.titleLarge?.copyWith(color: c.onPrimary),
-                ),
-              ),
+              AvatarIniciales(s.nombre ?? s.correo ?? '', tamano: 56),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -160,7 +145,7 @@ class MasPantalla extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                   child: Row(children: [
-                    Icon(Icons.currency_exchange_rounded, color: c.primary),
+                    const IconoTintado(Icons.currency_exchange_rounded),
                     const SizedBox(width: 16),
                     Expanded(child: Text('Moneda', style: t.titleSmall)),
                     SegmentedButton<String>(
@@ -183,7 +168,7 @@ class MasPantalla extends ConsumerWidget {
                 ListTile(
                   key: const Key('ajustes_reglas'),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  leading: Icon(Icons.rule_rounded, color: c.primary),
+                  leading: const IconoTintado(Icons.rule_rounded),
                   title: Text('Reglas de cobro', style: t.titleSmall),
                   subtitle: Text(config.parametros.resumenReglas()),
                   trailing: const Icon(Icons.chevron_right_rounded),
@@ -192,7 +177,7 @@ class MasPantalla extends ConsumerWidget {
                 SwitchListTile(
                   key: const Key('ajustes_iva'),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  secondary: Icon(Icons.percent_rounded, color: c.primary),
+                  secondary: const IconoTintado(Icons.percent_rounded),
                   title: Text('Aplicar IVA', style: t.titleSmall),
                   subtitle: Text(
                       '${Numero.corto(config.ivaPct)}% en cotizaciones nuevas · '
@@ -228,7 +213,7 @@ class MasPantalla extends ConsumerWidget {
               SwitchListTile(
                 key: const Key('ajustes_recordatorios'),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                secondary: const Icon(Icons.notifications_active_rounded),
+                secondary: const IconoTintado(Icons.notifications_active_rounded),
                 title: const Text('Recordatorios de cotizaciones'),
                 subtitle: const Text('Seguimiento a los 2 días y aviso un día antes '
                     'de que venza, a las 10:00'),

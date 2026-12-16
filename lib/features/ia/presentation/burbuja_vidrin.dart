@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/preferencias/preferencias.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
@@ -86,17 +87,17 @@ class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
             subtitle: Text('Tu ayudante con inteligencia artificial'),
           ),
           ListTile(
-            leading: const Icon(Icons.chat_rounded),
+            leading: const IconoTintado(Icons.chat_rounded),
             title: const Text('Hablar con Vidrín'),
             onTap: () => Navigator.pop(ctx, 'abrir'),
           ),
           ListTile(
-            leading: const Icon(Icons.document_scanner_rounded),
+            leading: const IconoTintado(Icons.document_scanner_rounded),
             title: const Text('Leer hoja de medidas'),
             onTap: () => Navigator.pop(ctx, 'hoja'),
           ),
           ListTile(
-            leading: const Icon(Icons.visibility_off_rounded),
+            leading: const IconoTintado(Icons.visibility_off_rounded),
             title: const Text('Ocultar a Vidrín'),
             subtitle: const Text('Vuelve a mostrarlo en Ajustes'),
             onTap: () => Navigator.pop(ctx, 'ocultar'),
@@ -355,14 +356,14 @@ class _VentanaVidrin extends ConsumerWidget {
                               value: 'nueva',
                               enabled: !conv.respondiendo && conv.mensajes.isNotEmpty,
                               child: const ListTile(
-                                leading: Icon(Icons.add_comment_rounded),
+                                leading: const IconoTintado(Icons.add_comment_rounded),
                                 title: Text('Nueva conversación'),
                               ),
                             ),
                             const PopupMenuItem(
                               value: 'ampliar',
                               child: ListTile(
-                                leading: Icon(Icons.open_in_full_rounded),
+                                leading: const IconoTintado(Icons.open_in_full_rounded),
                                 title: Text('Pantalla completa'),
                               ),
                             ),

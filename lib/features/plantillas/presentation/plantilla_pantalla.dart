@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
@@ -257,7 +258,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
                     for (final pz in piezas)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.straighten),
+                        leading: const IconoTintado(Icons.straighten),
                         title: Text(pz.nombre),
                         subtitle: Text([
                           if (pz.pulirCantos) 'canto pulido',

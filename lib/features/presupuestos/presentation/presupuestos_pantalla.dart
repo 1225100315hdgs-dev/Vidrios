@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -92,7 +93,8 @@ class _PresupuestosPantallaState extends State<PresupuestosPantalla>
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Cotizaciones'),
+        toolbarHeight: 68,
+        title: const TituloPestana('Cotizaciones', subtitulo: 'Tus presupuestos y clientes'),
         actions: const [ThemeToggleButton(), SizedBox(width: 4)],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
@@ -170,7 +172,7 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
               ),
               for (final c in clientes)
                 ListTile(
-                  leading: const Icon(Icons.person_rounded),
+                  leading: const IconoTintado(Icons.person_rounded),
                   title: Text(c.value),
                   onTap: () => Navigator.pop(ctx, c),
                 ),
@@ -302,10 +304,12 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
+                            AvatarIniciales(p.clienteNombre, tamano: 34),
+                            const SizedBox(width: 10),
                             Expanded(child: Text(p.folio, style: t.titleSmall)),
                             EstadoChip(p.estadoEfectivo()),
                           ]),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           Row(children: [
                             Expanded(
                               child: Column(

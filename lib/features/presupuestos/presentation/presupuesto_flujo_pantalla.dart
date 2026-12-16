@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/errores/fallo.dart';
@@ -847,7 +848,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
         padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
         child: ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.person_rounded),
+          leading: const IconoTintado(Icons.person_rounded),
           title: Text('${c['nombre']}'),
           subtitle: Text('${c['telefono']}'),
           trailing: TextButton(

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -210,7 +211,7 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                           )
                         else
                           ListTile(
-                            leading: const Icon(Icons.verified_rounded),
+                            leading: const IconoTintado(Icons.verified_rounded),
                             title: Text('Firmada por ${firma.nombre}'),
                             subtitle: firma.fecha == null
                                 ? null

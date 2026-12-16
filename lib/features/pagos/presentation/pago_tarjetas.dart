@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/utilidades/contacto.dart';
@@ -89,7 +90,7 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
       return tarjeta([
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.hourglass_top_rounded),
+          leading: const IconoTintado(Icons.hourglass_top_rounded),
           title: Text('Avisaste ${_montoTexto(pago.montoCentavos, pago.totalCentavos).toLowerCase()}'),
           subtitle: Text('${pago.metodo.etiqueta} · ${pago.entrega.etiqueta}\n'
               'La vidriería lo está revisando.'),
@@ -102,7 +103,7 @@ class _PagoClienteState extends ConsumerState<PagoClienteCard> {
       return tarjeta([
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.verified_rounded, color: c.primary),
+          leading: const IconoTintado(Icons.verified_rounded),
           title: Text('Pago confirmado: ${Dinero.formatear(pago.montoCentavos)}'),
           subtitle: Text(resta == 0
               ? 'Tu trabajo está pagado. ${pago.entrega == Entrega.recoger ? 'Te avisamos cuando esté listo para recoger.' : ''}'
@@ -399,7 +400,7 @@ class PagosPorRevisar extends ConsumerWidget {
           for (final a in lista)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.payments_outlined),
+              leading: const IconoTintado(Icons.payments_outlined),
               title: Text('${a.folio} · ${Dinero.formatear(a.montoCentavos)}'),
               subtitle: Text('${a.metodo.etiqueta}'
                   '${a.referencia.isEmpty ? '' : ' · Ref. ${a.referencia}'}'),

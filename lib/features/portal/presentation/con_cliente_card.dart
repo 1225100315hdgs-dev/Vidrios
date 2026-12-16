@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/diseno.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
@@ -144,7 +145,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
         // ---------------- Enlace web ----------------
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.language_rounded),
+          leading: const IconoTintado(Icons.language_rounded),
           title: const Text('Enlace para el cliente'),
           subtitle: Text(enlace == null
               ? 'Página web donde ve su cotización, la aprueba y sigue su trabajo'
@@ -194,7 +195,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
         // ---------------- Anticipo ----------------
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.payments_rounded),
+          leading: const IconoTintado(Icons.payments_rounded),
           title: const Text('Pedir anticipo'),
           subtitle: const Text('Por WhatsApp, con tu liga de pago o tu CLABE'),
           trailing: const Icon(Icons.chevron_right_rounded),
@@ -207,7 +208,7 @@ class _ConClienteCardState extends ConsumerState<ConClienteCard> {
           ListTile(
             key: const Key('firma_pedir'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.draw_rounded),
+            leading: const IconoTintado(Icons.draw_rounded),
             title: const Text('Firma de conformidad'),
             subtitle: const Text('El cliente firma en tu teléfono; sale en el PDF'),
             trailing: const Icon(Icons.chevron_right_rounded),
