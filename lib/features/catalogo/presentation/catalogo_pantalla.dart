@@ -212,9 +212,9 @@ class _CatalogoPantallaState extends ConsumerState<CatalogoPantalla> {
                           padding: EdgeInsets.fromLTRB(16, 8, 16, Espacios.finalDeLista(context, extra: 96)),
                           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: columnas,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.74,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            childAspectRatio: 0.92,
                           ),
                           itemCount: lista.length,
                           itemBuilder: (context, i) => EntradaEscalonada(

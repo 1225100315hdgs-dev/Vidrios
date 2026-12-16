@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vidrio_presupuestos/app.dart';
 import 'package:vidrio_presupuestos/core/router/rutas.dart';
+import 'package:vidrio_presupuestos/core/widgets/barra_inferior.dart';
 import 'package:vidrio_presupuestos/core/firebase/rutas_firestore.dart';
 import 'package:vidrio_presupuestos/core/preferencias/preferencias.dart';
 import 'package:vidrio_presupuestos/core/sesion/sesion.dart';
@@ -105,15 +106,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Iniciar sesión'), findsOneWidget);
     expect(find.text('Tengo un código de invitación'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(BarraInferior), findsNothing);
   });
 
   testWidgets('con sesión activa se llega a Inicio con 4 pestañas',
       (tester) async {
     await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(4));
+    expect(find.byType(BarraInferior), findsOneWidget);
+    for (final s in ['Inicio', 'Catálogo', 'Cotizaciones', 'Ajustes']) {
+      expect(find.byKey(Key('nav_$s')), findsOneWidget);
+    }
     expect(find.text('Hola, Ana'), findsOneWidget);
   });
 
@@ -121,14 +124,14 @@ void main() {
     await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
     for (final s in ['Inicio', 'Catálogo', 'Cotizaciones', 'Ajustes']) {
-      expect(find.widgetWithText(NavigationDestination, s), findsOneWidget);
+      expect(find.byKey(Key('nav_$s')), findsOneWidget);
     }
 
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Catálogo'));
+    await tester.tap(find.byKey(const Key('nav_Catálogo')));
     await tester.pumpAndSettle();
     expect(find.text('Tu catálogo está listo para llenarse'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Cotizaciones'));
+    await tester.tap(find.byKey(const Key('nav_Cotizaciones')));
     await tester.pumpAndSettle();
     expect(find.text('Aún no tienes presupuestos. ¡Crea el primero!'),
         findsOneWidget);
@@ -144,7 +147,7 @@ void main() {
     await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Ajustes'));
+    await tester.tap(find.byKey(const Key('nav_Ajustes')));
     await tester.pumpAndSettle();
     expect(find.textContaining('ana@vidrio.mx'), findsOneWidget);
 
@@ -215,16 +218,16 @@ void main() {
     expect(find.text('VP-1'), findsOneWidget);
     expect(find.text('VP-3'), findsOneWidget);
     expect(find.text('VP-2'), findsNothing);
-    expect(find.widgetWithText(NavigationDestination, 'Ajustes'), findsNothing);
-    expect(find.widgetWithText(NavigationDestination, 'Mis trabajos'), findsOneWidget);
+    expect(find.byKey(const Key('nav_Ajustes')), findsNothing);
+    expect(find.byKey(const Key('nav_Mis trabajos')), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Mis trabajos'));
+    await tester.tap(find.byKey(const Key('nav_Mis trabajos')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('seguimiento_trabajo')), findsOneWidget);
     expect(find.text('Avance de tu trabajo'), findsOneWidget);
     expect(find.byKey(const Key('seguimiento_avanzar')), findsNothing);
 
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Puntos'));
+    await tester.tap(find.byKey(const Key('nav_Puntos')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('cliente_saldo_puntos')), findsOneWidget);
   });
@@ -268,7 +271,7 @@ void main() {
     });
     await tester.pumpWidget(app(sesion: cliente, db: db));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Catálogo'));
+    await tester.tap(find.byKey(const Key('nav_Catálogo')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('cliente_catalogo')), findsOneWidget);
     expect(find.text('Claro 6 mm'), findsOneWidget);
@@ -327,7 +330,7 @@ void main() {
     final db = await conCotizaciones();
     await tester.pumpWidget(app(sesion: ana, db: db));
     await tester.pumpAndSettle();
-    final router = GoRouter.of(tester.element(find.byType(NavigationBar)));
+    final router = GoRouter.of(tester.element(find.byType(BarraInferior)));
     router.push(Rutas.presupuestoCopia('1'));
     await tester.pumpAndSettle();
     expect(find.text('Copia de VP-1'), findsOneWidget);

@@ -8,6 +8,7 @@ import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
+import '../../../core/widgets/barra_inferior.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
@@ -51,26 +52,15 @@ class _ClienteInicioState extends ConsumerState<ClienteInicioPantalla> {
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _pestana,
-        onDestinationSelected: (i) => setState(() => _pestana = i),
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.request_quote_outlined),
-              selectedIcon: Icon(Icons.request_quote_rounded),
-              label: 'Cotizaciones'),
-          NavigationDestination(
-              icon: Icon(Icons.construction_outlined),
-              selectedIcon: Icon(Icons.construction_rounded),
-              label: 'Mis trabajos'),
-          NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              selectedIcon: Icon(Icons.storefront_rounded),
-              label: 'Catálogo'),
-          NavigationDestination(
-              icon: Icon(Icons.stars_outlined),
-              selectedIcon: Icon(Icons.stars_rounded),
-              label: 'Puntos'),
+      extendBody: true,
+      bottomNavigationBar: BarraInferior(
+        indice: _pestana,
+        alElegir: (i) => setState(() => _pestana = i),
+        destinos: const [
+          DestinoBarra(Icons.request_quote_outlined, Icons.request_quote_rounded, 'Cotizaciones'),
+          DestinoBarra(Icons.construction_outlined, Icons.construction_rounded, 'Mis trabajos'),
+          DestinoBarra(Icons.storefront_outlined, Icons.storefront_rounded, 'Catálogo'),
+          DestinoBarra(Icons.stars_outlined, Icons.stars_rounded, 'Puntos'),
         ],
       ),
       body: FondoCristal(

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,7 @@ import '../../../core/notificaciones/ajustes_notificaciones.dart';
 import '../../../core/notificaciones/notificaciones.dart';
 import '../../../core/preferencias/preferencias.dart';
 import '../../../core/router/rutas.dart';
+import '../../../core/widgets/barra_inferior.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/fondo_cristal.dart';
@@ -169,53 +169,11 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const AvisoSincronizacion(),
-          // Barra flotante compacta: cápsula de vidrio centrada (máx. 420 px),
-          // solo íconos y el nombre de la pestaña activa.
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-                20, 2, 20, 8 + MediaQuery.paddingOf(context).bottom),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(BarraCompacta.radio),
-                    boxShadow: k.sombra,
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(BarraCompacta.radio),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: k.desenfoque, sigmaY: k.desenfoque),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(BarraCompacta.radio),
-                          border: Border.all(color: k.bordeVidrio, width: 1),
-                        ),
-                        child: MediaQuery.removePadding(
-                          context: context,
-                          removeBottom: true,
-                          child: NavigationBarTheme(
-                            data: BarraCompacta.tema(context),
-                            child: NavigationBar(
-                              height: BarraCompacta.alto,
-                              labelBehavior:
-                                  NavigationDestinationLabelBehavior.onlyShowSelected,
-                              selectedIndex: navigationShell.currentIndex,
-                              onDestinationSelected: _irA,
-                              destinations: [
-                                for (final (i, s, t) in _destinos)
-                                  NavigationDestination(
-                                      icon: Icon(i), selectedIcon: Icon(s), label: t),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          // Barra flotante compacta: la pestaña activa muestra ícono y nombre.
+          BarraInferior(
+            indice: navigationShell.currentIndex,
+            alElegir: _irA,
+            destinos: [for (final (i, s, t) in _destinos) DestinoBarra(i, s, t)],
           ),
         ],
       ),
@@ -223,32 +181,3 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
   }
 }
 
-/// Medidas y estilo de la barra inferior compacta.
-class BarraCompacta {
-  BarraCompacta._();
-
-  static const double alto = 58;
-  static const double radio = 24;
-
-  static NavigationBarThemeData tema(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final base = Theme.of(context).navigationBarTheme;
-    return base.copyWith(
-      height: alto,
-      backgroundColor: Colors.transparent,
-      indicatorColor: c.primary.withValues(alpha: 0.16),
-      indicatorShape: const StadiumBorder(),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-            size: 22,
-            color: s.contains(WidgetState.selected) ? c.primary : c.onSurfaceVariant,
-          )),
-      labelTextStyle: WidgetStateProperty.resolveWith((s) =>
-          (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(
-            fontSize: 10.5,
-            letterSpacing: 0.1,
-            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-            color: s.contains(WidgetState.selected) ? c.primary : c.onSurfaceVariant,
-          )),
-    );
-  }
-}

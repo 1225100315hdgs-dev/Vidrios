@@ -27,7 +27,7 @@ class BurbujaVidrin extends ConsumerStatefulWidget {
 }
 
 class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
-  static const _tam = 64.0;
+  static const _tam = 56.0;
   static const _claveLado = 'vidrin_lado_derecho';
   static const _claveAltura = 'vidrin_altura';
   static const _claveSaludo = 'vidrin_saludo_visto';
@@ -128,7 +128,8 @@ class _BurbujaVidrinState extends ConsumerState<BurbujaVidrin> {
 
     return LayoutBuilder(builder: (context, caja) {
       final relleno = MediaQuery.paddingOf(context);
-      final arriba = relleno.top + 8;
+      // Nunca sobre el título de la pantalla (barra superior de ~64 px).
+      final arriba = relleno.top + 72;
       final abajo = caja.maxHeight - widget.margenInferior - _tam - relleno.bottom;
       final rango = (abajo - arriba).clamp(1.0, double.infinity);
       final y = arriba + _altura.clamp(0.0, 1.0) * rango;
