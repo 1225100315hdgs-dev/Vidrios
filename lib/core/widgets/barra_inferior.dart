@@ -39,7 +39,10 @@ class BarraInferior extends StatelessWidget {
     final abajo = MediaQuery.viewPaddingOf(context).bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 4, 16, 10 + abajo),
-      child: Center(
+      // heightFactor: 1 → toma solo el alto de la cápsula (un Center se
+      // estiraría a toda la pantalla como bottomNavigationBar).
+      child: Align(
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: DecoratedBox(
