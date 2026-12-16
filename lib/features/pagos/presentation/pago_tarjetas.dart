@@ -252,27 +252,7 @@ Future<void> _revisar(BuildContext context, WidgetRef ref, AvisoPago a, bool lle
     );
     if (!ok) return;
   } else {
-    final control = TextEditingController();
-    final r = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('No llegó el pago'),
-        content: TextField(
-          controller: control,
-          autofocus: true,
-          maxLength: 150,
-          decoration: const InputDecoration(
-              labelText: '¿Qué le dices al cliente?',
-              hintText: 'No vemos la transferencia en la cuenta'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, control.text), child: const Text('Avisar')),
-        ],
-      ),
-    );
-    control.dispose();
+    final r = await showDialog<String>(context: context, builder: (_) => const _DialogoNota());
     if (r == null) return;
     nota = r;
   }
@@ -430,4 +410,40 @@ class PagosPorRevisar extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Cuadro para escribir por qué no llegó el pago (dueño de su controlador).
+class _DialogoNota extends StatefulWidget {
+  const _DialogoNota();
+
+  @override
+  State<_DialogoNota> createState() => _DialogoNotaState();
+}
+
+class _DialogoNotaState extends State<_DialogoNota> {
+  final _control = TextEditingController();
+
+  @override
+  void dispose() {
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('No llegó el pago'),
+        content: TextField(
+          controller: _control,
+          autofocus: true,
+          maxLength: 150,
+          decoration: const InputDecoration(
+              labelText: '¿Qué le dices al cliente?',
+              hintText: 'No vemos la transferencia en la cuenta'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, _control.text), child: const Text('Avisar')),
+        ],
+      );
 }

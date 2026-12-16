@@ -118,9 +118,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
         ],
       ),
     );
-    ancho.dispose();
-    alto.dispose();
-    piezas.dispose();
+    // Sin dispose: el cuadro aún los usa mientras se cierra.
     if (r != null) setState(() => _medidas![i] = r);
   }
 

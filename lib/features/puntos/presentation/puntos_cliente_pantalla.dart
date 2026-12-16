@@ -103,7 +103,8 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
         ],
       ),
     );
-    ctrl.dispose();
+    // Sin dispose aquí: el cuadro aún usa el controlador mientras se cierra
+    // (animación de salida); el recolector lo libera después.
     return r;
   }
 
@@ -142,8 +143,7 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
         ],
       ),
     );
-    puntos.dispose();
-    nota.dispose();
+    // Sin dispose: el cuadro aún los usa mientras se cierra.
     return r;
   }
 

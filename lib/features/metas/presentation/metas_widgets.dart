@@ -176,36 +176,10 @@ class _PintaConfeti extends CustomPainter {
 /// Pide la meta de ventas del mes (en pesos).
 Future<void> editarMeta(BuildContext context, WidgetRef ref) async {
   final actual = ref.read(metaMensualProvider);
-  final control = TextEditingController(text: actual > 0 ? '${actual ~/ 100}' : '');
   final r = await showDialog<int>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('Meta de ${Metas.nombreMes(DateTime.now())}'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('¿Cuánto quieres vender (cotizaciones aprobadas) este mes?'),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('meta_monto'),
-          controller: control,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(prefixText: r'$ ', labelText: 'Meta en pesos'),
-        ),
-      ]),
-      actions: [
-        if (actual > 0)
-          TextButton(onPressed: () => Navigator.pop(ctx, 0), child: const Text('Quitar meta')),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-        FilledButton(
-          key: const Key('meta_guardar'),
-          onPressed: () => Navigator.pop(ctx, (int.tryParse(control.text) ?? 0) * 100),
-          child: const Text('Guardar'),
-        ),
-      ],
-    ),
+    builder: (_) => _DialogoMeta(actual: actual),
   );
-  control.dispose();
   if (r == null) return;
   await ref.read(metaMensualProvider.notifier).guardar(r);
   if (!context.mounted) return;
@@ -214,6 +188,56 @@ Future<void> editarMeta(BuildContext context, WidgetRef ref) async {
       context.mounted) {
     lanzarConfeti(context);
   }
+}
+
+/// El cuadro es dueño de su controlador: se libera cuando el cuadro termina
+/// de cerrarse, no antes (si no, truena durante la animación de salida).
+class _DialogoMeta extends StatefulWidget {
+  const _DialogoMeta({required this.actual});
+  final int actual;
+
+  @override
+  State<_DialogoMeta> createState() => _DialogoMetaState();
+}
+
+class _DialogoMetaState extends State<_DialogoMeta> {
+  late final _control =
+      TextEditingController(text: widget.actual > 0 ? '${widget.actual ~/ 100}' : '');
+
+  @override
+  void dispose() {
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text('Meta de ${Metas.nombreMes(DateTime.now())}'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('¿Cuánto quieres vender (cotizaciones aprobadas) este mes?'),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('meta_monto'),
+              controller: _control,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(prefixText: r'$ ', labelText: 'Meta en pesos'),
+            ),
+          ]),
+        ),
+        actions: [
+          if (widget.actual > 0)
+            TextButton(onPressed: () => Navigator.pop(context, 0), child: const Text('Quitar meta')),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          FilledButton(
+            key: const Key('meta_guardar'),
+            onPressed: () => Navigator.pop(context, (int.tryParse(_control.text) ?? 0) * 100),
+            child: const Text('Guardar'),
+          ),
+        ],
+      );
 }
 
 /// Chip pequeño (racha, nivel).
