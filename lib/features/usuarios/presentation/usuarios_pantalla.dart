@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/fechas.dart';
@@ -136,7 +137,7 @@ class UsuariosPantalla extends ConsumerWidget {
         error: (e, _) =>
             EstadoVacio(icono: Icons.error_outline, titulo: Fallo.mensajeDe(e)),
         data: (lista) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 16, 16, 96)),
           children: [
             Text('Administradores', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),

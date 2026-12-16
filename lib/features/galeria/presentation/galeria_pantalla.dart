@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/utilidades/fechas.dart';
@@ -52,7 +53,7 @@ class GaleriaPantalla extends ConsumerWidget {
                     : LayoutBuilder(builder: (context, caja) {
                         final columnas = (caja.maxWidth / 200).floor().clamp(2, 5);
                         return GridView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
+                          padding: EdgeInsets.fromLTRB(16, 12, 16, Espacios.finalDeLista(context, extra: 96)),
                           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: columnas,
                             mainAxisSpacing: 12,

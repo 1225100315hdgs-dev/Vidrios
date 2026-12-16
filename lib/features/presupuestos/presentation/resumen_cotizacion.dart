@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/utilidades/dinero.dart';
@@ -76,7 +77,7 @@ class ResumenCotizacionPantalla extends ConsumerWidget {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
         children: [
           Seccion(
             titulo: 'Cliente',

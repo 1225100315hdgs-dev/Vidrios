@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/utilidades/contacto.dart';
@@ -132,8 +133,11 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                   }
                   final estado = p.estadoEfectivo();
                   final responder = ClienteAppRepositorio.esperaRespuesta(p);
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  return Center(
+                      child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: ListView(
+                    padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 32)),
                     children: [
                       GlassCard(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -233,7 +237,7 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                           ),
                       ]),
                     ],
-                  );
+                  )));
                 },
               ),
         ),

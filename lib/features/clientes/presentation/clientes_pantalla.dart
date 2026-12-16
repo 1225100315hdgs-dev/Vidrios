@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/widgets/botones.dart';
 import '../../../core/widgets/animaciones.dart';
@@ -35,7 +36,7 @@ class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 72),
+        padding: EdgeInsets.only(bottom: Espacios.sobreBarra(context)),
         child: BotonFlotante(
           heroTag: 'fab_cliente',
           onPressed: () => context.push(Rutas.clienteNuevo),
@@ -91,7 +92,7 @@ class _ClientesPantallaState extends ConsumerState<ClientesPantalla> {
                 );
               }
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 168),
+                padding: EdgeInsets.fromLTRB(16, 4, 16, Espacios.finalDeLista(context, extra: 96)),
                 itemCount: lista.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {

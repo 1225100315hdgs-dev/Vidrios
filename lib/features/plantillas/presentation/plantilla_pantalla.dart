@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/utilidades/dinero.dart';
@@ -231,7 +232,7 @@ class _PlantillaState extends ConsumerState<PlantillaPantalla> {
     return Scaffold(
       appBar: AppBar(title: Text(_p.nombre)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 120)),
         children: [
           Seccion(
             titulo: 'Medidas',

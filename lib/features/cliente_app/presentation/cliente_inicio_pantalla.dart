@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
@@ -77,7 +78,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicioPantalla> {
             loading: () => const ListaEsqueleto(),
             error: (e, _) => EstadoVacio(
                 icono: Icons.cloud_off_rounded, titulo: Fallo.mensajeDe(e)),
-            data: (lista) => IndexedStack(
+            // En tableta o computadora el contenido no se estira de orilla a orilla.
+            data: (lista) => Center(
+                child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: IndexedStack(
               index: _pestana,
               children: [
                 _Cotizaciones(lista: lista, nombre: nombre),
@@ -86,6 +91,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicioPantalla> {
                 const _Puntos(),
               ],
             ),
+            )),
           ),
         ),
       ),
@@ -112,7 +118,7 @@ class _Cotizaciones extends StatelessWidget {
     }
     final porResponder = lista.where(ClienteAppRepositorio.esperaRespuesta).length;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
       children: [
         Text(nombre.isEmpty ? 'Hola' : 'Hola, ${nombre.split(' ').first}',
             style: t.headlineSmall),
@@ -180,7 +186,7 @@ class _Trabajos extends StatelessWidget {
     }
     final t = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
       children: [
         for (final p in lista) ...[
           InkWell(
@@ -213,7 +219,7 @@ class _Puntos extends ConsumerWidget {
           data: (movs) {
             final saldo = ProgramaPuntos.saldo(movs);
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
               children: [
                 GlassCard(
                   key: const Key('cliente_saldo_puntos'),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
@@ -222,7 +223,7 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                 ],
               ),
               body: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: Espacios.lista(context, const EdgeInsets.all(16)),
                 children: [
                   if (p.folioTemporal)
                     Card(

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/widgets/comunes.dart';
@@ -106,7 +107,7 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
               child: ListView(
                 // Sin desplazamiento: así los trazos de la firma no mueven la pantalla.
                 physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
+                padding: Espacios.lista(context, const EdgeInsets.all(16)),
                 children: [
                 if (p != null)
                   GlassCard(

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/contacto.dart';
 import '../../../core/utilidades/dinero.dart';
@@ -74,7 +75,7 @@ class _ClienteCatalogoState extends ConsumerState<ClienteCatalogo> {
         }
         return ListView(
           key: const Key('cliente_catalogo'),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
           children: [
             TextField(
               decoration: const InputDecoration(

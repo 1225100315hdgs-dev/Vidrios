@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -136,7 +137,7 @@ class _ClienteFormPantallaState extends ConsumerState<ClienteFormPantalla> {
           : Form(
               key: _form,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: Espacios.lista(context, const EdgeInsets.all(16)),
                 children: [
                   TextFormField(
                     key: const Key('cliente_nombre'),

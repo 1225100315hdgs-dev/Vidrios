@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/config/datos_legales.dart';
 import '../../auth/data/auth_repositorio.dart';
 
@@ -77,7 +78,7 @@ class LegalPantalla extends StatelessWidget {
         title: Text(esPrivacidad ? 'Aviso de privacidad' : 'Términos y condiciones'),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: Espacios.lista(context, const EdgeInsets.all(20)),
         children: [
           if (!DatosLegales.completos) ...[
             Card(

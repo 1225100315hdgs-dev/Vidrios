@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/errores/fallo.dart';
@@ -234,7 +235,7 @@ class _ElementoFormState extends ConsumerState<ElementoFormPantalla> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
+          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 16, 16, 140)),
           children: [
             TextFormField(
               key: const Key('elemento_nombre'),

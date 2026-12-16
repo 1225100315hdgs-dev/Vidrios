@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/fondo_cristal.dart';
@@ -44,7 +45,7 @@ class GuiaCuidadosPantalla extends ConsumerWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
                 children: [
                   Text('Mándala al cliente cuando entregues el trabajo: el vidrio dura '
                       'más y te recomienda por el buen servicio.',

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
@@ -85,7 +86,7 @@ class _TrabajosPantallaState extends ConsumerState<TrabajosPantalla> {
                           mensaje: 'Los trabajos aparecen cuando el cliente aprueba la cotización.',
                         )
                       : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                          padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 4, 16, 24)),
                           itemCount: lista.length,
                           itemBuilder: (_, i) {
                             final (p, etapa) = lista[i];

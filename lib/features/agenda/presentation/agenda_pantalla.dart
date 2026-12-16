@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
@@ -159,12 +160,12 @@ class _AgendaPantallaState extends ConsumerState<AgendaPantalla> {
                   child: Padding(padding: const EdgeInsets.all(16), child: calendario),
                 ),
                 Expanded(
-                  child: ListView(padding: const EdgeInsets.all(16), children: lista),
+                  child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: lista),
                 ),
               ]);
             }
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: Espacios.lista(context, const EdgeInsets.all(16)),
               children: [calendario, ...lista],
             );
           }),
@@ -382,7 +383,7 @@ class _DetalleVisita extends ConsumerWidget {
     final tieneTel = v.telefono.length == 10;
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(20, 0, 20, 20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(v.clienteNombre, style: t.headlineSmall),
           const SizedBox(height: 4),

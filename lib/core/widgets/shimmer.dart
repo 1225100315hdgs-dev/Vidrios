@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/espacios.dart';
+
 /// Brillo que recorre los esqueletos de carga. Los colores salen del tema.
 class Shimmer extends StatefulWidget {
   const Shimmer({super.key, required this.child});
@@ -79,7 +81,7 @@ class GridEsqueleto extends StatelessWidget {
           child: GridView.count(
             crossAxisCount: columnas,
             physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            padding: Espacios.lista(context, const EdgeInsets.all(16)),
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
             childAspectRatio: 0.78,

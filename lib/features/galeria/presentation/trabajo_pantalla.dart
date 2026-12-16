@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/fechas.dart';
@@ -73,7 +74,7 @@ class _TrabajoPantallaState extends ConsumerState<TrabajoPantalla> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: Espacios.lista(context, const EdgeInsets.all(16)),
         children: [
           AspectRatio(
             aspectRatio: 3 / 4,

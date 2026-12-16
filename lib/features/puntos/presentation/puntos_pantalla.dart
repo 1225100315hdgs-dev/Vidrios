@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/utilidades/dinero.dart';
@@ -43,7 +44,7 @@ class PuntosPantalla extends ConsumerWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
-              child: ListView(padding: const EdgeInsets.all(16), children: [
+              child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
                 Row(children: [
                   dato('Puntos otorgados', '$emitidos'),
                   const SizedBox(width: 10),

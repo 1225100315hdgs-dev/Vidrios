@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/demo/modo_demo.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/notificaciones/ajustes_notificaciones.dart';
@@ -74,7 +75,7 @@ class MasPantalla extends ConsumerWidget {
         actions: const [ThemeToggleButton(), SizedBox(width: 4)],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+        padding: EdgeInsets.fromLTRB(16, 4, 16, Espacios.finalDeLista(context)),
         children: [
           entra(GlassCard(
             desenfocar: true,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/preferencias/preferencias.dart';
@@ -695,7 +696,7 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
             : 'Editar ${widget.existente!.folio}'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
         children: [
           _seccionCliente(),
           const SizedBox(height: 12),

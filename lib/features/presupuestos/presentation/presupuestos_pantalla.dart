@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/utilidades/dinero.dart';
@@ -240,7 +241,7 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 72),
+        padding: EdgeInsets.only(bottom: Espacios.sobreBarra(context)),
         child: BotonFlotante(
           heroTag: 'fab_presupuesto',
           onPressed: () => context.push(Rutas.presupuestoNuevo),
@@ -287,7 +288,7 @@ class _HistorialState extends ConsumerState<HistorialCotizaciones> {
                     mensaje: 'Quita algún filtro para ver más resultados.');
               }
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 168),
+                padding: EdgeInsets.fromLTRB(16, 4, 16, Espacios.finalDeLista(context, extra: 96)),
                 itemCount: lista.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {

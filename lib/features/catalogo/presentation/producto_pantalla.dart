@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/utilidades/dinero.dart';
@@ -85,7 +86,7 @@ class ProductoPantalla extends ConsumerWidget {
         ? '${Numero.corto(m.hojaAltoCm!)} × ${Numero.corto(m.hojaAnchoCm!)} cm'
         : null;
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 64, 16, 24),
+      padding: Espacios.lista(context, EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 64, 16, 24)),
       children: [
         Center(
           child: ConstrainedBox(

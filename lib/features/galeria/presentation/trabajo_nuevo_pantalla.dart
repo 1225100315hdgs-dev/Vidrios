@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../../../core/widgets/comunes.dart';
@@ -151,7 +152,7 @@ class _TrabajoNuevoState extends ConsumerState<TrabajoNuevoPantalla> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: Espacios.lista(context, const EdgeInsets.all(16)),
           children: [
             Row(children: [
               _foto('antes', 'Antes', _antes),

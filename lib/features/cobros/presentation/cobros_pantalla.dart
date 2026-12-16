@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 
 import '../../../core/widgets/comunes.dart';
@@ -77,7 +78,7 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
               child: Form(
                 key: _form,
                 onChanged: () => setState(() {}),
-                child: ListView(padding: const EdgeInsets.all(16), children: [
+                child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
                   const PagosPorRevisar(),
                   GlassCard(
                     child: Text(

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
@@ -137,7 +138,7 @@ class _VisitaFormState extends ConsumerState<VisitaFormPantalla> {
               constraints: const BoxConstraints(maxWidth: 640),
               child: Form(
                 key: _form,
-                child: ListView(padding: const EdgeInsets.all(16), children: [
+                child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
                   GlassCard(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Text('Cliente', style: t.titleMedium),

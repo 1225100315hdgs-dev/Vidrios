@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/sesion/sesion.dart';
@@ -178,7 +179,7 @@ class _PuntosClienteState extends ConsumerState<PuntosClientePantalla> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
-              child: ListView(padding: const EdgeInsets.all(16), children: [
+              child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
                 GlassCard(
                   degradado: k.encabezado,
                   padding: const EdgeInsets.all(20),

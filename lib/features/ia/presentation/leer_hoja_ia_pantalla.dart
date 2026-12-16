@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/comunes.dart';
@@ -139,7 +140,7 @@ class _LeerHojaState extends ConsumerState<LeerHojaIAPantalla> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
-              child: ListView(padding: const EdgeInsets.all(16), children: [
+              child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
                 if (_foto == null)
                   GlassCard(
                     padding: const EdgeInsets.all(20),

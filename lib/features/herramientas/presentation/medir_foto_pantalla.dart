@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/comunes.dart';
@@ -147,7 +148,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
       key: const ValueKey('guia'),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
           GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Cómo tomar la foto', style: t.titleMedium),
@@ -276,7 +277,7 @@ class _MedirFotoPantallaState extends State<MedirFotoPantalla> {
           // El resultado nunca tapa toda la foto; si crece, se desplaza.
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: Espacios.lista(context, const EdgeInsets.all(16)),
             child: m == null
               ? GlassCard(
                   child: Text(

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/utilidades/contacto.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
@@ -164,7 +165,7 @@ class _MensajesState extends ConsumerState<MensajesRapidosPantalla> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 24)),
                 children: [
                   GlassCard(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

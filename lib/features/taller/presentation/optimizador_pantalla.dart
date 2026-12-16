@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
@@ -66,7 +67,7 @@ class _OptimizadorState extends ConsumerState<OptimizadorPantalla> {
               : Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 900),
-                    child: ListView(padding: const EdgeInsets.all(16), children: [
+                    child: ListView(padding: Espacios.lista(context, const EdgeInsets.all(16)), children: [
                       GlassCard(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Text('Tamaño de la hoja (cm)', style: t.titleMedium),

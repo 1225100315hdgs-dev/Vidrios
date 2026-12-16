@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/validadores.dart';
 import '../data/auth_repositorio.dart';
@@ -50,7 +51,7 @@ class _RecuperarPantallaState extends ConsumerState<RecuperarPantalla> {
         child: Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: Espacios.lista(context, const EdgeInsets.all(20)),
             children: [
               if (_enviado) ...[
                 Icon(Icons.mark_email_read_outlined, size: 64, color: c.primary),

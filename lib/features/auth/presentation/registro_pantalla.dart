@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/utilidades/validadores.dart';
@@ -90,7 +91,7 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
         child: Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: Espacios.lista(context, const EdgeInsets.all(20)),
             children: [
               Text(
                 codigo

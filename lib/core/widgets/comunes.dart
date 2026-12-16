@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/espacios.dart';
 import '../theme/cristal_theme.dart';
 import 'animaciones.dart';
 import 'glass_card.dart';
@@ -26,7 +27,7 @@ class EstadoVacio extends StatelessWidget {
     final c = Theme.of(context).colorScheme;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: Espacios.lista(context, const EdgeInsets.all(32)),
         child: EntradaEscalonada(
           indice: 0,
           child: Column(
@@ -120,7 +121,7 @@ class ListaEsqueleto extends StatelessWidget {
       child: Shimmer(
         child: ListView.separated(
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: Espacios.lista(context, const EdgeInsets.all(16)),
           itemCount: filas,
           separatorBuilder: (_, _) => const SizedBox(height: 14),
           itemBuilder: (_, _) => const Row(

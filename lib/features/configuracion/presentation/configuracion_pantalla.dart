@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/calculos/calculadora_presupuesto.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/errores/fallo.dart';
@@ -164,7 +165,7 @@ class _ConfiguracionState extends ConsumerState<ConfiguracionPantalla> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: Espacios.lista(context, const EdgeInsets.all(16)),
           children: [
             Seccion(
               titulo: 'Datos del negocio',

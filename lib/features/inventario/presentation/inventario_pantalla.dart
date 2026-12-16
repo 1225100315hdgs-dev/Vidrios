@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/sesion/sesion.dart';
 import '../../../core/theme/cristal_theme.dart';
@@ -127,7 +128,7 @@ class _InventarioState extends ConsumerState<InventarioPantalla> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+              child: ListView(padding: Espacios.lista(context, const EdgeInsets.fromLTRB(16, 8, 16, 96)), children: [
                 if (alertas > 0)
                   GlassCard(
                     child: Row(children: [

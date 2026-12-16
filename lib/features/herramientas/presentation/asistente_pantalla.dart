@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/widgets/botones.dart';
@@ -163,7 +164,7 @@ class _AsistentePantallaState extends ConsumerState<AsistentePantalla> {
     final sobre = c.brightness == Brightness.dark ? c.onSurface : c.onPrimary;
     return ListView(
       key: const Key('asistente_resultado'),
-      padding: const EdgeInsets.all(20),
+      padding: Espacios.lista(context, const EdgeInsets.all(20)),
       children: [
         GlassCard(
           degradado: k.encabezado,
@@ -290,7 +291,7 @@ class _Pregunta extends StatelessWidget {
     final c = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: Espacios.lista(context, const EdgeInsets.all(20)),
       children: [
         Text(titulo, style: t.headlineSmall),
         const SizedBox(height: 16),

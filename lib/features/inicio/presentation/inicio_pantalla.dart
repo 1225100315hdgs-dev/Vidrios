@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../pagos/presentation/pago_tarjetas.dart';
 import '../../../core/demo/modo_demo.dart';
 import '../../../core/errores/fallo.dart';
@@ -162,7 +163,7 @@ class _InicioState extends ConsumerState<InicioPantalla> {
             onRefresh: () async => ref.invalidate(presupuestosProvider),
             child: ListView(
               padding: EdgeInsets.fromLTRB(
-                  16, MediaQuery.paddingOf(context).top + 8, 16, 112),
+                  16, MediaQuery.paddingOf(context).top + 8, 16, Espacios.finalDeLista(context)),
               children: [
                 if (ref.watch(modoDemoProvider)) ...[
                   entra(Container(

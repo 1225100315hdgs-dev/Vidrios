@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
 import '../../puntos/presentation/puntos_cliente_pantalla.dart';
@@ -120,7 +121,7 @@ class ClienteDetallePantalla extends ConsumerWidget {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: Espacios.lista(context, const EdgeInsets.all(16)),
             children: [
               Row(children: [
                 CircleAvatar(radius: 28, child: Text(c.iniciales)),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/widgets/espacios.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
@@ -155,7 +156,7 @@ class _VistaPreviaState extends ConsumerState<VistaPreviaPantalla> {
                   return InteractiveViewer(
                     maxScale: 4,
                     child: ListView(
-                      padding: const EdgeInsets.all(12),
+                      padding: Espacios.lista(context, const EdgeInsets.all(12)),
                       children: [
                         for (var i = 0; i < snap.data!.paginas.length; i++)
                           Padding(
