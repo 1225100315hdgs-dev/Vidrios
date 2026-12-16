@@ -7,7 +7,8 @@ import '../../../core/firebase/rutas_firestore.dart';
 import '../../../core/sesion/sesion.dart';
 import '../domain/usuario.dart';
 
-/// Gestión de usuarios del negocio (solo administrador).
+/// Gestión de usuarios del negocio (solo administrador): socios
+/// administradores y clientes con cuenta.
 class UsuariosRepositorio {
   UsuariosRepositorio(this._rutas, this._sesion);
 
@@ -39,12 +40,18 @@ class UsuariosRepositorio {
           ..sort((a, b) => b.vence.compareTo(a.vence)));
   }
 
-  /// Crea un código de 6 caracteres que vence en [dias] días.
+  /// Crea un código de 6 caracteres que vence en [dias] días. Para un
+  /// cliente, [clienteId] vincula la cuenta con su ficha.
   Future<Invitacion> invitar({
     required Rol rol,
     required String negocioNombre,
+    String? clienteId,
+    String? clienteNombre,
     int dias = 7,
   }) async {
+    if (rol == Rol.cliente && (clienteId == null || clienteId.isEmpty)) {
+      throw const Fallo('Elige a qué cliente invitas.');
+    }
     final vence = DateTime.now().add(Duration(days: dias));
     // Reintenta si por azar el código ya existe.
     for (var intento = 0; intento < 5; intento++) {
@@ -58,6 +65,8 @@ class UsuariosRepositorio {
             'negocioId': _n,
             'negocioNombre': negocioNombre,
             'rol': rol.valor,
+            if (rol == Rol.cliente) 'clienteId': clienteId,
+            if (rol == Rol.cliente) 'clienteNombre': clienteNombre ?? '',
             'vence': Timestamp.fromDate(vence),
             'usado': false,
             'creadoPor': _sesion.uid,
@@ -71,6 +80,8 @@ class UsuariosRepositorio {
           rol: rol,
           vence: vence,
           usado: false,
+          clienteId: rol == Rol.cliente ? clienteId : null,
+          clienteNombre: rol == Rol.cliente ? clienteNombre : null,
         );
       } on Fallo catch (e) {
         if (e.mensaje != 'repetido') rethrow;
@@ -89,23 +100,21 @@ class UsuariosRepositorio {
     }
   }
 
-  Future<void> cambiarRolYEstado(UsuarioNegocio u,
-      {required Rol rol, required bool activo}) async {
-    if (u.uid == _sesion.uid &&
-        (rol != Rol.administrador || !activo)) {
-      throw const Fallo(
-          'No puedes quitarte el rol de administrador ni desactivarte.');
+  /// Activa o desactiva la cuenta de otro usuario (el rol no se cambia:
+  /// un cliente nunca pasa a administrador ni al revés).
+  Future<void> cambiarActivo(UsuarioNegocio u, {required bool activo}) async {
+    if (u.uid == _sesion.uid) {
+      throw const Fallo('No puedes desactivar tu propia cuenta.');
     }
     try {
       final lote = _rutas.db.batch()
-        ..update(_rutas.usuarios(_n).doc(u.uid), {'rol': rol.valor, 'activo': activo})
-        ..update(_rutas.miembro(u.uid), {'rol': rol.valor});
+        ..update(_rutas.usuarios(_n).doc(u.uid), {'activo': activo});
       Bitacora.enLote(lote, _rutas, _sesion,
           accion: 'usuario',
           coleccion: 'usuarios',
           documentoId: u.uid,
-          antes: '${u.rol.valor}, activo=${u.activo}',
-          despues: '${rol.valor}, activo=$activo');
+          antes: 'activo=${u.activo}',
+          despues: 'activo=$activo');
       await lote.commit();
     } on FirebaseException catch (e) {
       throw Fallo(Fallo.mensajeFirestore(e.code));

@@ -50,7 +50,8 @@ class LegalPantalla extends StatelessWidget {
             'presupuestos, administren clientes y den seguimiento a sus ventas.'),
     ('Cuentas',
         'Quien registra una vidriería es su administrador y responde por las '
-            'cuentas de empleados que invita. Cada usuario cuida su contraseña.'),
+            'cuentas de socios y clientes que invita. Un cliente solo ve sus propias '
+            'cotizaciones. Cada usuario cuida su contraseña.'),
     ('Responsabilidad sobre los cálculos',
         'La app calcula con los precios, medidas y reglas que captura el '
             'negocio. El negocio debe revisar cada presupuesto antes de '

@@ -12,7 +12,6 @@ import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
-import '../../presupuestos/domain/presupuesto.dart';
 import '../data/firma_repositorio.dart';
 
 /// El cliente firma en la pantalla del teléfono para dar su conformidad con
@@ -80,9 +79,7 @@ class _FirmaPantallaState extends ConsumerState<FirmaPantalla> {
 
   @override
   Widget build(BuildContext context) {
-    final p = (ref.watch(presupuestosProvider).value ?? const <Presupuesto>[])
-        .where((x) => x.id == widget.presupuestoId)
-        .firstOrNull;
+    final p = ref.watch(presupuestoProvider(widget.presupuestoId)).value;
     if (p != null && !_iniciado) {
       _iniciado = true;
       _nombre.text = p.clienteNombre;

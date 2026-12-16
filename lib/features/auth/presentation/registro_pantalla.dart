@@ -95,9 +95,9 @@ class _RegistroPantallaState extends ConsumerState<RegistroPantalla> {
               Text(
                 codigo
                     ? 'Escribe el código de 6 caracteres que te dio el '
-                        'administrador de tu vidriería.'
+                        'administrador de tu vidriería (si eres cliente, viene en su mensaje).'
                     : 'Quedarás como administrador. Después podrás invitar a '
-                        'tus empleados con un código.',
+                        'a tus clientes para que vean sus cotizaciones.',
                 style: TextStyle(color: c.onSurfaceVariant),
               ),
               const SizedBox(height: 16),

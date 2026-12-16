@@ -13,6 +13,9 @@ import '../../../core/widgets/comunes.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../../presupuestos/presentation/estado_chip.dart';
+import '../../configuracion/data/configuracion_repositorio.dart';
+import '../../usuarios/data/usuarios_repositorio.dart';
+import '../../usuarios/presentation/usuarios_pantalla.dart';
 import '../data/clientes_repositorio.dart';
 import '../domain/cliente.dart';
 
@@ -56,6 +59,21 @@ class ClienteDetallePantalla extends ConsumerWidget {
     if (!await accion && context.mounted) {
       Avisos.snack(context, 'No hay una app instalada para abrir esto.',
           error: true);
+    }
+  }
+
+  /// Crea un código para que el cliente entre a la app y vea SUS cotizaciones.
+  Future<void> _invitarApp(BuildContext context, WidgetRef ref, Cliente c) async {
+    try {
+      final inv = await ref.read(usuariosRepositorioProvider).invitar(
+            rol: Rol.cliente,
+            negocioNombre: ref.read(configuracionActualProvider).nombre,
+            clienteId: c.id,
+            clienteNombre: c.nombre,
+          );
+      if (context.mounted) await mostrarInvitacion(context, inv);
+    } catch (e) {
+      if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
     }
   }
 
@@ -162,6 +180,13 @@ class ClienteDetallePantalla extends ConsumerWidget {
                   icon: const Icon(Icons.event_available_rounded),
                   label: const Text('Agendar visita'),
                 ),
+                if (esAdmin && !c.archivado)
+                  TextButton.icon(
+                    key: const Key('cliente_invitar_app'),
+                    onPressed: () => _invitarApp(context, ref, c),
+                    icon: const Icon(Icons.phone_iphone_rounded),
+                    label: const Text('Invitar a la app'),
+                  ),
               ]),
               const SizedBox(height: 8),
               PuntosResumenCliente(cliente: c),

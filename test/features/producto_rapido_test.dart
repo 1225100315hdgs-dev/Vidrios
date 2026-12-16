@@ -57,9 +57,9 @@ void main() {
     expect(docs.docs.single.data()['nombre'], 'Filtrasol bronce');
   });
 
-  testWidgets('el empleado lo usa solo en el presupuesto', (tester) async {
+  testWidgets('sin permiso de administrador se usa solo en el presupuesto', (tester) async {
     final db = FakeFirebaseFirestore();
-    final r = await abrir(tester, db, Rol.empleado);
+    final r = await abrir(tester, db, Rol.cliente);
     expect(r!.enCatalogo, isFalse);
     expect(r.material.id, isEmpty);
     expect(find.byKey(const Key('producto_guardar_catalogo')), findsNothing);

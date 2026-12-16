@@ -105,7 +105,7 @@ class AuthRepositorio {
         await lote.commit();
       });
 
-  /// "Tengo un código": crea la cuenta del empleado y la une al negocio.
+  /// "Tengo un código": crea la cuenta (cliente o socio) y la une al negocio.
   Future<void> crearCuentaConCodigo({
     required String codigo,
     required String nombre,
@@ -155,12 +155,14 @@ class AuthRepositorio {
             'negocioId': inv.negocioId,
             'rol': inv.rol.valor,
             'codigo': cod,
+            if (inv.clienteId != null) 'clienteId': inv.clienteId,
             'creadoEn': FieldValue.serverTimestamp(),
           })
           ..set(_rutas.usuarios(inv.negocioId).doc(u.uid), {
             'nombre': nombre.trim(),
             'correo': u.email ?? '',
             'rol': inv.rol.valor,
+            if (inv.clienteId != null) 'clienteId': inv.clienteId,
             'activo': true,
             'creadoEn': FieldValue.serverTimestamp(),
             ..._aceptacion,

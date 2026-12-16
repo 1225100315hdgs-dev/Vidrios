@@ -26,9 +26,14 @@ String? calcularRedireccion({
       return ubicacion == Rutas.estadoCuenta ? null : Rutas.estadoCuenta;
 
     case EstadoSesion.activa:
+      // El cliente vive en su propia app: no entra a nada de la vidriería.
+      if (sesion.rol == Rol.cliente) {
+        return Rutas.esDeCliente(ubicacion) ? null : Rutas.clienteInicio;
+      }
       final enAcceso = ubicacion == Rutas.splash ||
           ubicacion == Rutas.estadoCuenta ||
-          Rutas.esPublica(ubicacion);
+          Rutas.esPublica(ubicacion) ||
+          Rutas.esDeCliente(ubicacion);
       if (enAcceso) return Rutas.inicio;
       if (Rutas.esSoloAdmin(ubicacion) && !sesion.esAdmin) return Rutas.inicio;
       return null;

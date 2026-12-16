@@ -37,6 +37,8 @@ class Bitacora {
     String antes = '',
     String despues = '',
   }) {
+    // La bitácora es del negocio: los clientes no escriben en ella.
+    if (sesion.rol == Rol.cliente) return;
     lote.set(
       rutas.bitacora(sesion.negocioId!).doc(),
       entrada(

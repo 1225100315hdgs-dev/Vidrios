@@ -10,9 +10,12 @@ import '../preferencias/preferencias.dart';
 import '../utilidades/flujos.dart';
 
 /// Rol del usuario dentro de su negocio.
+/// - administrador: la vidriería (todo).
+/// - cliente: una persona a la que la vidriería invitó; solo ve SUS
+///   cotizaciones, las acepta o rechaza, firma y sigue su trabajo.
 enum Rol {
   administrador('admin', 'Administrador'),
-  empleado('empleado', 'Empleado');
+  cliente('cliente', 'Cliente');
 
   const Rol(this.valor, this.etiqueta);
 
@@ -47,6 +50,7 @@ class Sesion {
     this.nombre,
     this.negocioId,
     this.rol,
+    this.clienteId,
   });
 
   static const Sesion cargando = Sesion(estado: EstadoSesion.cargando);
@@ -59,8 +63,12 @@ class Sesion {
   final String? negocioId;
   final Rol? rol;
 
+  /// Para el rol cliente: su ficha en negocios/{n}/clientes/{clienteId}.
+  final String? clienteId;
+
   bool get activa => estado == EstadoSesion.activa;
   bool get esAdmin => activa && rol == Rol.administrador;
+  bool get esCliente => activa && rol == Rol.cliente && clienteId != null;
 
   @override
   bool operator ==(Object other) =>
@@ -70,10 +78,12 @@ class Sesion {
       other.correo == correo &&
       other.nombre == nombre &&
       other.negocioId == negocioId &&
-      other.rol == rol;
+      other.rol == rol &&
+      other.clienteId == clienteId;
 
   @override
-  int get hashCode => Object.hash(estado, uid, correo, nombre, negocioId, rol);
+  int get hashCode =>
+      Object.hash(estado, uid, correo, nombre, negocioId, rol, clienteId);
 
   @override
   String toString() =>
@@ -89,7 +99,7 @@ final firebaseAuthProvider =
 /// 2. miembros/{uid}: ¿a qué negocio pertenece?
 /// 3. negocios/{negocioId}/usuarios/{uid}: rol y si está activo.
 /// Escucha los tres en tiempo real: si el administrador desactiva a un
-/// empleado, su app sale a "Cuenta desactivada" de inmediato.
+/// cliente, su app sale a "Cuenta desactivada" de inmediato.
 final sesionProvider = StreamProvider<Sesion>((ref) async* {
   // Modo demostración: administrador de una vidriería de ejemplo, sin Auth.
   if (ref.watch(modoDemoProvider)) {
@@ -144,8 +154,11 @@ Stream<Sesion> flujoSesion({
             nombre: d?['nombre'] as String?,
             negocioId: negocioId,
             rol: rol,
+            clienteId: d?['clienteId'] as String?,
           );
           if (d == null || rol == null || d['activo'] != true) return base;
+          // Un cliente sin ficha vinculada no puede ver nada: queda inactivo.
+          if (rol == Rol.cliente && base.clienteId == null) return base;
           return Sesion(
             estado: EstadoSesion.activa,
             uid: uid,
@@ -153,6 +166,7 @@ Stream<Sesion> flujoSesion({
             nombre: base.nombre,
             negocioId: negocioId,
             rol: rol,
+            clienteId: base.clienteId,
           );
         });
       },

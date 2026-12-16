@@ -19,8 +19,11 @@ import '../domain/seguimiento.dart';
 /// animada con las 5 etapas, botón para avanzar y aviso al cliente por
 /// WhatsApp. Va en el detalle de la cotización.
 class SeguimientoTrabajo extends ConsumerStatefulWidget {
-  const SeguimientoTrabajo({super.key, required this.presupuesto});
+  const SeguimientoTrabajo({super.key, required this.presupuesto, this.soloLectura = false});
   final Presupuesto presupuesto;
+
+  /// Para el cliente: ve la línea de tiempo pero no cambia etapas ni avisa.
+  final bool soloLectura;
 
   @override
   ConsumerState<SeguimientoTrabajo> createState() => _SeguimientoTrabajoState();
@@ -145,7 +148,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
     final s = ref.watch(seguimientoProvider(p.id)).value;
     final etapa = LineaTrabajo.etapaDe(p, s);
     final siguiente = etapa.siguiente;
-    final puede = LineaTrabajo.puedeAvanzar(p);
+    final puede = !widget.soloLectura && LineaTrabajo.puedeAvanzar(p);
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
 
@@ -153,7 +156,9 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
       key: const Key('seguimiento_trabajo'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text('Seguimiento del trabajo', style: t.titleMedium)),
+          Expanded(
+              child: Text(widget.soloLectura ? 'Avance de tu trabajo' : 'Seguimiento del trabajo',
+                  style: t.titleMedium)),
           if (puede)
             IconButton(
               tooltip: 'Cambiar etapa',
@@ -172,7 +177,14 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
             fecha: LineaTrabajo.fechaDe(e, p, s),
           ),
         const SizedBox(height: 8),
-        if (!puede)
+        if (widget.soloLectura)
+          Text(
+            etapa == EtapaTrabajo.terminado
+                ? '¡Tu trabajo está terminado! Gracias por tu confianza.'
+                : 'Ahora: ${etapa.descripcion}',
+            style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
+          )
+        else if (!puede)
           Text(
             p.estado == EstadoPresupuesto.rechazado || p.estado == EstadoPresupuesto.cancelado
                 ? 'Esta cotización no se aprobó.'

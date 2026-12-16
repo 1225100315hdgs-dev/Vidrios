@@ -98,6 +98,15 @@ class Rutas {
   static const String bitacora = '/mas/bitacora'; // Etapa 9
   static const String onboarding = '/onboarding'; // Etapa 9
 
+  // ---- App del cliente (rol cliente): todo vive bajo este prefijo. ----
+  static const String clienteInicio = '/mis-cotizaciones';
+  static const String clienteCuenta = '/mis-cotizaciones/cuenta';
+  static String clienteCotizacion(String id) => '$clienteInicio/$id';
+  static String clienteFirma(String id) => '$clienteInicio/$id/firmar';
+
+  static bool esDeCliente(String ruta) =>
+      ruta == clienteInicio || ruta.startsWith('$clienteInicio/');
+
   /// Rutas a las que se puede entrar sin sesión.
   static const Set<String> publicas = {login, registro, invitacion, recuperar};
 

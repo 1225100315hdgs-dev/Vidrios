@@ -18,15 +18,23 @@ service cloud.firestore {
     function rutaNegocio(n) { return /databases/$(database)/documents/negocios/$(n); }
     function rutaPerfil(n, u) { return /databases/$(database)/documents/negocios/$(n)/usuarios/$(u); }
 
-    // Pertenece al negocio n, con correo verificado y cuenta activa.
-    function activoEn(n) {
+    // Pertenece al negocio n (cualquier rol), con correo verificado y cuenta activa.
+    function miembroActivo(n) {
       return verificado()
         && exists(rutaMiembro(uid()))
         && get(rutaMiembro(uid())).data.negocioId == n
         && exists(rutaPerfil(n, uid()))
         && get(rutaPerfil(n, uid())).data.activo == true;
     }
-    function adminEn(n) { return activoEn(n) && get(rutaPerfil(n, uid())).data.rol == 'admin'; }
+    function perfil(n) { return get(rutaPerfil(n, uid())).data; }
+    // Personal de la vidriería: solo administradores (ya no hay empleados).
+    function activoEn(n) { return miembroActivo(n) && perfil(n).rol == 'admin'; }
+    function adminEn(n) { return activoEn(n); }
+    // Cliente con cuenta: solo ve lo de SU ficha de cliente.
+    function clienteEn(n) {
+      return miembroActivo(n) && perfil(n).rol == 'cliente' && perfil(n).clienteId is string;
+    }
+    function miCliente(n) { return perfil(n).clienteId; }
     function eliminando(n) { return get(rutaNegocio(n)).data.eliminando == true; }
 
     function texto(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
@@ -39,7 +47,7 @@ service cloud.firestore {
 
     // ------------------------------ Negocios ------------------------------
     match /negocios/{n} {
-      allow get: if activoEn(n) || (autenticado() && resource.data.duenoUid == uid());
+      allow get: if miembroActivo(n) || (autenticado() && resource.data.duenoUid == uid());
       // Registro: el dueño crea su negocio y su membresía en la misma operación.
       allow create: if autenticado()
         && request.resource.data.duenoUid == uid()
@@ -65,14 +73,17 @@ service cloud.firestore {
           && request.resource.data.rol == getAfter(rutaMiembro(uid())).data.rol
           && request.resource.data.activo == true
           && texto(request.resource.data.nombre, 120)
-          && request.resource.data.aceptoLegalesVersion is string;
+          && request.resource.data.aceptoLegalesVersion is string
+          // El cliente queda ligado a la ficha que dice su invitación.
+          && ((request.resource.data.rol == 'admin' && !('clienteId' in request.resource.data))
+            || (request.resource.data.rol == 'cliente'
+              && request.resource.data.clienteId == getAfter(rutaMiembro(uid())).data.clienteId));
         allow update: if
-          // El admin cambia rol y estado de OTROS usuarios.
-          (adminEn(n) && u != uid() && soloCambia(['rol', 'activo'])
-            && request.resource.data.rol in ['admin', 'empleado']
+          // El admin activa o desactiva a OTROS usuarios (el rol no cambia).
+          (adminEn(n) && u != uid() && soloCambia(['activo'])
             && request.resource.data.activo is bool)
           // Cada quien cambia solo su nombre.
-          || (activoEn(n) && u == uid() && soloCambia(['nombre'])
+          || (miembroActivo(n) && u == uid() && soloCambia(['nombre'])
             && texto(request.resource.data.nombre, 120));
         allow delete: if (autenticado() && u == uid())
           || (adminEn(n) && eliminando(n));
@@ -89,9 +100,10 @@ service cloud.firestore {
             && d.archivado is bool;
         }
         allow read: if activoEn(n);
+        // El cliente con cuenta ve su propia ficha.
+        allow get: if clienteEn(n) && id == miCliente(n);
         allow create: if activoEn(n) && clienteValido()
           && request.resource.data.creadoPor == uid();
-        // El empleado no puede archivar ni desarchivar (borrar es del admin).
         allow update: if activoEn(n) && clienteValido()
           && (adminEn(n) || request.resource.data.archivado == resource.data.archivado);
         allow delete: if adminEn(n);
@@ -143,6 +155,8 @@ service cloud.firestore {
             && (!('moneda' in d) || d.moneda in ['MXN', 'USD']);
         }
         allow read: if activoEn(n);
+        // El cliente ve los datos de la vidriería (nombre, logo, contacto).
+        allow get: if clienteEn(n);
         // Al registrarse, el dueño crea la configuración inicial.
         allow create: if configValida()
           && autenticado() && getAfter(rutaNegocio(n)).data.duenoUid == uid();
@@ -201,7 +215,8 @@ service cloud.firestore {
           }[a];
         }
 
-        allow read: if activoEn(n);
+        allow read: if activoEn(n)
+          || (clienteEn(n) && resource.data.clienteId == miCliente(n));
         allow create: if activoEn(n) && presupuestoValido()
           && request.resource.data.estado == 'borrador'
           && request.resource.data.creadoPor == uid()
@@ -226,6 +241,13 @@ service cloud.firestore {
             && soloCambia(['folio', 'numeroFolio', 'folioTemporal'])
             && folioValido())
         );
+        // El cliente responde SU cotización: la acepta o la rechaza (con motivo).
+        allow update: if clienteEn(n) && resource.data.clienteId == miCliente(n)
+          && soloCambia(['estado', 'historial', 'actualizadoEn', 'motivoRechazo'])
+          && resource.data.estado in ['pendiente', 'enviado']
+          && request.resource.data.estado in ['aceptado', 'rechazado']
+          && (request.resource.data.estado != 'rechazado'
+              || request.resource.data.motivoRechazo in ['precio', 'tiempo', 'competencia', 'otro']);
         allow delete: if adminEn(n) && eliminando(n);
       }
 
@@ -317,6 +339,9 @@ service cloud.firestore {
             && d.actualizadoPor == uid();
         }
         allow read: if activoEn(n);
+        // El cliente ve el avance de SUS trabajos (uno por uno).
+        allow get: if clienteEn(n)
+          && get(/databases/$(database)/documents/negocios/$(n)/presupuestos/$(id)).data.clienteId == miCliente(n);
         allow create, update: if activoEn(n) && seguimientoValido() && aprobado();
         allow delete: if adminEn(n);
       }
@@ -363,7 +388,8 @@ service cloud.firestore {
             && presupuestoDe(d.presupuestoId).cliente.id == d.clienteId
             && d.puntos == math.floor(presupuestoDe(d.presupuestoId).totalCentavos / 2000);
         }
-        allow read: if activoEn(n);
+        allow read: if activoEn(n)
+          || (clienteEn(n) && resource.data.clienteId == miCliente(n));
         allow create: if activoEn(n) && movimientoValido() && (
           (request.resource.data.tipo == 'compra' && compraValida())
           || (request.resource.data.tipo == 'recomendacion'
@@ -396,8 +422,13 @@ service cloud.firestore {
       // ------------------------ Firma del cliente -------------------------
       // negocios/{n}/firmas/{presupuestoId}: imagen PNG en Base64.
       match /firmas/{id} {
+        function delCliente() {
+          return clienteEn(n)
+            && get(/databases/$(database)/documents/negocios/$(n)/presupuestos/$(id)).data.clienteId == miCliente(n);
+        }
         allow read: if activoEn(n);
-        allow create: if activoEn(n)
+        allow get: if delCliente();
+        allow create: if (activoEn(n) || delCliente())
           && texto(request.resource.data.nombre, 150)
           && request.resource.data.base64 is string
           && request.resource.data.base64.size() <= 300000
@@ -440,11 +471,14 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.vence > request.time
           && get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.negocioId == request.resource.data.negocioId
           && get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.rol == request.resource.data.rol
+          // Un cliente solo puede quedar ligado a la ficha de su invitación.
+          && ((request.resource.data.rol == 'admin' && !('clienteId' in request.resource.data))
+            || (request.resource.data.rol == 'cliente'
+              && request.resource.data.clienteId == get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.clienteId))
           && getAfter(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.usadoPor == uid())
       );
-      // El admin actualiza el rol de un miembro de SU negocio.
-      allow update: if adminEn(resource.data.negocioId) && u != uid()
-        && soloCambia(['rol']) && request.resource.data.rol in ['admin', 'empleado'];
+      // El rol no cambia después de unirse.
+      allow update: if false;
       allow delete: if (autenticado() && u == uid())
         || (adminEn(resource.data.negocioId) && eliminando(resource.data.negocioId));
     }
@@ -458,7 +492,10 @@ service cloud.firestore {
       allow create: if adminEn(request.resource.data.negocioId)
         && codigo.matches('^[A-Z2-9]{6}$')
         && request.resource.data.usado == false
-        && request.resource.data.rol in ['admin', 'empleado']
+        && ((request.resource.data.rol == 'admin' && !('clienteId' in request.resource.data))
+          || (request.resource.data.rol == 'cliente'
+            && request.resource.data.clienteId is string
+            && exists(/databases/$(database)/documents/negocios/$(request.resource.data.negocioId)/clientes/$(request.resource.data.clienteId))))
         && request.resource.data.vence is timestamp
         && request.resource.data.vence > request.time;
       // Usarla: solo una vez, antes de que venza, por quien se une.

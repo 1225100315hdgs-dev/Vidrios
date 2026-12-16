@@ -262,7 +262,7 @@ class MasPantalla extends ConsumerWidget {
                 opcion(Icons.insights_rounded, 'Reportes', 'Ventas por mes, vidrios, empleados y CSV',
                     () => context.push(Rutas.reportes)),
               if (s.esAdmin)
-                opcion(Icons.group_rounded, 'Usuarios', 'Invitar empleados y permisos',
+                opcion(Icons.group_rounded, 'Usuarios', 'Socios y clientes con cuenta',
                     () => context.push(Rutas.usuarios)),
               opcion(Icons.manage_accounts_rounded, 'Mi cuenta',
                   'Perfil, documentos legales y eliminar cuenta',

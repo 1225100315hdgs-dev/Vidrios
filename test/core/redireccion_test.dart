@@ -9,8 +9,12 @@ void main() {
       uid: 'a',
       negocioId: 'n1',
       rol: Rol.administrador);
-  const empleado = Sesion(
-      estado: EstadoSesion.activa, uid: 'e', negocioId: 'n1', rol: Rol.empleado);
+  const cliente = Sesion(
+      estado: EstadoSesion.activa,
+      uid: 'c',
+      negocioId: 'n1',
+      rol: Rol.cliente,
+      clienteId: 'c1');
 
   String? ir(Sesion s, String ruta) =>
       calcularRedireccion(sesion: s, ubicacion: ruta);
@@ -50,51 +54,82 @@ void main() {
     }
   });
 
-  group('Sesión activa', () {
+  group('Sesión activa del administrador', () {
     test('sale del Splash, del login y de estado de cuenta hacia Inicio', () {
-      expect(ir(empleado, Rutas.splash), Rutas.inicio);
-      expect(ir(empleado, Rutas.login), Rutas.inicio);
-      expect(ir(empleado, Rutas.estadoCuenta), Rutas.inicio);
+      expect(ir(admin, Rutas.splash), Rutas.inicio);
+      expect(ir(admin, Rutas.login), Rutas.inicio);
+      expect(ir(admin, Rutas.estadoCuenta), Rutas.inicio);
     });
 
-    test('las pestañas están permitidas para todos', () {
+    test('entra a las pestañas y a las rutas de administrador', () {
       for (final r in [Rutas.inicio, Rutas.catalogo, Rutas.presupuestos, Rutas.mas]) {
-        expect(ir(empleado, r), isNull);
         expect(ir(admin, r), isNull);
       }
-    });
-
-    test('el empleado no entra a rutas de administrador', () {
-      for (final r in Rutas.soloAdmin) {
-        expect(ir(empleado, r), Rutas.inicio, reason: r);
-      }
-      expect(ir(empleado, '${Rutas.usuarios}/abc'), Rutas.inicio);
-    });
-
-    test('el administrador sí entra', () {
       for (final r in Rutas.soloAdmin) {
         expect(ir(admin, r), isNull, reason: r);
       }
       expect(ir(admin, '${Rutas.usuarios}/abc'), isNull);
+      expect(ir(admin, Rutas.materialEditar('m1')), isNull);
     });
 
-    test('el catálogo se consulta, pero solo el admin lo edita', () {
-      expect(ir(empleado, Rutas.producto('m1')), isNull);
-      expect(ir(empleado, Rutas.materialEditar('m1')), Rutas.inicio);
-      expect(ir(admin, Rutas.materialEditar('m1')), isNull);
-      expect(ir(empleado, Rutas.galeria), isNull);
+    test('no se mete a la app del cliente', () {
+      expect(ir(admin, Rutas.clienteInicio), Rutas.inicio);
+      expect(ir(admin, Rutas.clienteCotizacion('p1')), Rutas.inicio);
     });
 
     test('una ruta que solo comparte prefijo no se confunde', () {
       // "/mas/usuariosx" no es "/mas/usuarios"
       expect(Rutas.esSoloAdmin('${Rutas.usuarios}x'), isFalse);
+      // "/clientes/x" (fichas, del admin) no es la app del cliente.
+      expect(Rutas.esDeCliente('/clientes/x'), isFalse);
+      expect(Rutas.esDeCliente('${Rutas.clienteInicio}x'), isFalse);
+    });
+  });
+
+  group('Sesión activa del cliente', () {
+    test('siempre termina en su app', () {
+      for (final r in [
+        Rutas.splash,
+        Rutas.login,
+        Rutas.estadoCuenta,
+        Rutas.inicio,
+        Rutas.catalogo,
+        Rutas.presupuestos,
+        Rutas.mas,
+        Rutas.trabajos,
+        Rutas.puntos,
+        '/clientes/c1',
+        '/firma/p1',
+        ...Rutas.soloAdmin,
+      ]) {
+        expect(ir(cliente, r), Rutas.clienteInicio, reason: r);
+      }
+    });
+
+    test('dentro de su app y en los documentos legales se queda', () {
+      expect(ir(cliente, Rutas.clienteInicio), isNull);
+      expect(ir(cliente, Rutas.clienteCuenta), isNull);
+      expect(ir(cliente, Rutas.clienteCotizacion('p1')), isNull);
+      expect(ir(cliente, Rutas.clienteFirma('p1')), isNull);
+      expect(ir(cliente, Rutas.privacidad), isNull);
+    });
+
+    test('esCliente pide la ficha vinculada', () {
+      expect(cliente.esCliente, isTrue);
+      expect(cliente.esAdmin, isFalse);
+      const sinFicha = Sesion(
+          estado: EstadoSesion.activa, uid: 'c', negocioId: 'n1', rol: Rol.cliente);
+      expect(sinFicha.esCliente, isFalse);
+      expect(admin.esCliente, isFalse);
     });
   });
 
   group('Rol', () {
     test('lee los valores guardados en Firestore', () {
       expect(Rol.desde('admin'), Rol.administrador);
-      expect(Rol.desde('empleado'), Rol.empleado);
+      expect(Rol.desde('cliente'), Rol.cliente);
+      // El rol de empleado ya no existe.
+      expect(Rol.desde('empleado'), isNull);
       expect(Rol.desde('otro'), isNull);
       expect(Rol.desde(null), isNull);
     });

@@ -272,3 +272,8 @@ final presupuestosProvider = StreamProvider<List<Presupuesto>>(
 
 final ventasProvider = StreamProvider<List<Venta>>(
     (ref) => ref.watch(presupuestosRepositorioProvider).ventas());
+
+/// Una cotización en vivo por id (sirve al administrador y al cliente: la
+/// lectura de un solo documento la permiten las reglas a ambos).
+final presupuestoProvider = StreamProvider.autoDispose.family<Presupuesto?, String>(
+    (ref, id) => ref.watch(presupuestosRepositorioProvider).observar(id));

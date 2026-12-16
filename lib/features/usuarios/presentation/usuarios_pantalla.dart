@@ -17,110 +17,106 @@ final _usuariosProvider = StreamProvider.autoDispose<List<UsuarioNegocio>>(
 final _invitacionesProvider = StreamProvider.autoDispose<List<Invitacion>>(
     (ref) => ref.watch(usuariosRepositorioProvider).invitacionesPendientes());
 
-/// Usuarios del negocio (solo administrador): invitar con código,
-/// cambiar rol y activar o desactivar.
+/// Muestra el código de una invitación para copiarlo o compartirlo por
+/// WhatsApp. Se usa al invitar a un socio y al invitar a un cliente.
+Future<void> mostrarInvitacion(BuildContext context, Invitacion inv) {
+  final esCliente = inv.rol == Rol.cliente;
+  final texto = esCliente
+      ? 'Hola${(inv.clienteNombre ?? '').isEmpty ? '' : ' ${inv.clienteNombre}'}, en '
+          '${inv.negocioNombre} ya puedes ver tus cotizaciones, aceptarlas y seguir tu '
+          'trabajo desde la app Vidrio Presupuestos. Instálala, elige "Tengo un código '
+          'de invitación" y escribe: ${inv.codigo} (vence el ${Fechas.corta(inv.vence)}).'
+      : 'Te invito a ${inv.negocioNombre} en Vidrio Presupuestos. '
+          'Instala la app, elige "Tengo un código de invitación" y escribe: '
+          '${inv.codigo} (vence el ${Fechas.corta(inv.vence)}).';
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(esCliente ? 'Invitación para tu cliente' : 'Código de invitación'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        SelectableText(inv.codigo,
+            key: const Key('codigo_invitacion'),
+            style: Theme.of(ctx).textTheme.displaySmall?.copyWith(letterSpacing: 6)),
+        const SizedBox(height: 8),
+        Text('${inv.rol.etiqueta} · vence el ${Fechas.corta(inv.vence)} · un solo uso'),
+      ]),
+      actions: [
+        TextButton(
+          onPressed: () => Clipboard.setData(ClipboardData(text: inv.codigo)),
+          child: const Text('Copiar'),
+        ),
+        FilledButton.icon(
+          onPressed: () => SharePlus.instance.share(ShareParams(text: texto)),
+          icon: const Icon(Icons.share_outlined),
+          label: const Text('Compartir'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Usuarios del negocio (solo administrador): socios administradores y
+/// clientes con cuenta. Aquí se invita a otro administrador; a un cliente se
+/// le invita desde su ficha (Clientes › el cliente › Invitar a la app).
 class UsuariosPantalla extends ConsumerWidget {
   const UsuariosPantalla({super.key});
 
-  Future<void> _invitar(BuildContext context, WidgetRef ref) async {
-    final rol = await showDialog<Rol>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('¿Qué rol tendrá?'),
-        children: [
-          for (final r in Rol.values)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(ctx, r),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(r == Rol.empleado
-                    ? 'Empleado: cotiza y consulta; no ve costos ni cambia precios'
-                    : 'Administrador: acceso total'),
-              ),
-            ),
-        ],
-      ),
+  Future<void> _invitarSocio(BuildContext context, WidgetRef ref) async {
+    final ok = await Avisos.confirmar(
+      context,
+      titulo: 'Invitar a otro administrador',
+      mensaje: 'Tendrá acceso total: costos, precios, reportes y usuarios. '
+          'Para darle acceso a un cliente, ábrelo en Clientes y toca "Invitar a la app".',
+      aceptar: 'Crear código',
     );
-    if (rol == null || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     try {
       final inv = await ref.read(usuariosRepositorioProvider).invitar(
-          rol: rol, negocioNombre: ref.read(configuracionActualProvider).nombre);
-      if (!context.mounted) return;
-      final texto = 'Te invito a ${inv.negocioNombre} en Vidrio Presupuestos. '
-          'Instala la app, elige "Tengo un código de invitación" y escribe: '
-          '${inv.codigo} (vence el ${Fechas.corta(inv.vence)}).';
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Código de invitación'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            SelectableText(inv.codigo,
-                style: Theme.of(ctx).textTheme.displaySmall?.copyWith(letterSpacing: 6)),
-            const SizedBox(height: 8),
-            Text('${inv.rol.etiqueta} · vence el ${Fechas.corta(inv.vence)} · un solo uso'),
-          ]),
-          actions: [
-            TextButton(
-              onPressed: () => Clipboard.setData(ClipboardData(text: inv.codigo)),
-              child: const Text('Copiar'),
-            ),
-            FilledButton.icon(
-              onPressed: () => SharePlus.instance.share(ShareParams(text: texto)),
-              icon: const Icon(Icons.share_outlined),
-              label: const Text('Compartir'),
-            ),
-          ],
-        ),
-      );
+          rol: Rol.administrador, negocioNombre: ref.read(configuracionActualProvider).nombre);
+      if (context.mounted) await mostrarInvitacion(context, inv);
     } catch (e) {
       if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
     }
   }
 
-  Future<void> _editar(BuildContext context, WidgetRef ref, UsuarioNegocio u) async {
-    var rol = u.rol;
-    var activo = u.activo;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: Text(u.nombre),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            SegmentedButton<Rol>(
-              segments: [
-                for (final r in Rol.values) ButtonSegment(value: r, label: Text(r.etiqueta)),
-              ],
-              selected: {rol},
-              onSelectionChanged: (s) => set(() => rol = s.first),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Cuenta activa'),
-              subtitle: const Text('Si se desactiva, no puede leer ni escribir'),
-              value: activo,
-              onChanged: (v) => set(() => activo = v),
-            ),
-          ]),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar')),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, true), child: const Text('Guardar')),
-          ],
-        ),
-      ),
+  Future<void> _cambiarActivo(BuildContext context, WidgetRef ref, UsuarioNegocio u) async {
+    final activar = !u.activo;
+    final ok = await Avisos.confirmar(
+      context,
+      titulo: activar ? 'Activar cuenta' : 'Desactivar cuenta',
+      mensaje: activar
+          ? '${u.nombre} podrá volver a entrar.'
+          : '${u.nombre} ya no podrá ver ni cambiar nada hasta que la actives.',
+      aceptar: activar ? 'Activar' : 'Desactivar',
+      destructivo: !activar,
     );
-    if (ok != true) return;
+    if (!ok || !context.mounted) return;
     try {
-      await ref
-          .read(usuariosRepositorioProvider)
-          .cambiarRolYEstado(u, rol: rol, activo: activo);
-      if (context.mounted) Avisos.snack(context, 'Permisos actualizados');
+      await ref.read(usuariosRepositorioProvider).cambiarActivo(u, activo: activar);
+      if (context.mounted) Avisos.snack(context, activar ? 'Cuenta activada' : 'Cuenta desactivada');
     } catch (e) {
       if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
     }
   }
+
+  Widget _fila(BuildContext context, WidgetRef ref, UsuarioNegocio u, String? yo) => Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: ListTile(
+          leading: Icon(u.rol == Rol.administrador
+              ? Icons.admin_panel_settings_outlined
+              : Icons.person_outline),
+          title: Text(u.uid == yo ? '${u.nombre} (tú)' : u.nombre),
+          subtitle: Text(
+              '${u.correo}\n${u.rol.etiqueta}${u.activo ? '' : ' · DESACTIVADO'}'),
+          isThreeLine: true,
+          trailing: u.uid == yo
+              ? null
+              : Switch(
+                  value: u.activo,
+                  onChanged: (_) => _cambiarActivo(context, ref, u),
+                ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -131,9 +127,9 @@ class UsuariosPantalla extends ConsumerWidget {
       appBar: AppBar(title: const Text('Usuarios')),
       floatingActionButton: BotonFlotante(
           heroTag: 'fab_usuarios',
-          onPressed: () => _invitar(context, ref),
+          onPressed: () => _invitarSocio(context, ref),
           icono: Icons.person_add_alt_1_rounded,
-          texto: 'Invitar',
+          texto: 'Invitar socio',
         ),
       body: usuarios.when(
         loading: () => const ListaEsqueleto(),
@@ -142,21 +138,19 @@ class UsuariosPantalla extends ConsumerWidget {
         data: (lista) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
+            Text('Administradores', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
             for (final u in lista)
-              Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: Icon(u.rol == Rol.administrador
-                      ? Icons.admin_panel_settings_outlined
-                      : Icons.person_outline),
-                  title: Text(u.uid == yo ? '${u.nombre} (tú)' : u.nombre),
-                  subtitle: Text(
-                      '${u.correo}\n${u.rol.etiqueta}${u.activo ? '' : ' · DESACTIVADO'}'),
-                  isThreeLine: true,
-                  trailing: const Icon(Icons.edit_outlined),
-                  onTap: () => _editar(context, ref, u),
-                ),
-              ),
+              if (u.rol == Rol.administrador) _fila(context, ref, u, yo),
+            const SizedBox(height: 16),
+            Text('Clientes con cuenta', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            if (!lista.any((u) => u.rol == Rol.cliente))
+              Text('Ningún cliente usa la app todavía. Invítalos desde su ficha en Clientes.',
+                  style: Theme.of(context).textTheme.bodySmall)
+            else
+              for (final u in lista)
+                if (u.rol == Rol.cliente) _fila(context, ref, u, yo),
             if (invitaciones.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text('Invitaciones sin usar', style: Theme.of(context).textTheme.titleMedium),
@@ -165,7 +159,8 @@ class UsuariosPantalla extends ConsumerWidget {
                   leading: const Icon(Icons.vpn_key_outlined),
                   title: Text(i.codigo, style: const TextStyle(letterSpacing: 3)),
                   subtitle: Text(i.vigente()
-                      ? '${i.rol.etiqueta} · vence el ${Fechas.corta(i.vence)}'
+                      ? '${i.rol.etiqueta}${(i.clienteNombre ?? '').isEmpty ? '' : ': ${i.clienteNombre}'}'
+                          ' · vence el ${Fechas.corta(i.vence)}'
                       : 'Vencido'),
                   trailing: IconButton(
                     tooltip: 'Cancelar invitación',

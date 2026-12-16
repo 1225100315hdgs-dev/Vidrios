@@ -9,6 +9,8 @@ import '../../features/auth/presentation/login_pantalla.dart';
 import '../../features/auth/presentation/recuperar_pantalla.dart';
 import '../../features/auth/presentation/registro_pantalla.dart';
 import '../../features/catalogo/presentation/catalogo_form_pantallas.dart';
+import '../../features/cliente_app/presentation/cliente_cotizacion_pantalla.dart';
+import '../../features/cliente_app/presentation/cliente_inicio_pantalla.dart';
 import '../../features/cobros/presentation/cobros_pantalla.dart';
 import '../../features/firma/presentation/firma_pantalla.dart';
 import '../../features/inventario/presentation/inventario_pantalla.dart';
@@ -96,6 +98,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: Rutas.estadoCuenta, builder: (_, _) => const EstadoCuentaPantalla()),
       // Clientes y galería: pantallas completas fuera del menú inferior.
       // ("nuevo" va antes de ":id" para que no se confunda con un id).
+      // App del cliente.
+      completa(Rutas.clienteInicio, (_) => const ClienteInicioPantalla()),
+      completa(Rutas.clienteCuenta, (_) => const MiCuentaPantalla()),
+      completa('${Rutas.clienteInicio}/:id',
+          (s) => ClienteCotizacionPantalla(presupuestoId: s.pathParameters['id']!)),
+      completa('${Rutas.clienteInicio}/:id/firmar',
+          (s) => FirmaPantalla(presupuestoId: s.pathParameters['id']!)),
       completa(Rutas.clienteNuevo, (_) => const ClienteFormPantalla()),
       completa('/clientes/:id',
           (s) => ClienteDetallePantalla(clienteId: s.pathParameters['id']!)),

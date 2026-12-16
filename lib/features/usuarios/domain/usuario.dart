@@ -12,6 +12,7 @@ class UsuarioNegocio {
     required this.rol,
     required this.activo,
     required this.creadoEn,
+    this.clienteId,
   });
 
   final String uid;
@@ -21,14 +22,19 @@ class UsuarioNegocio {
   final bool activo;
   final DateTime creadoEn;
 
+  /// Para el rol cliente: su ficha de cliente.
+  final String? clienteId;
+
   factory UsuarioNegocio.desdeMapa(String uid, Map<String, dynamic> m) =>
       UsuarioNegocio(
         uid: uid,
         nombre: Leer.texto(m['nombre']),
         correo: Leer.texto(m['correo']),
-        rol: Rol.desde(m['rol'] as String?) ?? Rol.empleado,
+        // Un rol desconocido se trata como cliente (el de menos permisos).
+        rol: Rol.desde(m['rol'] as String?) ?? Rol.cliente,
         activo: Leer.booleano(m['activo']),
         creadoEn: Fechas.leerOAhora(m['creadoEn']),
+        clienteId: Leer.textoONulo(m['clienteId']),
       );
 }
 
@@ -42,6 +48,8 @@ class Invitacion {
     required this.vence,
     required this.usado,
     this.usadoPor,
+    this.clienteId,
+    this.clienteNombre,
   });
 
   final String codigo;
@@ -52,6 +60,10 @@ class Invitacion {
   final bool usado;
   final String? usadoPor;
 
+  /// Invitación de cliente: a qué ficha de cliente queda vinculada la cuenta.
+  final String? clienteId;
+  final String? clienteNombre;
+
   bool vigente([DateTime? ahora]) =>
       !usado && (ahora ?? DateTime.now()).isBefore(vence);
 
@@ -60,10 +72,12 @@ class Invitacion {
         codigo: codigo,
         negocioId: Leer.texto(m['negocioId']),
         negocioNombre: Leer.texto(m['negocioNombre']),
-        rol: Rol.desde(m['rol'] as String?) ?? Rol.empleado,
+        rol: Rol.desde(m['rol'] as String?) ?? Rol.cliente,
         vence: Fechas.leerOAhora(m['vence']),
         usado: Leer.booleano(m['usado']),
         usadoPor: Leer.textoONulo(m['usadoPor']),
+        clienteId: Leer.textoONulo(m['clienteId']),
+        clienteNombre: Leer.textoONulo(m['clienteNombre']),
       );
 
   /// Sin letras que se confunden (0/O, 1/I/L).

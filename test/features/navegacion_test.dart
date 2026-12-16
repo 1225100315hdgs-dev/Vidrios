@@ -8,6 +8,8 @@ import 'package:vidrio_presupuestos/core/firebase/rutas_firestore.dart';
 import 'package:vidrio_presupuestos/core/preferencias/preferencias.dart';
 import 'package:vidrio_presupuestos/core/sesion/sesion.dart';
 import 'package:vidrio_presupuestos/core/theme/theme_mode_provider.dart';
+import 'package:vidrio_presupuestos/core/calculos/calculadora_presupuesto.dart';
+import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dart';
 
 /// Pruebas de navegación sin Firebase real: se reemplazan el arranque, la
 /// sesión y Firestore (FakeFirebaseFirestore).
@@ -19,25 +21,72 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  Widget app({required Sesion sesion}) => ProviderScope(
+  Widget app({required Sesion sesion, FakeFirebaseFirestore? db}) => ProviderScope(
         retry: (intento, error) => null,
         overrides: [
           arranqueProvider
               .overrideWith((ref) async => Arranque(preferencias: prefs)),
           sesionProvider.overrideWith((ref) => Stream.value(sesion)),
-          firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
+          firestoreProvider.overrideWithValue(db ?? FakeFirebaseFirestore()),
         ],
         child: const VidrioApp(),
       );
 
-  const empleado = Sesion(
+  const ana = Sesion(
     estado: EstadoSesion.activa,
     uid: 'u1',
-    correo: 'empleado@vidrio.mx',
+    correo: 'ana@vidrio.mx',
     nombre: 'Ana López',
     negocioId: 'n1',
-    rol: Rol.empleado,
+    rol: Rol.administrador,
   );
+
+  const cliente = Sesion(
+    estado: EstadoSesion.activa,
+    uid: 'u3',
+    correo: 'rosa@correo.mx',
+    nombre: 'Rosa Díaz',
+    negocioId: 'n1',
+    rol: Rol.cliente,
+    clienteId: 'c1',
+  );
+
+  Presupuesto cotizacion(String id, EstadoPresupuesto estado, {String clienteId = 'c1'}) =>
+      Presupuesto(
+        id: id,
+        folio: 'VP-$id',
+        fecha: DateTime.now().subtract(const Duration(days: 1)),
+        estado: estado,
+        cliente: {'id': clienteId, 'nombre': 'Rosa Díaz', 'telefono': '4181234567'},
+        negocio: const {'nombre': 'Vidrios Cristal'},
+        tipoTrabajo: TipoTrabajo.ventanas,
+        elementos: const [
+          ElementoPresupuesto(
+            id: 'e1',
+            nombre: 'Ventana',
+            materialNombre: 'Claro',
+            altoCm: 100,
+            anchoCm: 120,
+            cantidad: 1,
+            precioM2Centavos: 60000,
+          ),
+        ],
+        parametros: const ParametrosCalculo(),
+        creadoPor: 'u2',
+        actualizadoEn: DateTime.now(),
+      );
+
+  Future<FakeFirebaseFirestore> conCotizaciones() async {
+    final db = FakeFirebaseFirestore();
+    for (final p in [
+      cotizacion('1', EstadoPresupuesto.enviado),
+      cotizacion('2', EstadoPresupuesto.borrador),
+      cotizacion('3', EstadoPresupuesto.aceptado),
+    ]) {
+      await db.doc('negocios/n1/presupuestos/${p.id}').set(p.aMapa());
+    }
+    return db;
+  }
 
   const admin = Sesion(
     estado: EstadoSesion.activa,
@@ -58,7 +107,7 @@ void main() {
 
   testWidgets('con sesión activa se llega a Inicio con 4 pestañas',
       (tester) async {
-    await tester.pumpWidget(app(sesion: empleado));
+    await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(4));
@@ -66,7 +115,7 @@ void main() {
   });
 
   testWidgets('las 4 secciones cambian de pantalla', (tester) async {
-    await tester.pumpWidget(app(sesion: empleado));
+    await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
     for (final s in ['Inicio', 'Catálogo', 'Cotizaciones', 'Ajustes']) {
       expect(find.widgetWithText(NavigationDestination, s), findsOneWidget);
@@ -89,15 +138,12 @@ void main() {
 
   testWidgets('el modo oscuro se aplica y se guarda en el teléfono',
       (tester) async {
-    await tester.pumpWidget(app(sesion: empleado));
+    await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(NavigationDestination, 'Ajustes'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('empleado@vidrio.mx'), findsOneWidget);
-    // El empleado no ve las opciones de administración.
-    expect(find.text('Usuarios'), findsNothing);
-    expect(find.text('Negocio'), findsNothing);
+    expect(find.textContaining('ana@vidrio.mx'), findsOneWidget);
 
     await tester.tap(find.text('Oscuro'));
     await tester.pumpAndSettle();
@@ -155,8 +201,76 @@ void main() {
     expect(find.text('Pieza 2', skipOffstage: false), findsOneWidget);
   });
 
+  testWidgets('el cliente entra a SU app: ve sus cotizaciones y no el menú de la vidriería',
+      (tester) async {
+    await tester.pumpWidget(app(sesion: cliente, db: await conCotizaciones()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cliente_inicio')), findsOneWidget);
+    expect(find.text('Hola, Rosa'), findsOneWidget);
+    expect(find.text('Tienes 1 cotización esperando tu respuesta.'), findsOneWidget);
+    // El borrador no se le muestra; la enviada va primero.
+    expect(find.text('VP-1'), findsOneWidget);
+    expect(find.text('VP-3'), findsOneWidget);
+    expect(find.text('VP-2'), findsNothing);
+    expect(find.widgetWithText(NavigationDestination, 'Catálogo'), findsNothing);
+    expect(find.widgetWithText(NavigationDestination, 'Mis trabajos'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Mis trabajos'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('seguimiento_trabajo')), findsOneWidget);
+    expect(find.text('Avance de tu trabajo'), findsOneWidget);
+    expect(find.byKey(const Key('seguimiento_avanzar')), findsNothing);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Puntos'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cliente_saldo_puntos')), findsOneWidget);
+  });
+
+  testWidgets('el cliente acepta su cotización (sin escribir en la bitácora)',
+      (tester) async {
+    final db = await conCotizaciones();
+    await tester.pumpWidget(app(sesion: cliente, db: db));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cliente_cotizacion_0')));
+    await tester.pumpAndSettle();
+    expect(find.text('VP-1'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('cliente_aceptar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cliente_aceptar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aceptar').last);
+    await tester.pumpAndSettle();
+    // Ofrece firmar; esta vez no.
+    expect(find.text('¡Gracias!'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+
+    final doc = await db.doc('negocios/n1/presupuestos/1').get();
+    expect(doc.data()!['estado'], 'aceptado');
+    expect((await db.collection('negocios/n1/bitacora').get()).docs, isEmpty);
+    expect(find.byKey(const Key('cliente_aceptar')), findsNothing);
+    expect(find.byKey(const Key('cliente_firmar'), skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('el cliente rechaza con motivo', (tester) async {
+    final db = await conCotizaciones();
+    await tester.pumpWidget(app(sesion: cliente, db: db));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cliente_cotizacion_0')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('cliente_rechazar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cliente_rechazar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('motivo_precio')));
+    await tester.pumpAndSettle();
+    final doc = await db.doc('negocios/n1/presupuestos/1').get();
+    expect(doc.data()!['estado'], 'rechazado');
+    expect(doc.data()!['motivoRechazo'], 'precio');
+  });
+
   testWidgets('el botón sol/luna alterna el tema', (tester) async {
-    await tester.pumpWidget(app(sesion: empleado));
+    await tester.pumpWidget(app(sesion: ana));
     await tester.pumpAndSettle();
     final antes = Theme.of(tester.element(find.byKey(const Key('boton_tema')).first))
         .brightness;

@@ -35,8 +35,8 @@ pantalla, guarda la foto de la hoja de medidas del cliente como respaldo ante
 reclamaciones y congela los precios para que el presupuesto no cambie
 después.
 
-**Usuarios:** el administrador de la vidriería (dueño) y, si quiere, sus
-empleados con permisos limitados.
+**Usuarios:** el administrador de la vidriería (dueño, y socios si quiere)
+y sus clientes, que con un código entran a ver SOLO sus cotizaciones.
 
 ## Funciones
 | Área | Qué hace |
@@ -49,7 +49,7 @@ empleados con permisos limitados.
 | Documentos | PDF para compartir por WhatsApp o correo; lista de cortes para el taller, sin precios |
 | Catálogo | Vidrios y accesorios, favoritos, plantillas de trabajos |
 | Clientes y ventas | Clientes, estados del presupuesto, galería de trabajos y gráfica de ventas |
-| Equipo | Empleados invitados con código; no cambian precios ni ven costos |
+| Clientes con cuenta | El cliente entra con un código: ve sus cotizaciones, las acepta o rechaza, firma, sigue su trabajo y sus puntos |
 | Avisos | Recordatorios de seguimiento, aviso de vencimiento y notificaciones push |
 | Sin internet | Guarda en el teléfono y sincroniza al volver la conexión |
 | Demostración | Modo para probarla sin crear cuenta |
@@ -70,7 +70,7 @@ empleados con permisos limitados.
 | Buscador universal | Una caja para encontrar clientes y cotizaciones, ir a cualquier herramienta o preguntarle a Vidrín |
 | Vidrín te avisa | Avisos del día en Inicio: visitas, cotizaciones por vencer, seguimientos, ventas contra el mes pasado y vidrio estrella |
 | Vidrín (IA) | Personaje en burbuja flotante con ventana de chat; lee la hoja de medidas con una foto, asistente por chat con tus precios, mejorar mensajes y analizar reportes (Gemini, plan gratuito) |
-| Reportes y CSV | Cotizado contra aprobado por mes, vidrios más vendidos, empleados, exportar a Excel |
+| Reportes y CSV | Cotizado contra aprobado por mes, vidrios más vendidos, exportar a Excel |
 
 ## Requisitos
 **Para usar la app**
@@ -113,7 +113,7 @@ empleados con permisos limitados.
 visitas, trabajos en proceso, programa de puntos, simulador visual, medir con
 foto, asistente de vidrio, guía de cuidados y mensajes rápidos. Detalle en [docs/HERRAMIENTAS.md](docs/HERRAMIENTAS.md).
 
-**Invitar a un empleado:** Ajustes › Usuarios › Invitar; el empleado se registra con el código.
+**Invitar a un cliente a la app:** Cotizaciones › Clientes › el cliente › Invitar a la app; el cliente instala la app, elige "Tengo un código de invitación" y solo ve lo suyo. Otro administrador se invita en Ajustes › Usuarios › Invitar socio.
 
 ## Instalación para desarrollo
 ```bash
@@ -155,7 +155,7 @@ vidrio-presupuestos/
 │   │   ├── theme/ · widgets/     Diseño "Cristal" y componentes
 │   │   └── utilidades/           Formatos, medidas y validaciones
 │   └── features/                 Una carpeta por pantalla o módulo
-│       ├── auth/ · cuenta/ · usuarios/          Acceso, cuenta y empleados
+│       ├── auth/ · cuenta/ · usuarios/          Acceso, cuenta, socios y clientes
 │       ├── presupuestos/ · plantillas/          Cotización, detalle, lista de cortes
 │       ├── catalogo/ · clientes/ · galeria/     Datos del negocio
 │       ├── documentos/                          PDF
