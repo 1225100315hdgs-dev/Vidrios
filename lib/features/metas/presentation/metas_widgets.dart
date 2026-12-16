@@ -275,7 +275,8 @@ class _MetaTarjetaState extends ConsumerState<MetaTarjeta> {
 
     return GlassCard(
       key: const Key('meta_tarjeta'),
-      onTap: () => context.push(Rutas.metas),
+      // Sin meta, tocar la tarjeta abre directo el cuadro para ponerla.
+      onTap: () => m.definida ? context.push(Rutas.metas) : editarMeta(context, ref),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           AnilloMeta(
