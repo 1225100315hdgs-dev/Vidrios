@@ -7,6 +7,7 @@ import '../../../core/router/rutas.dart';
 import '../../../core/theme/cristal_theme.dart';
 import '../../../core/utilidades/contacto.dart';
 import '../../../core/utilidades/fechas.dart';
+import '../../../core/widgets/animaciones.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
@@ -263,44 +264,48 @@ class _PasoLinea extends StatelessWidget {
       ),
       child: Icon(icono, size: 18, color: hecho ? sobre : c.onSurfaceVariant),
     );
-    return IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          width: 36,
-          child: Column(children: [
-            actual && !MediaQuery.disableAnimationsOf(context) ? _Pulso(child: punto) : punto,
-            if (!ultimo)
-              Expanded(
-                child: Container(
-                  width: 3,
-                  margin: const EdgeInsets.symmetric(vertical: 2),
-                  decoration: BoxDecoration(
-                    color: c.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  alignment: Alignment.topCenter,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: hecho && !actual ? 1 : 0),
-                    duration: const Duration(milliseconds: 600),
-                    curve: Curves.easeInOutCubic,
-                    builder: (_, v, _) => FractionallySizedBox(
-                      heightFactor: v,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: k.encabezado,
-                          ),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                        child: const SizedBox(width: 3),
+    // Sin IntrinsicHeight: la línea va detrás (Positioned) y toma la altura
+    // del texto de la etapa, sin medir intrínsecos.
+    return Stack(children: [
+      if (!ultimo)
+        Positioned(
+          left: 16.5,
+          top: 38,
+          bottom: 2,
+          width: 3,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.outlineVariant,
+              borderRadius: BorderRadius.circular(2),
+            ),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: hecho && !actual ? 1 : 0),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeInOutCubic,
+                builder: (_, v, _) => FractionallySizedBox(
+                  heightFactor: v,
+                  widthFactor: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: k.encabezado,
                       ),
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
               ),
-          ]),
+            ),
+          ),
+        ),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: 36,
+          child: actual && AnimacionesContinuas.en(context) ? _Pulso(child: punto) : punto,
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -325,7 +330,7 @@ class _PasoLinea extends StatelessWidget {
           ),
         ),
       ]),
-    );
+    ]);
   }
 }
 
