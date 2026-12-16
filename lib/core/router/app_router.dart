@@ -168,10 +168,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (_, s) =>
                   PresupuestosPantalla(vista: s.uri.queryParameters['vista']),
               routes: [
-                completa('nuevo', (s) => PresupuestoFlujoPantalla(
-                    materialInicialId: s.uri.queryParameters['material'],
-                    medidasIniciales: MedicionFoto.leerParametro(
-                        s.uri.queryParameters['medidas']))),
+                completa('nuevo', (s) {
+                  final q = s.uri.queryParameters;
+                  if (q['desde'] != null || q['cliente'] != null) {
+                    return PresupuestoNuevoDesdePantalla(
+                        desdeId: q['desde'], clienteId: q['cliente']);
+                  }
+                  return PresupuestoFlujoPantalla(
+                      materialInicialId: q['material'],
+                      medidasIniciales: MedicionFoto.leerParametro(q['medidas']));
+                }),
                 completa(':id', (s) =>
                     PresupuestoDetallePantalla(presupuestoId: s.pathParameters['id']!)),
                 completa(':id/editar', (s) =>

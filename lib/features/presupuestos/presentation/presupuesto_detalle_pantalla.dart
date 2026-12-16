@@ -11,7 +11,6 @@ import '../../../core/utilidades/contacto.dart';
 import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
-import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../pagos/presentation/pago_tarjetas.dart';
 import '../../portal/presentation/con_cliente_card.dart';
 import '../../trabajo/presentation/linea_trabajo.dart';
@@ -139,18 +138,10 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
     );
   }
 
-  Future<void> _duplicar(BuildContext context, WidgetRef ref, Presupuesto p) async {
-    try {
-      final copia = await ref
-          .read(presupuestosRepositorioProvider)
-          .duplicar(p, ref.read(configuracionActualProvider));
-      if (!context.mounted) return;
-      Avisos.snack(context, 'Se creó ${copia.folio}');
-      context.pushReplacement(Rutas.presupuesto(copia.id));
-    } catch (e) {
-      if (context.mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
-    }
-  }
+  /// Abre una cotización NUEVA con el mismo cliente y las mismas piezas, para
+  /// cambiar el vidrio o las medidas. No se guarda nada hasta "Guardar".
+  void _duplicar(BuildContext context, Presupuesto p) =>
+      context.push(Rutas.presupuestoCopia(p.id));
 
   Future<void> _convertir(BuildContext context, WidgetRef ref, Presupuesto p) async {
     final ok = await Avisos.confirmar(context,
@@ -199,9 +190,10 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                       onPressed: () => context.push(Rutas.presupuestoEditar(p.id)),
                     ),
                   IconButton(
-                    tooltip: 'Duplicar',
+                    key: const Key('detalle_duplicar'),
+                    tooltip: 'Otra cotización igual (cambiar vidrio o medidas)',
                     icon: const Icon(Icons.copy_all_outlined),
-                    onPressed: () => _duplicar(context, ref, p),
+                    onPressed: () => _duplicar(context, p),
                   ),
                   IconButton(
                     key: const Key('detalle_optimizar'),

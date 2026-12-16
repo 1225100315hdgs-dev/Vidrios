@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
 import 'package:vidrio_presupuestos/app.dart';
+import 'package:vidrio_presupuestos/core/router/rutas.dart';
 import 'package:vidrio_presupuestos/core/firebase/rutas_firestore.dart';
 import 'package:vidrio_presupuestos/core/preferencias/preferencias.dart';
 import 'package:vidrio_presupuestos/core/sesion/sesion.dart';
@@ -319,6 +321,20 @@ void main() {
     final doc = await db.doc('negocios/n1/presupuestos/1').get();
     expect(doc.data()!['estado'], 'rechazado');
     expect(doc.data()!['motivoRechazo'], 'precio');
+  });
+
+  testWidgets('otra cotización igual: mismo cliente y piezas, sin guardar nada', (tester) async {
+    final db = await conCotizaciones();
+    await tester.pumpWidget(app(sesion: ana, db: db));
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.byType(NavigationBar)));
+    router.push(Rutas.presupuestoCopia('1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Copia de VP-1'), findsOneWidget);
+    expect(find.textContaining('Rosa Díaz'), findsWidgets);
+    expect(find.text('Pieza 1', skipOffstage: false), findsOneWidget);
+    // Nada se guarda hasta que se toca Guardar.
+    expect((await db.collection('negocios/n1/presupuestos').get()).docs.length, 3);
   });
 
   testWidgets('el botón sol/luna alterna el tema', (tester) async {

@@ -82,6 +82,27 @@ class BorradorPresupuesto {
         fotosHoja: p.fotosHoja,
       );
 
+  /// Copia de otra cotización como NUEVA (sin id ni folio, con fecha de
+  /// hoy): mismo cliente y piezas para cambiar el vidrio o las medidas.
+  factory BorradorPresupuesto.copiaDe(Presupuesto p) => BorradorPresupuesto(
+        fecha: DateTime.now(),
+        cliente: p.cliente,
+        tipoTrabajo: p.tipoTrabajo,
+        descripcion: p.descripcion,
+        elementos: p.elementos,
+        adicionales: p.adicionales,
+        tipoDescuento: p.tipoDescuento,
+        descuentoPct: p.descuentoPct,
+        descuentoMontoCentavos: p.descuentoMontoCentavos,
+        parametros: p.parametros,
+        negocio: p.negocio,
+        tiempoEntrega: p.tiempoEntrega,
+        vigenciaDias: p.vigenciaDias,
+        observaciones: p.observaciones,
+        condiciones: p.condiciones,
+        fotosHoja: p.fotosHoja,
+      );
+
   bool get vacio => cliente == null && elementos.isEmpty && fotosHoja.isEmpty;
 
   ResultadoPresupuesto get resultado {

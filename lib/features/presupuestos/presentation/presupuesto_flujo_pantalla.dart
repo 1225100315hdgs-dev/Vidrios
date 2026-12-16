@@ -65,6 +65,34 @@ class PresupuestoEditarPantalla extends ConsumerWidget {
   }
 }
 
+/// Abre una cotización nueva a partir de otra ([desdeId], "Duplicar") o
+/// con un cliente ya elegido ([clienteId], desde su ficha).
+class PresupuestoNuevoDesdePantalla extends ConsumerWidget {
+  const PresupuestoNuevoDesdePantalla({super.key, this.desdeId, this.clienteId});
+  final String? desdeId;
+  final String? clienteId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Widget esperando() => Scaffold(appBar: AppBar(), body: const ListaEsqueleto());
+    if (desdeId != null) {
+      return ref.watch(_presupuestoProvider(desdeId!)).when(
+            loading: esperando,
+            error: (e, _) => Scaffold(
+                appBar: AppBar(),
+                body: EstadoVacio(icono: Icons.error_outline, titulo: Fallo.mensajeDe(e))),
+            data: (p) => p == null
+                ? const PresupuestoFlujoPantalla()
+                : PresupuestoFlujoPantalla(copiaDe: p),
+          );
+    }
+    final clientes = ref.watch(clientesProvider);
+    if (!clientes.hasValue) return esperando();
+    final c = clientes.value!.where((x) => x.id == clienteId).firstOrNull;
+    return PresupuestoFlujoPantalla(clienteInicial: c);
+  }
+}
+
 /// Cotización rápida en UNA pantalla:
 ///  1. Cliente: nombre y teléfono escritos ahí mismo (o uno guardado).
 ///  2. Piezas: vidrio + ancho × alto × piezas y "Agregar"; cada pieza muestra
@@ -77,10 +105,18 @@ class PresupuestoFlujoPantalla extends ConsumerStatefulWidget {
   const PresupuestoFlujoPantalla({
     super.key,
     this.existente,
+    this.copiaDe,
+    this.clienteInicial,
     this.materialInicialId,
     this.medidasIniciales = const [],
   });
   final Presupuesto? existente;
+
+  /// "Duplicar": nueva cotización con el cliente y las piezas de otra.
+  final Presupuesto? copiaDe;
+
+  /// "Nueva cotización" desde la ficha de un cliente.
+  final Cliente? clienteInicial;
 
   /// Medidas en cm (ancho, alto, piezas) que llegan ya escritas, p. ej.
   /// desde "Medir con foto" o "Leer hoja con IA". Cada una ocupa una fila.
@@ -156,6 +192,11 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
         uid: s.uid ?? '', negocioId: s.negocioId ?? '');
     if (widget.existente != null) {
       _b = BorradorPresupuesto.desde(widget.existente!);
+    } else if (widget.copiaDe != null) {
+      _b = BorradorPresupuesto.copiaDe(widget.copiaDe!);
+    } else if (widget.clienteInicial != null) {
+      _b = BorradorPresupuesto.nuevo(_config)
+          .copyWith(cliente: widget.clienteInicial!.snapshot());
     } else {
       _b = BorradorPresupuesto.nuevo(_config);
       final guardado = _local.leer();
@@ -691,7 +732,9 @@ class _CotizacionState extends ConsumerState<PresupuestoFlujoPantalla> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.existente == null
+        title: Text(widget.copiaDe != null
+            ? 'Copia de ${widget.copiaDe!.folio}'
+            : widget.existente == null
             ? 'Nueva cotización'
             : 'Editar ${widget.existente!.folio}'),
       ),

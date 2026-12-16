@@ -33,6 +33,14 @@ class Rutas {
 
   /// Nueva cotización con medidas ya escritas ("120x90,60x45", en cm),
   /// p. ej. las que salen de "Medir con foto".
+  /// "Duplicar": nueva cotización con el cliente y las piezas de [id].
+  static String presupuestoCopia(String id) =>
+      '$presupuestoNuevo?desde=${Uri.encodeQueryComponent(id)}';
+
+  /// Nueva cotización con el cliente ya elegido.
+  static String presupuestoParaCliente(String clienteId) =>
+      '$presupuestoNuevo?cliente=${Uri.encodeQueryComponent(clienteId)}';
+
   static String presupuestoNuevoConMedidas(String medidas) =>
       '$presupuestoNuevo?medidas=${Uri.encodeQueryComponent(medidas)}';
   static String presupuesto(String id) => '/presupuestos/$id';

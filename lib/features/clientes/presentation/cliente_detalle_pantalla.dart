@@ -168,6 +168,14 @@ class ClienteDetallePantalla extends ConsumerWidget {
                 ],
               ]),
               const SizedBox(height: 8),
+              if (!c.archivado)
+                FilledButton.icon(
+                  key: const Key('cliente_nueva_cotizacion'),
+                  onPressed: () => context.push(Rutas.presupuestoParaCliente(c.id)),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Nueva cotización para este cliente'),
+                ),
+              const SizedBox(height: 4),
               Wrap(spacing: 4, children: [
                 TextButton.icon(
                   key: const Key('cliente_mensaje_rapido'),
