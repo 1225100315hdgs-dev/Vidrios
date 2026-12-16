@@ -169,39 +169,47 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const AvisoSincronizacion(),
-          // Barra flotante en forma de cápsula de vidrio, separada de las
-          // orillas; el contenido se ve pasar por detrás.
+          // Barra flotante compacta: cápsula de vidrio centrada (máx. 420 px),
+          // solo íconos y el nombre de la pestaña activa.
           Padding(
             padding: EdgeInsets.fromLTRB(
-                14, 4, 14, 10 + MediaQuery.paddingOf(context).bottom),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: k.sombra,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(30),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: k.desenfoque, sigmaY: k.desenfoque),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: k.bordeVidrio, width: 1.2),
-                    ),
-                    child: MediaQuery.removePadding(
-                      context: context,
-                      removeBottom: true,
-                      child: NavigationBar(
-                        height: 66,
-                        labelBehavior:
-                            NavigationDestinationLabelBehavior.onlyShowSelected,
-                        selectedIndex: navigationShell.currentIndex,
-                        onDestinationSelected: _irA,
-                        destinations: [
-                          for (final (i, s, t) in _destinos)
-                            NavigationDestination(
-                                icon: Icon(i), selectedIcon: Icon(s), label: t),
-                        ],
+                20, 2, 20, 8 + MediaQuery.paddingOf(context).bottom),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(BarraCompacta.radio),
+                    boxShadow: k.sombra,
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(BarraCompacta.radio),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: k.desenfoque, sigmaY: k.desenfoque),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(BarraCompacta.radio),
+                          border: Border.all(color: k.bordeVidrio, width: 1),
+                        ),
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeBottom: true,
+                          child: NavigationBarTheme(
+                            data: BarraCompacta.tema(context),
+                            child: NavigationBar(
+                              height: BarraCompacta.alto,
+                              labelBehavior:
+                                  NavigationDestinationLabelBehavior.onlyShowSelected,
+                              selectedIndex: navigationShell.currentIndex,
+                              onDestinationSelected: _irA,
+                              destinations: [
+                                for (final (i, s, t) in _destinos)
+                                  NavigationDestination(
+                                      icon: Icon(i), selectedIcon: Icon(s), label: t),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -211,6 +219,36 @@ class _ShellPrincipalState extends ConsumerState<ShellPrincipal> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Medidas y estilo de la barra inferior compacta.
+class BarraCompacta {
+  BarraCompacta._();
+
+  static const double alto = 58;
+  static const double radio = 24;
+
+  static NavigationBarThemeData tema(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final base = Theme.of(context).navigationBarTheme;
+    return base.copyWith(
+      height: alto,
+      backgroundColor: Colors.transparent,
+      indicatorColor: c.primary.withValues(alpha: 0.16),
+      indicatorShape: const StadiumBorder(),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+            size: 22,
+            color: s.contains(WidgetState.selected) ? c.primary : c.onSurfaceVariant,
+          )),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) =>
+          (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(
+            fontSize: 10.5,
+            letterSpacing: 0.1,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: s.contains(WidgetState.selected) ? c.primary : c.onSurfaceVariant,
+          )),
     );
   }
 }

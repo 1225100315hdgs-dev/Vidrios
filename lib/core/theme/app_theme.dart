@@ -12,7 +12,7 @@ class AppTheme {
   AppTheme._();
 
   /// Altura mínima de botones y campos táctiles (accesibilidad: ≥ 48 dp).
-  static const double alturaMinimaTactil = 52;
+  static const double alturaMinimaTactil = 48;
 
   /// Radios estándar.
   static const double radioChico = 12;
@@ -75,15 +75,15 @@ class AppTheme {
       materialTapTargetSize: MaterialTapTargetSize.padded,
       splashFactory: InkSparkle.splashFactory,
       textTheme: TextTheme(
-        displaySmall: t(34, FontWeight.w800, letras: -0.6, cifras: true),
-        headlineLarge: t(30, FontWeight.w800, letras: -0.6, cifras: true),
-        headlineMedium: t(26, FontWeight.w800, letras: -0.4, cifras: true),
-        headlineSmall: t(22, FontWeight.w700, letras: -0.2, cifras: true),
-        titleLarge: t(20, FontWeight.w700, letras: -0.1),
-        titleMedium: t(16, FontWeight.w600),
+        displaySmall: t(32, FontWeight.w800, letras: -0.6, cifras: true),
+        headlineLarge: t(28, FontWeight.w800, letras: -0.5, cifras: true),
+        headlineMedium: t(24, FontWeight.w800, letras: -0.4, cifras: true),
+        headlineSmall: t(21, FontWeight.w700, letras: -0.2, cifras: true),
+        titleLarge: t(19, FontWeight.w700, letras: -0.1),
+        titleMedium: t(15.5, FontWeight.w600),
         titleSmall: t(14, FontWeight.w600),
-        bodyLarge: t(16, FontWeight.w400, alto: 1.45),
-        bodyMedium: t(14, FontWeight.w400, alto: 1.45),
+        bodyLarge: t(15.5, FontWeight.w400, alto: 1.45),
+        bodyMedium: t(14, FontWeight.w400, alto: 1.4),
         bodySmall: t(12, FontWeight.w400, alto: 1.4),
         labelLarge: t(14, FontWeight.w600),
         labelMedium: t(12, FontWeight.w600),
@@ -96,10 +96,13 @@ class AppTheme {
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
+        toolbarHeight: 56,
+        titleSpacing: 16,
         titleTextStyle: TextStyle(
           fontFamily: _familia,
-          fontSize: 22,
+          fontSize: 20,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
           color: c.onSurface,
         ),
       ),
@@ -120,7 +123,8 @@ class AppTheme {
         focusedBorder:
             bordeCampo.copyWith(borderSide: BorderSide(color: c.primary, width: 2)),
         errorBorder: bordeCampo.copyWith(borderSide: BorderSide(color: c.error)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         prefixIconColor: c.onSurfaceVariant,
       ),
       // Botones: esquinas de 16 px, texto seminegrita, íconos de 20 px y una
@@ -128,12 +132,12 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: tamanoMinimo,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: forma,
           iconSize: 20,
           shadowColor: c.primary.withValues(alpha: 0.45),
           textStyle: TextStyle(
-              fontFamily: _familia, fontSize: 16, fontWeight: FontWeight.w600),
+              fontFamily: _familia, fontSize: 15, fontWeight: FontWeight.w600),
         ).copyWith(
           elevation: WidgetStateProperty.resolveWith((s) =>
               s.contains(WidgetState.disabled) || s.contains(WidgetState.pressed)
@@ -146,7 +150,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: tamanoMinimo,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: forma,
           iconSize: 20,
           foregroundColor: c.primary,
@@ -182,7 +186,7 @@ class AppTheme {
             fontFamily: _familia, fontSize: 16, fontWeight: FontWeight.w600),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 72,
+        height: 64,
         elevation: 0,
         backgroundColor: cristal.vidrio,
         surfaceTintColor: c.surface.withValues(alpha: 0),
@@ -190,12 +194,12 @@ class AppTheme {
         indicatorColor: c.primaryContainer,
         indicatorShape: const StadiumBorder(),
         iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-              size: 24,
+              size: 22,
               color: s.contains(WidgetState.selected) ? c.onPrimaryContainer : c.onSurfaceVariant,
             )),
         labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
               fontFamily: _familia,
-              fontSize: 12,
+              fontSize: 11,
               fontWeight:
                   s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
               color: s.contains(WidgetState.selected) ? c.onSurface : c.onSurfaceVariant,
@@ -213,7 +217,8 @@ class AppTheme {
       listTileTheme: ListTileThemeData(
         iconColor: c.primary,
         shape: forma,
-        minVerticalPadding: 10,
+        minVerticalPadding: 8,
+        horizontalTitleGap: 12,
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radioChico)),
