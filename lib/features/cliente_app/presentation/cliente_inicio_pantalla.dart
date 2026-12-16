@@ -12,6 +12,7 @@ import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
+import '../../metas/presentation/metas_widgets.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../../presupuestos/presentation/estado_chip.dart';
 import '../../puntos/domain/puntos.dart';
@@ -244,6 +245,9 @@ class _Puntos extends ConsumerWidget {
                     ),
                   ]),
                 ),
+                const SizedBox(height: 12),
+                NivelClienteTarjeta(
+                    ganados: movs.where((m) => m.puntos > 0).fold(0, (a, m) => a + m.puntos)),
                 const SizedBox(height: 16),
                 if (movs.isEmpty)
                   Text('Todavía no tienes movimientos.',

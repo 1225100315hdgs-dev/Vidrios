@@ -98,6 +98,9 @@ class Rutas {
   static const String bitacora = '/mas/bitacora'; // Etapa 9
   static const String onboarding = '/onboarding'; // Etapa 9
 
+  /// Metas, nivel y logros del negocio.
+  static const String metas = '/metas';
+
   // ---- App del cliente (rol cliente): todo vive bajo este prefijo. ----
   static const String clienteInicio = '/mis-cotizaciones';
   static const String clienteCuenta = '/mis-cotizaciones/cuenta';

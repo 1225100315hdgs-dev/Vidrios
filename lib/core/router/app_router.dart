@@ -38,6 +38,7 @@ import '../../features/inicio/presentation/inicio_pantalla.dart';
 import '../../features/inicio/presentation/shell_principal.dart';
 import '../../features/legal/presentation/legal_pantalla.dart';
 import '../../features/mas/presentation/mas_pantalla.dart';
+import '../../features/metas/presentation/metas_widgets.dart';
 import '../../features/presupuestos/presentation/presupuesto_detalle_pantalla.dart';
 import '../../features/puntos/presentation/puntos_cliente_pantalla.dart';
 import '../../features/puntos/presentation/puntos_pantalla.dart';
@@ -121,6 +122,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       completa('${Rutas.agenda}/:id/editar',
           (s) => VisitaFormPantalla(visitaId: s.pathParameters['id'])),
       completa(Rutas.trabajos, (_) => const TrabajosPantalla()),
+      completa(Rutas.metas, (_) => const MetasPantalla()),
       completa(Rutas.puntos, (_) => const PuntosPantalla()),
       completa(Rutas.inventario, (_) => const InventarioPantalla()),
       completa(Rutas.cobros, (_) => const CobrosPantalla()),

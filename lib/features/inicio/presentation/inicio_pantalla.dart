@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/espacios.dart';
+import '../../metas/presentation/metas_widgets.dart';
 import '../../pagos/presentation/pago_tarjetas.dart';
 import '../../../core/demo/modo_demo.dart';
 import '../../../core/errores/fallo.dart';
@@ -214,6 +215,11 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                   ),
                 )),
                 const SizedBox(height: 16),
+                // Meta del mes, racha, nivel y reto del día.
+                if (sesion.esAdmin) ...[
+                  entra(const MetaTarjeta()),
+                  const SizedBox(height: 16),
+                ],
                 entra(GridView.count(
                   crossAxisCount: columnas,
                   shrinkWrap: true,
