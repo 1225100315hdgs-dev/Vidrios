@@ -3,7 +3,7 @@ description: "Vidrio Presupuestos - presupuestos rápidos para vidrierías."
 publish_to: 'none'
 
 # versionName+versionCode. Sube el número después del + en cada envío a tienda.
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   # material_ui 1.13.0 exige Dart 3.13 (Flutter 3.47 o superior).

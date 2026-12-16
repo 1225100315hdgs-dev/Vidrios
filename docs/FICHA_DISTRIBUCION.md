@@ -6,7 +6,7 @@ Unidad IV. Describe **solo funciones que la app ya tiene**.
 | Campo | Contenido |
 |---|---|
 | Título | Vidrio Presupuestos |
-| Versión | 1.0.0 (compilación 1) |
+| Versión | 1.0.1 (compilación 2) |
 | Identificador | `com.tunegocio.vidrio_presupuestos` |
 | Plataforma | Android 7.0 (API 24) o superior |
 | Categoría | Negocios (alternativa: Herramientas) |
