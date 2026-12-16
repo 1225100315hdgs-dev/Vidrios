@@ -16,10 +16,23 @@ class ServicioIA {
 
   final SharedPreferences? _prefs;
 
-  /// Se prueba en orden: el alias "latest" sigue al modelo Flash vigente; si
-  /// no existe en el proyecto, se usa el modelo fijo.
-  static const modelos = ['gemini-flash-latest', 'gemini-2.5-flash'];
+  /// Se prueba en orden. Primero el Flash vigente con el razonamiento al
+  /// mínimo (responde mucho más rápido); si no existe en el proyecto, el
+  /// alias "latest" y al final el modelo fijo 2.5.
+  static const modelos = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
+
+  /// Cuánto "piensa" el modelo antes de contestar. Los Gemini 3 usan nivel
+  /// (minimal = respuesta rápida); los 2.5 usan presupuesto (0 = sin pensar).
+  /// [leer] = true para leer fotos, donde conviene un poco más de cuidado.
+  static ThinkingConfig pensamiento(String modelo, {bool leer = false}) =>
+      modelo.startsWith('gemini-2.5')
+          ? ThinkingConfig.withThinkingBudget(leer ? 512 : 0)
+          : ThinkingConfig.withThinkingLevel(leer ? ThinkingLevel.low : ThinkingLevel.minimal);
   static const _claveUso = 'ia_uso_diario';
+
+  /// Primer modelo que funcionó en este teléfono: los siguientes mensajes
+  /// empiezan por él y no repiten el intento fallido (que cuesta tiempo).
+  static int _primero = 0;
   static const _espera = Duration(seconds: 60);
 
   int get usosHoy => LimiteIA.usosHoy(_prefs?.getString(_claveUso), DateTime.now());
@@ -36,7 +49,12 @@ class ServicioIA {
 
   static bool _modeloNoExiste(Object e) {
     final t = e.toString().toLowerCase();
-    return t.contains('not found') || t.contains('404') || t.contains('is not supported');
+    // También si el modelo no acepta la configuración de razonamiento: se
+    // prueba el siguiente en vez de fallar.
+    return t.contains('not found') ||
+        t.contains('404') ||
+        t.contains('is not supported') ||
+        t.contains('thinking');
   }
 
   GenerativeModel _modelo(String nombre, {String? sistema, GenerationConfig? config}) =>
@@ -48,9 +66,12 @@ class ServicioIA {
 
   Future<T> _conRespaldo<T>(Future<T> Function(String modelo) hacer) async {
     Object? ultimo;
-    for (final m in modelos) {
+    for (var i = _primero; i < modelos.length; i++) {
+      final m = modelos[i];
       try {
-        return await hacer(m).timeout(_espera);
+        final r = await hacer(m).timeout(_espera);
+        _primero = i;
+        return r;
       } catch (e) {
         ultimo = e;
         if (!_modeloNoExiste(e)) rethrow;
@@ -83,6 +104,7 @@ class ServicioIA {
             responseMimeType: 'application/json',
             responseSchema: esquema,
             temperature: 0,
+            thinkingConfig: pensamiento(m, leer: true),
           ),
         ).generateContent([
           Content.multi([TextPart(PromptsIA.leerHoja), InlineDataPart('image/jpeg', jpg)]),
@@ -95,7 +117,8 @@ class ServicioIA {
     _contarUso();
     final r = await _conRespaldo((m) => _modelo(
           m,
-          config: GenerationConfig(temperature: temperatura, maxOutputTokens: 1024),
+          config: GenerationConfig(
+              temperature: temperatura, maxOutputTokens: 1024, thinkingConfig: pensamiento(m)),
         ).generateContent([Content.text(prompt)]));
     return RespuestasIA.textoLimpio(r.text ?? '');
   }
@@ -109,15 +132,21 @@ class ChatIA {
 
   final ServicioIA _servicio;
   final String _sistema;
-  int _indiceModelo = 0;
+  int _indiceModelo = ServicioIA._primero;
   ChatSession? _sesion;
   final List<Content> _historial = [];
 
-  ChatSession _nuevaSesion() => _servicio
-      ._modelo(ServicioIA.modelos[_indiceModelo],
-          sistema: _sistema,
-          config: GenerationConfig(temperature: 0.5, maxOutputTokens: 1500))
-      .startChat(history: List.of(_historial));
+  ChatSession _nuevaSesion() {
+    final modelo = ServicioIA.modelos[_indiceModelo];
+    return _servicio
+        ._modelo(modelo,
+            sistema: _sistema,
+            config: GenerationConfig(
+                temperature: 0.5,
+                maxOutputTokens: 1500,
+                thinkingConfig: ServicioIA.pensamiento(modelo)))
+        .startChat(history: List.of(_historial));
+  }
 
   /// Envía [mensaje] y va entregando la respuesta conforme llega.
   Stream<String> enviar(String mensaje) async* {
@@ -133,6 +162,7 @@ class ChatIA {
             yield buffer.toString();
           }
         }
+        ServicioIA._primero = _indiceModelo;
         _historial
           ..add(Content.text(mensaje))
           ..add(Content.model([TextPart(buffer.toString())]));
