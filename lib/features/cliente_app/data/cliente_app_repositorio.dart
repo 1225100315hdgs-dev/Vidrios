@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/rutas_firestore.dart';
 import '../../../core/sesion/sesion.dart';
+import '../../configuracion/domain/configuracion_negocio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../../puntos/domain/puntos.dart';
 
@@ -60,6 +61,15 @@ class ClienteAppRepositorio {
   static bool esperaRespuesta(Presupuesto p, [DateTime? ahora]) {
     final e = p.estadoEfectivo(ahora);
     return e == EstadoPresupuesto.pendiente || e == EstadoPresupuesto.enviado;
+  }
+
+  /// Precio de referencia que ve el cliente en el catálogo: el del catálogo
+  /// más el cargo general y el IVA del negocio (como en la cotización), a
+  /// pesos completos. Nunca se usa el costo de compra.
+  static int precioPublico(int precioCentavos, ConfiguracionNegocio c) {
+    var v = precioCentavos * (1 + c.margenPct / 100);
+    if (c.aplicaIva) v *= 1 + c.ivaPct / 100;
+    return (v / 100).ceil() * 100;
   }
 
   /// Trabajos en marcha o terminados: cotizaciones aprobadas.

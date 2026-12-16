@@ -11,6 +11,7 @@ import '../../../core/utilidades/dinero.dart';
 import '../../../core/utilidades/fechas.dart';
 import '../../../core/widgets/comunes.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
+import '../../pagos/presentation/pago_tarjetas.dart';
 import '../../portal/presentation/con_cliente_card.dart';
 import '../../trabajo/presentation/linea_trabajo.dart';
 import '../data/presupuestos_repositorio.dart';
@@ -286,6 +287,10 @@ class PresupuestoDetallePantalla extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   SeguimientoTrabajo(presupuesto: p),
+                  if (p.estado == EstadoPresupuesto.aceptado) ...[
+                    const SizedBox(height: 12),
+                    PagoAdminCard(presupuesto: p),
+                  ],
                   const SizedBox(height: 12),
                   ConClienteCard(presupuesto: p),
                   const SizedBox(height: 12),

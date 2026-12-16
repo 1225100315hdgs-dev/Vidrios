@@ -8,6 +8,7 @@ import 'package:vidrio_presupuestos/core/firebase/rutas_firestore.dart';
 import 'package:vidrio_presupuestos/core/preferencias/preferencias.dart';
 import 'package:vidrio_presupuestos/core/sesion/sesion.dart';
 import 'package:vidrio_presupuestos/core/theme/theme_mode_provider.dart';
+import 'package:vidrio_presupuestos/core/utilidades/dinero.dart';
 import 'package:vidrio_presupuestos/core/calculos/calculadora_presupuesto.dart';
 import 'package:vidrio_presupuestos/features/presupuestos/domain/presupuesto.dart';
 
@@ -212,7 +213,7 @@ void main() {
     expect(find.text('VP-1'), findsOneWidget);
     expect(find.text('VP-3'), findsOneWidget);
     expect(find.text('VP-2'), findsNothing);
-    expect(find.widgetWithText(NavigationDestination, 'Catálogo'), findsNothing);
+    expect(find.widgetWithText(NavigationDestination, 'Ajustes'), findsNothing);
     expect(find.widgetWithText(NavigationDestination, 'Mis trabajos'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(NavigationDestination, 'Mis trabajos'));
@@ -250,6 +251,57 @@ void main() {
     expect((await db.collection('negocios/n1/bitacora').get()).docs, isEmpty);
     expect(find.byKey(const Key('cliente_aceptar')), findsNothing);
     expect(find.byKey(const Key('cliente_firmar'), skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('el cliente ve el catálogo con precio público y sin costos', (tester) async {
+    final db = await conCotizaciones();
+    await db.doc('negocios/n1/materiales/m1').set({
+      'nombre': 'Claro',
+      'categoria': 'Vidrio',
+      'tipoVidrio': 'Claro',
+      'grosorMm': 6,
+      'precioCentavos': 60000,
+      'unidad': 'm2',
+      'activo': true,
+    });
+    await tester.pumpWidget(app(sesion: cliente, db: db));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Catálogo'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cliente_catalogo')), findsOneWidget);
+    expect(find.text('Claro 6 mm'), findsOneWidget);
+    // 600 + IVA 16 % = 696 (configuración por omisión).
+    expect(find.text(Dinero.formatear(69600)), findsOneWidget);
+  });
+
+  testWidgets('el cliente avisa su pago y elige pasar a recoger', (tester) async {
+    final db = await conCotizaciones();
+    await db.doc('negocios/n1/configuracion/cobro').set({
+      'ligaPago': '',
+      'banco': 'BBVA',
+      'titular': 'Vidrios Cristal',
+      'clabe': '012345678901234567',
+      'porcentajeAnticipo': 50,
+    });
+    await tester.pumpWidget(app(sesion: cliente, db: db));
+    await tester.pumpAndSettle();
+    // VP-3 ya está aceptada (es la segunda en la lista).
+    await tester.tap(find.byKey(const Key('cliente_cotizacion_1')));
+    await tester.pumpAndSettle();
+    expect(find.text('VP-3'), findsOneWidget);
+    expect(find.textContaining('012345678901234567'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('pago_ya_pague')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pago_ya_pague')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya pagué').last);
+    await tester.pumpAndSettle();
+    final pago = await db.doc('negocios/n1/pagos/3').get();
+    expect(pago.data()!['estado'], 'avisado');
+    expect(pago.data()!['metodo'], 'transferencia');
+    expect(pago.data()!['entrega'], 'recoger');
+    expect(pago.data()!['clienteId'], 'c1');
+    expect(find.textContaining('La vidriería lo está revisando'), findsOneWidget);
   });
 
   testWidgets('el cliente rechaza con motivo', (tester) async {

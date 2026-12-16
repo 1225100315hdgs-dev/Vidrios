@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errores/fallo.dart';
+
 import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/fondo_cristal.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
+import '../../pagos/presentation/pago_tarjetas.dart';
 import '../data/datos_cobro_provider.dart';
 import '../domain/cobro.dart';
 
@@ -46,8 +49,13 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
 
   Future<void> _guardar() async {
     if (!(_form.currentState?.validate() ?? false)) return;
-    await ref.read(datosCobroProvider.notifier).guardar(_datos);
-    if (mounted) Avisos.snack(context, 'Datos de cobro guardados en este teléfono.');
+    try {
+      await ref.read(datosCobroProvider.notifier).guardar(_datos);
+    } catch (e) {
+      if (mounted) Avisos.snack(context, Fallo.mensajeDe(e), error: true);
+      return;
+    }
+    if (mounted) Avisos.snack(context, 'Datos de cobro guardados. Tus clientes con cuenta ya los ven para pagar.');
   }
 
   @override
@@ -70,11 +78,12 @@ class _CobrosState extends ConsumerState<CobrosPantalla> {
                 key: _form,
                 onChanged: () => setState(() {}),
                 child: ListView(padding: const EdgeInsets.all(16), children: [
+                  const PagosPorRevisar(),
                   GlassCard(
                     child: Text(
                       'Cobra el anticipo sin pagar una pasarela: crea gratis una "liga de pago" '
                       'en tu app de cobro (Mercado Pago, Clip u otra) y pégala aquí, o usa tu '
-                      'CLABE para transferencias. Estos datos se quedan solo en este teléfono.',
+                      'CLABE para transferencias. Tus clientes con cuenta los ven en la app para pagar.',
                       style: t.bodyMedium,
                     ),
                   ),

@@ -14,6 +14,7 @@ import '../../../core/widgets/glass_card.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../documentos/data/pdf_presupuesto.dart';
 import '../../firma/data/firma_repositorio.dart';
+import '../../pagos/presentation/pago_tarjetas.dart';
 import '../../presupuestos/data/presupuestos_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
 import '../../presupuestos/presentation/estado_chip.dart';
@@ -49,7 +50,8 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
       final firmar = await Avisos.confirmar(
         context,
         titulo: '¡Gracias!',
-        mensaje: '¿Firmas de conformidad ahora? Tu firma aparece en el PDF.',
+        mensaje: '¿Firmas de conformidad ahora? Tu firma aparece en el PDF. '
+            'Después puedes pagar aquí mismo y elegir si pasas a recoger.',
         aceptar: 'Firmar',
       );
       if (firmar && mounted) context.push(Rutas.clienteFirma(p.id));
@@ -210,6 +212,8 @@ class _ClienteCotizacionState extends ConsumerState<ClienteCotizacionPantalla> {
                                 ? null
                                 : Text(Fechas.conHora(firma.fecha!)),
                           ),
+                        const SizedBox(height: 16),
+                        PagoClienteCard(presupuesto: p),
                         const SizedBox(height: 16),
                         SeguimientoTrabajo(presupuesto: p, soloLectura: true),
                       ],

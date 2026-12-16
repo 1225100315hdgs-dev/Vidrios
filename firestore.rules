@@ -111,7 +111,8 @@ service cloud.firestore {
 
       // --------------------------- Catálogo -------------------------------
       match /materiales/{id} {
-        allow read: if activoEn(n);
+        // El cliente con cuenta ve el catálogo (el costo vive en /privado).
+        allow read: if activoEn(n) || clienteEn(n);
         allow create, update: if adminEn(n)
           && texto(request.resource.data.nombre, 120)
           && centavos(request.resource.data.precioCentavos)
@@ -132,7 +133,7 @@ service cloud.firestore {
       }
 
       match /accesorios/{id} {
-        allow read: if activoEn(n);
+        allow read: if activoEn(n) || clienteEn(n);
         allow create, update: if adminEn(n)
           && texto(request.resource.data.nombre, 120)
           && centavos(request.resource.data.precioCentavos)
@@ -165,6 +166,59 @@ service cloud.firestore {
       }
 
       // Contador de folios: solo avanza de uno en uno.
+      // Liga de pago y cuenta para transferencias: el cliente las ve para pagar.
+      match /configuracion/cobro {
+        allow read: if activoEn(n) || clienteEn(n);
+        allow write: if adminEn(n)
+          && textoOpc(request.resource.data.ligaPago, 500)
+          && textoOpc(request.resource.data.banco, 80)
+          && textoOpc(request.resource.data.titular, 120)
+          && request.resource.data.clabe is string
+          && (request.resource.data.clabe.size() == 0 || request.resource.data.clabe.matches('[0-9]{18}'))
+          && request.resource.data.porcentajeAnticipo is int
+          && request.resource.data.porcentajeAnticipo >= 1
+          && request.resource.data.porcentajeAnticipo <= 100;
+      }
+
+      // ------------------------------ Pagos -------------------------------
+      // negocios/{n}/pagos/{presupuestoId}: el cliente avisa "Ya pagué" (liga o
+      // transferencia, sin pasarela) y el administrador confirma.
+      match /pagos/{id} {
+        function cotizacion() {
+          return get(/databases/$(database)/documents/negocios/$(n)/presupuestos/$(id)).data;
+        }
+        function pagoValido() {
+          let d = request.resource.data;
+          return d.metodo in ['liga', 'transferencia', 'efectivo']
+            && d.entrega in ['recoger', 'instalacion']
+            && d.estado in ['avisado', 'confirmado', 'rechazado']
+            && d.montoCentavos is int && d.montoCentavos > 0
+            && d.totalCentavos == cotizacion().totalCentavos
+            && d.montoCentavos <= d.totalCentavos
+            && d.clienteId == cotizacion().clienteId
+            && textoOpc(d.referencia, 100)
+            && textoOpc(d.nota, 150)
+            && cotizacion().estado == 'aceptado';
+        }
+        allow read: if activoEn(n);
+        allow get: if clienteEn(n) && cotizacion().clienteId == miCliente(n);
+        // El cliente solo AVISA; no puede confirmar su propio pago.
+        allow create: if clienteEn(n) && cotizacion().clienteId == miCliente(n)
+          && pagoValido()
+          && request.resource.data.estado == 'avisado'
+          && request.resource.data.nota == ''
+          && request.resource.data.avisadoEn == request.time;
+        allow update: if (clienteEn(n) && cotizacion().clienteId == miCliente(n)
+            && resource.data.estado in ['avisado', 'rechazado']
+            && pagoValido()
+            && request.resource.data.estado == 'avisado'
+            && request.resource.data.nota == ''
+            && request.resource.data.avisadoEn == request.time)
+          || (adminEn(n) && pagoValido());
+        allow create: if adminEn(n) && pagoValido();
+        allow delete: if adminEn(n);
+      }
+
       match /configuracion/contadores {
         allow read: if activoEn(n);
         allow create: if activoEn(n) && request.resource.data.presupuestos == 1;

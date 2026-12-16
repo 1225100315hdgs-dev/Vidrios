@@ -49,6 +49,10 @@ class RutasFs {
   Col firmas(String n) => negocio(n).collection('firmas');
   Doc configuracion(String n) =>
       negocio(n).collection('configuracion').doc('negocio');
+  /// Liga de pago y cuenta para transferencias (la ven los clientes con cuenta).
+  Doc datosCobro(String n) => negocio(n).collection('configuracion').doc('cobro');
+  /// Avisos de pago de los clientes: uno por cotización (id = presupuestoId).
+  Col pagos(String n) => negocio(n).collection('pagos');
   Doc contadores(String n) =>
       negocio(n).collection('configuracion').doc('contadores');
 }

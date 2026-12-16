@@ -16,6 +16,7 @@ import '../../presupuestos/presentation/estado_chip.dart';
 import '../../puntos/domain/puntos.dart';
 import '../../trabajo/presentation/linea_trabajo.dart';
 import '../data/cliente_app_repositorio.dart';
+import 'cliente_catalogo.dart';
 
 /// App del cliente: sus cotizaciones, el avance de sus trabajos y sus puntos.
 class ClienteInicioPantalla extends ConsumerStatefulWidget {
@@ -61,6 +62,10 @@ class _ClienteInicioState extends ConsumerState<ClienteInicioPantalla> {
               selectedIcon: Icon(Icons.construction_rounded),
               label: 'Mis trabajos'),
           NavigationDestination(
+              icon: Icon(Icons.storefront_outlined),
+              selectedIcon: Icon(Icons.storefront_rounded),
+              label: 'Catálogo'),
+          NavigationDestination(
               icon: Icon(Icons.stars_outlined),
               selectedIcon: Icon(Icons.stars_rounded),
               label: 'Puntos'),
@@ -77,6 +82,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicioPantalla> {
               children: [
                 _Cotizaciones(lista: lista, nombre: nombre),
                 _Trabajos(lista: ClienteAppRepositorio.trabajos(lista)),
+                const ClienteCatalogo(),
                 const _Puntos(),
               ],
             ),

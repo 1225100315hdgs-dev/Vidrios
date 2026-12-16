@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../pagos/presentation/pago_tarjetas.dart';
 import '../../../core/demo/modo_demo.dart';
 import '../../../core/errores/fallo.dart';
 import '../../../core/router/rutas.dart';
@@ -198,6 +199,7 @@ class _InicioState extends ConsumerState<InicioPantalla> {
                 // Una sola caja para encontrar o pedir cualquier cosa.
                 entra(const BarraBuscar()),
                 const SizedBox(height: 12),
+                entra(const PagosPorRevisar()),
                 entra(const AvisosVidrinTarjeta()),
                 const SizedBox(height: 12),
                 // Lo más usado, a un toque: cotizar mientras el cliente espera.

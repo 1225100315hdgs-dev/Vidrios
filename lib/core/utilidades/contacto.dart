@@ -17,6 +17,13 @@ class Contacto {
         mensaje.isEmpty ? null : {'text': mensaje}));
   }
 
+  /// Abre una página https (p. ej. la liga de pago) en el navegador.
+  static Future<bool> web(String url) {
+    final u = Uri.tryParse(url.trim());
+    if (u == null || u.scheme != 'https') return Future.value(false);
+    return _abrir(u);
+  }
+
   static Future<bool> mapa(String direccion) =>
       _abrir(Uri(scheme: 'geo', path: '0,0', queryParameters: {'q': direccion}));
 

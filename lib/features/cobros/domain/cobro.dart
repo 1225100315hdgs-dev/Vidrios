@@ -2,7 +2,8 @@ import '../../../core/utilidades/dinero.dart';
 
 /// Datos para cobrar anticipos sin pasarela de pago: una liga de pago que el
 /// negocio crea gratis en su app de cobro (Mercado Pago, Clip, etc.) y/o sus
-/// datos de transferencia. Se guardan solo en este teléfono.
+/// datos de transferencia. Se guardan en la nube para que el cliente con
+/// cuenta pague desde la app.
 class DatosCobro {
   const DatosCobro({
     this.ligaPago = '',

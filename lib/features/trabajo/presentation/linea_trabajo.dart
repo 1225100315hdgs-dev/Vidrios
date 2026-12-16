@@ -11,6 +11,8 @@ import '../../../core/widgets/comunes.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../configuracion/data/configuracion_repositorio.dart';
 import '../../presupuestos/domain/presupuesto.dart';
+import '../../pagos/data/pagos_repositorio.dart';
+import '../../pagos/domain/pago.dart';
 import '../../portal/data/portal_repositorio.dart';
 import '../data/seguimiento_repositorio.dart';
 import '../domain/seguimiento.dart';
@@ -149,6 +151,10 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
     final etapa = LineaTrabajo.etapaDe(p, s);
     final siguiente = etapa.siguiente;
     final puede = !widget.soloLectura && LineaTrabajo.puedeAvanzar(p);
+    // Si el cliente pasa a recoger, "En instalación" se ve como "Listo para recoger".
+    final recoger = ref.watch(pagoProvider(p.id)).value?.entrega == Entrega.recoger;
+    String nombre(EtapaTrabajo e) =>
+        recoger && e == EtapaTrabajo.instalacion ? Entrega.recoger.etapaFinal : e.etiqueta;
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
 
@@ -170,6 +176,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
         for (final e in EtapaTrabajo.values)
           _PasoLinea(
             etapa: e,
+            etiqueta: nombre(e),
             icono: _icono(e),
             hecho: e.index <= etapa.index,
             actual: e == etapa,
@@ -181,7 +188,9 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
           Text(
             etapa == EtapaTrabajo.terminado
                 ? '¡Tu trabajo está terminado! Gracias por tu confianza.'
-                : 'Ahora: ${etapa.descripcion}',
+                : recoger && etapa == EtapaTrabajo.instalacion
+                    ? '¡Ya puedes pasar a recoger tu trabajo!'
+                    : 'Ahora: ${etapa.descripcion}',
             style: t.bodySmall?.copyWith(color: c.onSurfaceVariant),
           )
         else if (!puede)
@@ -201,7 +210,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
                   ? const SizedBox(
                       width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : Icon(_icono(siguiente)),
-              label: Text('Pasar a: ${siguiente.etiqueta}'),
+              label: Text('Pasar a: ${nombre(siguiente)}'),
             ),
           TextButton.icon(
             onPressed: () => _avisar(etapa),
@@ -219,6 +228,7 @@ class _SeguimientoTrabajoState extends ConsumerState<SeguimientoTrabajo> {
 class _PasoLinea extends StatelessWidget {
   const _PasoLinea({
     required this.etapa,
+    required this.etiqueta,
     required this.icono,
     required this.hecho,
     required this.actual,
@@ -227,6 +237,7 @@ class _PasoLinea extends StatelessWidget {
   });
 
   final EtapaTrabajo etapa;
+  final String etiqueta;
   final IconData icono;
   final bool hecho;
   final bool actual;
@@ -298,7 +309,7 @@ class _PasoLinea extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(
-                  child: Text(etapa.etiqueta,
+                  child: Text(etiqueta,
                       style: (actual ? t.titleSmall : t.bodyLarge)?.copyWith(
                           color: hecho ? null : c.onSurfaceVariant,
                           fontWeight: actual ? FontWeight.w700 : null)),
