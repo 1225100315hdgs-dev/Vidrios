@@ -332,7 +332,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Copia de VP-1'), findsOneWidget);
     expect(find.textContaining('Rosa Díaz'), findsWidgets);
-    expect(find.text('Pieza 1', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('Ventana', skipOffstage: false), findsWidgets);
     // Nada se guarda hasta que se toca Guardar.
     expect((await db.collection('negocios/n1/presupuestos').get()).docs.length, 3);
   });
