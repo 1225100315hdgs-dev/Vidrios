@@ -22,6 +22,19 @@ Unidad IV. Describe **solo funciones que la app ya tiene**.
 Cotiza vidrios en una sola pantalla y manda el presupuesto por WhatsApp.
 ```
 
+## Nota para el revisor (Huawei)
+```
+Cuenta de prueba (administrador): correo ___ / contraseña ___
+Cuenta de prueba (cliente): correo ___ / contraseña ___
+Ambas con el correo verificado y datos de ejemplo.
+
+Administrador: Inicio > Nueva cotización > escribir tipo, precio y medidas > Agregar > Revisar > Guardar > Vista previa (PDF).
+Cliente: entra directo a "Cotizaciones" > abrir una > Aceptar / Rechazar; pestañas Mis trabajos, Catálogo y Puntos.
+Sin pasarela de pago: el cliente paga con la liga o transferencia de la vidriería y el administrador confirma en la app.
+Eliminar cuenta: Ajustes > Mi cuenta > Eliminar mi cuenta (cliente: icono de cuenta arriba a la derecha).
+En teléfonos sin servicios de Google (HMS), el asistente con IA (Vidrín) y las notificaciones push no están disponibles; la app lo indica con un mensaje y todo lo demás funciona.
+```
+
 ## Descripción completa
 ```
 Vidrio Presupuestos ayuda a vidrierías y talleres de aluminio a cotizar rápido y con precios exactos, para que el cliente no espere.
@@ -42,7 +55,8 @@ Vidrio Presupuestos ayuda a vidrierías y talleres de aluminio a cotizar rápido
 • Simulador visual: muestra al cliente cómo se vería su ventana con esmerilado, polarizado, espejo o templado.
 • Medición aproximada con foto y asistente que recomienda el vidrio ideal.
 • Inteligencia artificial: lee la hoja de medidas del cliente con una foto, responde dudas con tus precios, mejora tus mensajes y analiza tus ventas.
-• Empleados invitados con código; no pueden cambiar precios ni ver tus costos.
+• App para tus clientes: invítalos con un código y ven solo sus cotizaciones, las aceptan o rechazan, firman en el teléfono, siguen el avance de su trabajo, consultan tu catálogo y sus puntos.
+• Cobro sin comisiones: el cliente paga el anticipo o el total con tu liga de pago o por transferencia, avisa "Ya pagué" y tú lo confirmas; elige si pasa a recoger o quiere instalación.
 • Galería de trabajos terminados y gráfica de ventas.
 • Funciona sin internet y sube los cambios al volver la conexión.
 • Modo demostración para probarla sin crear cuenta.
@@ -56,7 +70,7 @@ clientes reales**:
 2. Cotización en una pantalla con dos o tres medidas capturadas.
 3. Resumen antes de enviar.
 4. Detalle del presupuesto con la lista de cortes abierta.
-5. Catálogo o gráfica de ventas.
+5. App del cliente: su cotización con "Aceptar" o la tarjeta de pago.
 
 Ícono para la tienda: `docs/appgallery/icono_appgallery_216.png` (216 × 216).
 Fuente del ícono de la app: `assets/icon/` (512 × 512).
@@ -64,7 +78,10 @@ Fuente del ícono de la app: `assets/icon/` (512 × 512).
 ## Nota de privacidad (resumen para la ficha)
 La app guarda en Google Firebase la cuenta del usuario (nombre y correo) y la
 información que el negocio captura: clientes (nombre, teléfono, correo,
-dirección), visitas agendadas, puntos de los clientes, catálogo, presupuestos y las fotos que el usuario decide tomar
+dirección), visitas agendadas, puntos de los clientes, catálogo, presupuestos,
+firmas de conformidad, avisos de pago (monto, método y referencia que escribe
+el cliente; la app no procesa tarjetas ni guarda datos bancarios del cliente),
+la liga de pago y CLABE del negocio, y las fotos que el usuario decide tomar
 (hoja de medidas, trabajos, logotipo). No usa ubicación, no lee los contactos
 del teléfono, no tiene anuncios ni comparte datos con terceros para
 publicidad. Las funciones de IA envían a Gemini (Google) solo lo que el
