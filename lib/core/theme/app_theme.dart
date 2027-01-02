@@ -3,6 +3,7 @@ import 'dart:ui' show FontFeature;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'acentos.dart';
 import 'app_palette.dart';
 import 'cristal_theme.dart';
 
@@ -19,37 +20,61 @@ class AppTheme {
   static const double radio = 16;
   static const double radioGrande = 24;
 
-  static ColorScheme esquema(Brightness brillo) {
-    final base = ColorScheme.fromSeed(
-        seedColor: AppPalette.azulCristal, brightness: brillo);
-    // El turquesa entra como "tertiary" tomando los tonos accesibles de su
+  static ColorScheme esquema(Brightness brillo, [Acento acento = Acento.cristal]) {
+    final base = ColorScheme.fromSeed(seedColor: acento.semilla, brightness: brillo);
+    // El acento entra como "tertiary" tomando los tonos accesibles de su
     // propio esquema (fondo y texto con contraste ≥ 4.5:1).
-    final acento =
-        ColorScheme.fromSeed(seedColor: AppPalette.turquesa, brightness: brillo);
-    return base.copyWith(
-      tertiary: acento.primary,
-      onTertiary: acento.onPrimary,
-      tertiaryContainer: acento.primaryContainer,
-      onTertiaryContainer: acento.onPrimaryContainer,
+    final segundo = ColorScheme.fromSeed(seedColor: acento.secundario, brightness: brillo);
+    final esquema = base.copyWith(
+      tertiary: segundo.primary,
+      onTertiary: segundo.onPrimary,
+      tertiaryContainer: segundo.primaryContainer,
+      onTertiaryContainer: segundo.onPrimaryContainer,
+    );
+    if (brillo == Brightness.light) return esquema;
+    // "Cristal nocturno": fondo azul noche y acentos vivos. El texto oscuro
+    // sobre los colores vivos tiene contraste mayor a 7:1.
+    return esquema.copyWith(
+      primary: acento.brillante,
+      onPrimary: const Color(0xFF06202F),
+      tertiary: acento.brillanteSecundario,
+      onTertiary: const Color(0xFF06202F),
+      surface: const Color(0xFF0B1826),
+      surfaceDim: const Color(0xFF08131F),
+      surfaceBright: const Color(0xFF1B2F44),
+      surfaceContainerLowest: const Color(0xFF07111C),
+      surfaceContainerLow: const Color(0xFF0E1D2D),
+      surfaceContainer: const Color(0xFF122436),
+      surfaceContainerHigh: const Color(0xFF172B40),
+      surfaceContainerHighest: const Color(0xFF1D344C),
+      onSurface: const Color(0xFFE8F1F8),
+      onSurfaceVariant: const Color(0xFF9FB6CA),
+      outline: const Color(0xFF5D7690),
+      outlineVariant: const Color(0xFF2A4258),
     );
   }
 
   static ThemeData get lightTheme => _construir(esquema(Brightness.light));
   static ThemeData get darkTheme => _construir(esquema(Brightness.dark));
 
+  /// Tema con el color y el accesorio de Vidrín ganados como premio.
+  static ThemeData tema(
+    Brightness brillo, {
+    Acento acento = Acento.cristal,
+    AccesorioVidrin accesorio = AccesorioVidrin.ninguno,
+  }) => _construir(esquema(brillo, acento), accesorio);
+
   /// Familia Poppins: si los .ttf están en assets/google_fonts/ se usan sin
   /// internet; si no, google_fonts los descarga una vez y los guarda.
   /// Las pruebas lo apagan (test/flutter_test_config.dart) porque ahí no hay
   /// red ni fuentes.
   static bool usarPoppins = true;
-  static String? get _familia =>
-      usarPoppins ? GoogleFonts.poppins().fontFamily : null;
+  static String? get _familia => usarPoppins ? GoogleFonts.poppins().fontFamily : null;
 
-  static ThemeData _construir(ColorScheme c) {
+  static ThemeData _construir(ColorScheme c, [AccesorioVidrin accesorio = AccesorioVidrin.ninguno]) {
     final cristal = CristalTheme.desde(c);
     final oscuro = c.brightness == Brightness.dark;
-    final forma =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(radio));
+    final forma = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radio));
     // Campos llenos con borde muy suave (más moderno que el contorno marcado).
     final bordeCampo = OutlineInputBorder(
       borderRadius: BorderRadius.circular(radio),
@@ -59,19 +84,22 @@ class AppTheme {
 
     // Las cifras grandes usan números tabulares: los importes quedan
     // alineados y no "bailan" al cambiar.
-    TextStyle t(double tam, FontWeight peso, {double? alto, double? letras, bool cifras = false}) =>
-        TextStyle(
-            fontSize: tam,
-            fontWeight: peso,
-            height: alto,
-            letterSpacing: letras,
-            fontFeatures: cifras ? const [FontFeature.tabularFigures()] : null);
+    TextStyle t(double tam, FontWeight peso, {double? alto, double? letras, bool cifras = false}) => TextStyle(
+      fontSize: tam,
+      fontWeight: peso,
+      height: alto,
+      letterSpacing: letras,
+      fontFeatures: cifras ? const [FontFeature.tabularFigures()] : null,
+    );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: c,
       fontFamily: _familia,
-      extensions: [cristal],
+      extensions: [
+        cristal,
+        PersonalizacionTema(accesorio: accesorio),
+      ],
       scaffoldBackgroundColor: oscuro ? c.surface : c.surfaceContainerLow,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       splashFactory: InkSparkle.splashFactory,
@@ -118,13 +146,10 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: oscuro
-            ? c.surfaceContainerHigh.withValues(alpha: 0.7)
-            : c.surfaceContainerLowest,
+        fillColor: oscuro ? c.surfaceContainerHigh.withValues(alpha: 0.7) : c.surfaceContainerLowest,
         border: bordeCampo,
         enabledBorder: bordeCampo,
-        focusedBorder:
-            bordeCampo.copyWith(borderSide: BorderSide(color: c.primary, width: 2)),
+        focusedBorder: bordeCampo.copyWith(borderSide: BorderSide(color: c.primary, width: 2)),
         errorBorder: bordeCampo.copyWith(borderSide: BorderSide(color: c.error)),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -133,22 +158,21 @@ class AppTheme {
       // Botones: esquinas de 16 px, texto seminegrita, íconos de 20 px y una
       // sombra de color que aparece al pasar o enfocar (no al estar quieto).
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: tamanoMinimo,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: forma,
-          iconSize: 20,
-          shadowColor: c.primary.withValues(alpha: 0.45),
-          textStyle: TextStyle(
-              fontFamily: _familia, fontSize: 15, fontWeight: FontWeight.w600),
-        ).copyWith(
-          elevation: WidgetStateProperty.resolveWith((s) =>
-              s.contains(WidgetState.disabled) || s.contains(WidgetState.pressed)
-                  ? 0
-                  : (s.contains(WidgetState.hovered) || s.contains(WidgetState.focused)
-                      ? 4
-                      : 1)),
-        ),
+        style:
+            FilledButton.styleFrom(
+              minimumSize: tamanoMinimo,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: forma,
+              iconSize: 20,
+              shadowColor: c.primary.withValues(alpha: 0.45),
+              textStyle: TextStyle(fontFamily: _familia, fontSize: 15, fontWeight: FontWeight.w600),
+            ).copyWith(
+              elevation: WidgetStateProperty.resolveWith(
+                (s) => s.contains(WidgetState.disabled) || s.contains(WidgetState.pressed)
+                    ? 0
+                    : (s.contains(WidgetState.hovered) || s.contains(WidgetState.focused) ? 4 : 1),
+              ),
+            ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
@@ -159,8 +183,7 @@ class AppTheme {
           foregroundColor: c.primary,
           backgroundColor: cristal.vidrio,
           side: BorderSide(color: c.primary.withValues(alpha: 0.35)),
-          textStyle: TextStyle(
-              fontFamily: _familia, fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: TextStyle(fontFamily: _familia, fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -172,10 +195,7 @@ class AppTheme {
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          highlightColor: c.primary.withValues(alpha: 0.12),
-        ),
+        style: IconButton.styleFrom(minimumSize: const Size(48, 48), highlightColor: c.primary.withValues(alpha: 0.12)),
       ),
       // Los FAB principales usan BotonFlotante (degradado); este tema queda
       // para cualquier FloatingActionButton estándar.
@@ -185,8 +205,7 @@ class AppTheme {
         elevation: 3,
         highlightElevation: 1,
         shape: const StadiumBorder(),
-        extendedTextStyle: TextStyle(
-            fontFamily: _familia, fontSize: 16, fontWeight: FontWeight.w600),
+        extendedTextStyle: TextStyle(fontFamily: _familia, fontSize: 16, fontWeight: FontWeight.w600),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 64,
@@ -196,27 +215,27 @@ class AppTheme {
         shadowColor: c.surface.withValues(alpha: 0),
         indicatorColor: c.primaryContainer,
         indicatorShape: const StadiumBorder(),
-        iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-              size: 22,
-              color: s.contains(WidgetState.selected) ? c.onPrimaryContainer : c.onSurfaceVariant,
-            )),
-        labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-              fontFamily: _familia,
-              fontSize: 11,
-              fontWeight:
-                  s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-              color: s.contains(WidgetState.selected) ? c.onSurface : c.onSurfaceVariant,
-            )),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (s) => IconThemeData(
+            size: 22,
+            color: s.contains(WidgetState.selected) ? c.onPrimaryContainer : c.onSurfaceVariant,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (s) => TextStyle(
+            fontFamily: _familia,
+            fontSize: 11,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: s.contains(WidgetState.selected) ? c.onSurface : c.onSurfaceVariant,
+          ),
+        ),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: cristal.vidrio,
         indicatorColor: c.primaryContainer,
         labelType: NavigationRailLabelType.all,
       ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        shape: forma,
-      ),
+      snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: forma),
       listTileTheme: ListTileThemeData(
         iconColor: c.primary,
         shape: forma,
@@ -229,8 +248,7 @@ class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         backgroundColor: cristal.vidrio,
         selectedColor: c.primaryContainer,
-        labelStyle: TextStyle(
-            fontFamily: _familia, color: c.onSurface, fontWeight: FontWeight.w500),
+        labelStyle: TextStyle(fontFamily: _familia, color: c.onSurface, fontWeight: FontWeight.w500),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
@@ -268,45 +286,29 @@ class AppTheme {
       ),
       // Interruptores y casillas con el turquesa de marca.
       switchTheme: SwitchThemeData(
-        thumbIcon: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected)
-            ? const Icon(Icons.check_rounded, size: 16)
-            : null),
-        trackColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? c.tertiary : null),
+        thumbIcon: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? const Icon(Icons.check_rounded, size: 16) : null,
+        ),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.tertiary : null),
       ),
-      checkboxTheme: CheckboxThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-      ),
-      badgeTheme: BadgeThemeData(
-        backgroundColor: AppPalette.ambarProfundo,
-        textColor: AppPalette.sobreAmbar,
-      ),
+      checkboxTheme: CheckboxThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
+      badgeTheme: BadgeThemeData(backgroundColor: AppPalette.ambarProfundo, textColor: AppPalette.sobreAmbar),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: c.surfaceContainerLow,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(radioGrande)),
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(radioGrande))),
       ),
       dividerTheme: DividerThemeData(color: c.outlineVariant, space: 1),
-      progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: c.primary,
-        linearTrackColor: c.surfaceContainerHighest,
-      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary, linearTrackColor: c.surfaceContainerHighest),
       tabBarTheme: TabBarThemeData(
         dividerColor: c.outlineVariant.withValues(alpha: 0),
         indicatorSize: TabBarIndicatorSize.tab,
-        indicator: BoxDecoration(
-          color: c.primaryContainer,
-          borderRadius: BorderRadius.circular(radioChico),
-        ),
+        indicator: BoxDecoration(color: c.primaryContainer, borderRadius: BorderRadius.circular(radioChico)),
         labelColor: c.onPrimaryContainer,
         unselectedLabelColor: c.onSurfaceVariant,
         labelStyle: TextStyle(fontFamily: _familia, fontWeight: FontWeight.w600),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-        },
+        builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
       ),
     );
   }

@@ -4,17 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../preferencias/preferencias.dart';
 
 /// Modo de tema: Sistema, Claro u Oscuro. Se guarda en SharedPreferences y
-/// se recuerda al volver a abrir la app.
+/// se recuerda al volver a abrir la app. De fábrica es Oscuro ("Cristal
+/// nocturno").
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   static const clave = 'modo_tema';
 
   @override
   ThemeMode build() {
     final guardado = ref.watch(preferenciasProvider)?.getString(clave);
-    return ThemeMode.values.firstWhere(
-      (m) => m.name == guardado,
-      orElse: () => ThemeMode.system,
-    );
+    return ThemeMode.values.firstWhere((m) => m.name == guardado, orElse: () => ThemeMode.dark);
   }
 
   Future<void> cambiar(ThemeMode modo) async {
@@ -23,16 +21,14 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   }
 
   /// Botón sol/luna: pasa al modo contrario de lo que se ve ahora.
-  Future<void> alternar(Brightness actual) =>
-      cambiar(actual == Brightness.dark ? ThemeMode.light : ThemeMode.dark);
+  Future<void> alternar(Brightness actual) => cambiar(actual == Brightness.dark ? ThemeMode.light : ThemeMode.dark);
 }
 
-final themeModeProvider =
-    NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
 
 /// Nombre del modo para la interfaz.
 String etiquetaModo(ThemeMode m) => switch (m) {
-      ThemeMode.system => 'Sistema',
-      ThemeMode.light => 'Claro',
-      ThemeMode.dark => 'Oscuro',
-    };
+  ThemeMode.system => 'Sistema',
+  ThemeMode.light => 'Claro',
+  ThemeMode.dark => 'Oscuro',
+};

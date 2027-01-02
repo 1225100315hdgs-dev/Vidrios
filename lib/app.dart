@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/router/app_router.dart';
+import 'core/theme/acentos.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
 import 'core/utilidades/dinero.dart';
@@ -13,13 +14,21 @@ class VidrioApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // La moneda elegida en Ajustes se aplica a todos los importes.
-    Dinero.moneda =
-        Moneda.desdeCodigo(ref.watch(configuracionActualProvider).moneda);
+    Dinero.moneda = Moneda.desdeCodigo(ref.watch(configuracionActualProvider).moneda);
     return MaterialApp.router(
       title: 'Vidrio Presupuestos',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      // Color y accesorio de Vidrín que se ganaron como premio.
+      theme: AppTheme.tema(
+        Brightness.light,
+        acento: ref.watch(acentoProvider),
+        accesorio: ref.watch(accesorioVidrinProvider),
+      ),
+      darkTheme: AppTheme.tema(
+        Brightness.dark,
+        acento: ref.watch(acentoProvider),
+        accesorio: ref.watch(accesorioVidrinProvider),
+      ),
       themeMode: ref.watch(themeModeProvider),
       // MaterialApp envuelve todo en un AnimatedTheme: con esto el cambio de
       // claro a oscuro (incluida la extensión CristalTheme) es gradual.
